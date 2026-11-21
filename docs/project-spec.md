@@ -9,7 +9,8 @@
 - Dùng cửa sổ lùi **5 phút** và bước trượt **1 phút** cho benchmark chính. Mốc chấm `t` là điểm kết thúc của cửa sổ `[t − 5 phút, t)`. Ví dụ, mốc `10:05` dùng các phép đo từ `10:00` đến trước `10:05`.
 - Mỗi hàng có **35 đặc trưng**. Dùng thứ tự cảm biến `TP2`, `TP3`, `H1`, `DV_pressure`, `Reservoirs`, `Oil_temperature`, `Motor_current`. Với mỗi cảm biến, xuất lần lượt `mean`, `std`, `min`, `max`, `slope` theo tên cột `<sensor>_<stat>`. Tính độ lệch chuẩn mẫu (`ddof=1`) và độ dốc hồi quy tuyến tính theo thời gian đo thực tế, tính trên mỗi phút.
 - Gán tập theo mốc `t`. Một mốc hợp lệ cần có cả cửa sổ nằm trong tập tương ứng và đủ số đo để tính đặc trưng. Giữ các số đo cực đoan hợp lệ. Sau audit #2, #3 ghi số mẫu tối thiểu và điều kiện loại cửa sổ qua gap. Trong timeline, giữ hàng của mốc bị loại với `is_valid=0`.
-- Nhãn sự cố tại `t` bằng `1` khi `t` thuộc khoảng báo cáo, tính cả hai đầu mút. Train tham chiếu giữ các mốc có nhãn `0` và cửa sổ không giao E01 hoặc E02. Mô hình nhận đúng 35 cột feature số.
+- Nhãn sự cố tại `t` bằng `1` khi `t` thuộc khoảng báo cáo, tính cả hai đầu mút. Để lập tập train tham chiếu, chọn các mốc hợp lệ thuộc `train` có nhãn `0` và cửa sổ không giao E01 hoặc E02. Ví dụ, nếu sự cố kết thúc lúc `06:00`, mốc `06:02` có nhãn `0` nhưng vẫn bị loại vì cửa sổ `[05:57, 06:02)` chứa thời điểm sự cố.
+- Cả bốn detector và bộ tiền xử lý tương ứng đều được fit trên cùng tập train tham chiếu đã lọc. Đầu vào khi fit chỉ gồm 35 cột đặc trưng cảm biến.
 
 [Audit dữ liệu](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/2) · [Bảng đặc trưng](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/3)
 
@@ -18,11 +19,11 @@
 | Tập | Bắt đầu (gồm mốc này) | Kết thúc (đến trước mốc này) | Vai trò |
 |---|---|---|---|
 | `train` | 2020-02-01 00:00 | 2020-06-01 00:00 | Fit model và bộ tiền xử lý nếu dùng |
-| `calibration` | 2020-06-01 00:00 | 2020-06-05 00:00 | Chấm bằng model đã fit để tính ngưỡng |
+| `calibration` | 2020-06-01 00:00 | 2020-06-05 00:00 | Tính ngưỡng từ phân bố score của các mốc hợp lệ |
 | `validation` | 2020-06-05 00:00 | 2020-07-01 00:00 | Đánh giá E03 và chọn cấu hình |
 | `test` | 2020-07-01 00:00 | Hết dữ liệu | Đánh giá E04 bằng model và ngưỡng đã khóa |
 
-Ranh giới trên là **đề xuất**. Nhóm xác nhận ở #1 sau khi kiểm tra độ phủ ở #2. Khi tạo bảng thật, #3 báo số mốc hợp lệ từng tập và kiểm tra cửa sổ ở biên. [Giao thức thí nghiệm](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/1)
+#1 công bố các mốc chia tập trong bảng trên. #2 kiểm tra độ phủ theo các mốc này và báo số phút có dữ liệu mỗi ngày, đặc biệt trong tập hiệu chỉnh. Nếu cần đổi mốc, #2 ghi rõ khoảng bị ảnh hưởng và lý do để nhóm cập nhật đặc tả trước khi #3 tạo bảng đặc trưng. #3 kiểm tra cửa sổ ở biên và báo số mốc hợp lệ từng tập. [Giao thức thí nghiệm](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/1) · [Audit dữ liệu](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/2)
 
 ## Giao diện và bàn giao
 
@@ -65,7 +66,6 @@ Với bảng mẫu và ngưỡng `0.80`, các phút `10:06`, `10:08`, `10:10` v�
 
 | Quyết định | Nơi xác nhận |
 |---|---|
-| Ranh giới tập chính thức | [#1](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/1) sau audit [#2](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/2) |
 | Số mẫu tối thiểu và điều kiện loại cửa sổ qua gap | [#3](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/3) sau audit [#2](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/2) |
 | Biến thể, công thức và cấu hình mỗi detector | [#4](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/4) · [#5](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/5) · [#6](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/6) · [#7](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/7) |
 | Quy tắc phân vị và cấu hình khóa cho test | [#9](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/9) |
