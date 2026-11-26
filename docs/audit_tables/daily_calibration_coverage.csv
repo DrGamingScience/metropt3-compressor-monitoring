@@ -1,0 +1,5 @@
+date,split,theoretical_minutes,observed_records,observed_minutes,coverage_pct
+2020-06-01,calibration,1440,8523,1408,97.78
+2020-06-02,calibration,1440,5131,854,59.31
+2020-06-03,calibration,1440,7976,1319,91.6
+2020-06-04,calibration,1440,8716,1440,100.0
