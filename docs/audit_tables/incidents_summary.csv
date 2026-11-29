@@ -1,0 +1,5 @@
+incident_id,name,split,start,end,duration_minutes,observed_records,observed_minutes,coverage_pct,mean_TP2,mean_Oil_temp,mean_Motor_current
+E01,Air Leak 1,train,2020-04-18 00:00:00,2020-04-18 23:59:00,1440,8657,1435,99.65,8.52,74.13,5.6
+E02,Air Leak 2,train,2020-05-29 23:30:00,2020-05-30 06:00:00,391,2360,390,99.74,8.18,75.87,5.57
+E03,Air Leak 3,validation,2020-06-05 10:00:00,2020-06-07 14:30:00,3151,17315,2863,90.86,7.89,75.52,5.49
+E04,Air Leak 4,test,2020-07-15 14:30:00,2020-07-15 19:00:00,271,1622,270,99.63,8.27,83.91,5.51
