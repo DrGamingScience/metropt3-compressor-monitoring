@@ -47,7 +47,7 @@ Ví dụ có chín mốc phút giả lập trên timeline. Mốc `10:09` có nh�
 - **Linh** phụ trách audit, bảng feature và MAD. [#2](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/2) · [#3](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/3) · [#4](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/4)
 - **Khải** phụ trách Isolation Forest và hình minh họa timeline. [#5](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/5) · [#11](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/11)
 - **Long** phụ trách ECOD, bộ chấm và lượt chạy test của #9. [#6](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/6) · [#8](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/8) · [#9](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/9)
-- **Hiếu** phụ trách giao thức, Autoencoder, chốt cấu hình validation và tái lập. [#1](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/1) · [#7](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/7) · [#9](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/9) · [#12](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/12)
+- **Hiếu** phụ trách giao thức, Autoencoder và chốt cấu hình validation. Khải phụ trách tái lập và tích hợp demo; cả nhóm tham gia báo cáo. [#1](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/1) · [#7](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/7) · [#9](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/9) · [#12](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/12)
 
 Công thức tham khảo và các quyết định của từng mô hình nằm trong [danh mục bài báo](../papers/README.md).
 
@@ -62,10 +62,34 @@ Với bảng mẫu và ngưỡng `0.80`, các phút `10:06`, `10:08`, `10:10` v�
 
 [Bộ chấm](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/8) · [Benchmark](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/9)
 
+## Quy ước CLI và artifact
+
+Chạy lệnh từ thư mục gốc repo. Các detector dùng module `src.mad`,
+`src.isolation_forest`, `src.ecod`, `src.autoencoder` tương ứng với #4–#7.
+Mỗi issue triển khai module của mình theo giao diện dưới đây. Ví dụ dùng
+Isolation Forest của #5.
+
+```bash
+python -m src.isolation_forest fit --features data/processed/features.csv --timeline data/processed/timeline.csv --model-dir artifacts/isolation_forest
+python -m src.isolation_forest export --features data/processed/features.csv --timeline data/processed/timeline.csv --model-dir artifacts/isolation_forest --out-dir outputs/isolation_forest
+python -m src.isolation_forest score --features data/processed/test_features.csv --model-dir artifacts/isolation_forest --out outputs/isolation_forest/test_scores.csv
+```
+
+- `fit` chọn train tham chiếu bằng timestamp từ timeline theo quy tắc đã ghi ở trên. Chỉ fit model và preprocessing trên tập này. Bộ feature benchmark dùng cửa sổ 5 phút. #3 xuất thêm `train_reference_features.csv` để đối chiếu chính xác các mốc train.
+- `export` nạp cùng model và preprocessing đã lưu để xuất `calibration_scores.csv` và `validation_scores.csv`, mỗi file đủ các mốc hợp lệ tương ứng trên timeline.
+- `score` nạp model và preprocessing rồi chấm mọi dòng trong bảng feature đầu vào, xuất `timestamp,score` theo thứ tự tăng dần. Long chạy lệnh này trên tập test sau khi #9 khóa cấu hình.
+- `artifacts/<detector>/` chứa model, preprocessing nếu có, và `config.json`. Tên file model cụ thể do từng detector ghi trong cấu hình và hướng dẫn bàn giao.
+- `config.json` ghi tên detector, tham số, seed, thứ tự 35 cột, preprocessing, chiều score, phiên bản Python/thư viện, số dòng và khoảng thời gian train. Ghi đường dẫn và SHA256 của đầu vào, git commit mã dùng để train, các file artifact cần nạp, và lệnh chấm bảng feature mới.
+- Lưu dữ liệu tại `data/`, model tại `artifacts/`, score tại `outputs/`. Khi bàn giao, ghi nơi tải artifact, checksum và lệnh tái tạo trong PR của detector. Ba thư mục này được bỏ qua bởi Git.
+
+Môi trường dùng chung là Python 3.13 với dependencies trong `requirements.txt`.
+Audit #2 xác nhận giữ nguyên các ranh giới chia tập ở trên. Theo audit,
+#3 dùng ít nhất 15 mẫu mỗi cửa sổ và loại khoảng trống vượt 120 giây,
+bao gồm kiểm tra hai đầu cửa sổ. Các mốc bị loại vẫn có mặt trên timeline.
+
 ## Quyết định cần chốt
 
 | Quyết định | Nơi xác nhận |
 |---|---|
-| Số mẫu tối thiểu và điều kiện loại cửa sổ qua gap | [#3](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/3) sau audit [#2](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/2) |
 | Biến thể, công thức và cấu hình mỗi detector | [#4](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/4) · [#5](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/5) · [#6](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/6) · [#7](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/7) |
 | Quy tắc phân vị và cấu hình khóa cho test | [#9](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/9) |

@@ -1,5 +1,7 @@
 # Raw and processed datasets
 data/
+artifacts/
+outputs/
 *.zip
 *.tar.gz
 
