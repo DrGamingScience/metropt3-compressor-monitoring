@@ -1,19 +1,23 @@
 """
 src/evaluate.py
 
-Layer 1 of the MetroPT-3 shared evaluator:
-- Strict CSV loading and schema/timestamp/value validation (load_scores, load_timeline)
-- Split alignment with exact 1-to-1 valid-timestamp enforcement (align_split)
-- Calibration quantile threshold calculation (compute_quantile_threshold)
+MetroPT-3 shared evaluator:
+- Layer 1: strict CSV loading and schema/timestamp/value validation (load_scores,
+  load_timeline), split alignment (align_split), and calibration quantile
+  thresholding (compute_quantile_threshold).
+- Layer 2: pointwise metrics, alert episode extraction, and incident
+  detection/delay evaluation (extract_alert_episodes, evaluate_incidents,
+  evaluate_split).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Tuple
+from typing import Any, Tuple
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import average_precision_score
 
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S"
 VALID_SPLITS: Tuple[str, ...] = ("train", "calibration", "validation", "test")
@@ -197,3 +201,188 @@ def compute_quantile_threshold(
         raise ValueError("calibration_scores contains non-finite values.")
 
     return float(np.quantile(values, q))
+
+
+def _validate_threshold(threshold: float) -> float:
+    """Validate that `threshold` is a finite real number (not bool)."""
+    if isinstance(threshold, bool) or not isinstance(
+        threshold, (int, float, np.number)
+    ):
+        raise ValueError(
+            f"threshold must be a finite real number, got {threshold!r}."
+        )
+    value = float(threshold)
+    if not np.isfinite(value):
+        raise ValueError(f"threshold must be finite, got {threshold!r}.")
+    return value
+
+
+def extract_alert_episodes(
+    aligned_df: pd.DataFrame, threshold: float
+) -> list[dict[str, Any]]:
+    """Group consecutive valid alert minutes (`score > threshold`) into episodes."""
+    threshold_val = _validate_threshold(threshold)
+
+    alert_mask = (aligned_df["is_valid"] == 1) & (aligned_df["score"] > threshold_val)
+    alert_rows = aligned_df.loc[alert_mask].sort_values("timestamp")
+    if alert_rows.empty:
+        return []
+
+    timestamps = alert_rows["timestamp"].tolist()
+    labels = alert_rows["label"].to_numpy(dtype=np.int64).tolist()
+    event_ids = alert_rows["event_id"].astype(str).tolist()
+    one_minute = pd.Timedelta(minutes=1)
+
+    episodes: list[dict[str, Any]] = []
+    ep_start = timestamps[0]
+    ep_end = timestamps[0]
+    ep_duration = 1
+    ep_overlaps = labels[0] == 1
+    ep_events: set[str] = {event_ids[0]} if event_ids[0] != "" else set()
+
+    def _finalize_episode() -> dict[str, Any]:
+        return {
+            "start": ep_start.strftime(TIMESTAMP_FORMAT),
+            "end": ep_end.strftime(TIMESTAMP_FORMAT),
+            "duration_minutes": int(ep_duration),
+            "overlaps_incident": bool(ep_overlaps),
+            "event_ids": sorted(ep_events),
+        }
+
+    for ts, lbl, eid in zip(timestamps[1:], labels[1:], event_ids[1:]):
+        if ts - ep_end == one_minute:
+            ep_end = ts
+            ep_duration += 1
+            if lbl == 1:
+                ep_overlaps = True
+            if eid != "":
+                ep_events.add(eid)
+        else:
+            episodes.append(_finalize_episode())
+            ep_start = ts
+            ep_end = ts
+            ep_duration = 1
+            ep_overlaps = lbl == 1
+            ep_events = {eid} if eid != "" else set()
+
+    episodes.append(_finalize_episode())
+    return episodes
+
+
+def evaluate_incidents(
+    aligned_df: pd.DataFrame, threshold: float
+) -> list[dict[str, Any]]:
+    """Evaluate detection and delay for each incident (`event_id != ''`) in `aligned_df`."""
+    threshold_val = _validate_threshold(threshold)
+
+    incident_rows = aligned_df.loc[aligned_df["event_id"] != ""]
+    if incident_rows.empty:
+        return []
+
+    records: list[tuple[pd.Timestamp, str, dict[str, Any]]] = []
+    for raw_event_id, grp in incident_rows.groupby("event_id", sort=False):
+        event_id = str(raw_event_id)
+        start_ts = grp["timestamp"].min()
+        end_ts = grp["timestamp"].max()
+        total_minutes = int(len(grp))
+        valid_mask = grp["is_valid"] == 1
+        valid_minutes = int(valid_mask.sum())
+
+        alert_grp = grp.loc[valid_mask & (grp["score"] > threshold_val)]
+        if alert_grp.empty:
+            detected = False
+            first_alert_timestamp: str | None = None
+            delay_minutes: float | None = None
+        else:
+            first_alert_ts = alert_grp["timestamp"].min()
+            detected = True
+            first_alert_timestamp = first_alert_ts.strftime(TIMESTAMP_FORMAT)
+            delay_minutes = float((first_alert_ts - start_ts).total_seconds() / 60.0)
+
+        records.append(
+            (
+                start_ts,
+                event_id,
+                {
+                    "event_id": event_id,
+                    "start": start_ts.strftime(TIMESTAMP_FORMAT),
+                    "end": end_ts.strftime(TIMESTAMP_FORMAT),
+                    "total_minutes": total_minutes,
+                    "valid_minutes": valid_minutes,
+                    "detected": detected,
+                    "first_alert_timestamp": first_alert_timestamp,
+                    "delay_minutes": delay_minutes,
+                },
+            )
+        )
+
+    records.sort(key=lambda item: (item[0], item[1]))
+    return [item[2] for item in records]
+
+
+def evaluate_split(
+    scores_df: pd.DataFrame, timeline_df: pd.DataFrame, split: str, threshold: float
+) -> dict[str, Any]:
+    """Align `scores_df` to `split` and compute pointwise, episode, and incident metrics."""
+    threshold_val = _validate_threshold(threshold)
+    aligned_df = align_split(scores_df, timeline_df, split=split)
+
+    total_minutes = int(len(aligned_df))
+    valid_df = aligned_df.loc[aligned_df["is_valid"] == 1]
+    valid_minutes = int(len(valid_df))
+    valid_days = float(valid_minutes / 1440.0)
+
+    y_true = valid_df["label"].to_numpy(dtype=np.int64)
+    y_score = valid_df["score"].to_numpy(dtype=np.float64)
+    y_pred = y_score > threshold_val
+
+    tp = int(np.sum((y_true == 1) & y_pred))
+    fp = int(np.sum((y_true == 0) & y_pred))
+    fn = int(np.sum((y_true == 1) & (~y_pred)))
+    tn = int(np.sum((y_true == 0) & (~y_pred)))
+
+    if valid_minutes > 0 and bool((y_true == 1).any()):
+        ap: float | None = float(average_precision_score(y_true, y_score))
+    else:
+        ap = None
+
+    precision = float(tp / (tp + fp)) if (tp + fp) > 0 else 0.0
+    recall = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
+    f1_denom = 2 * tp + fp + fn
+    f1 = float((2 * tp) / f1_denom) if f1_denom > 0 else 0.0
+
+    episodes = extract_alert_episodes(aligned_df, threshold_val)
+    total_episodes = int(len(episodes))
+    false_alarm_episodes = int(
+        sum(1 for ep in episodes if not ep["overlaps_incident"])
+    )
+    false_alarm_episodes_per_day: float | None = (
+        float(false_alarm_episodes / valid_days) if valid_minutes > 0 else None
+    )
+
+    incidents = evaluate_incidents(aligned_df, threshold_val)
+    incidents_total = int(len(incidents))
+    incidents_detected = int(sum(1 for inc in incidents if inc["detected"]))
+
+    return {
+        "split": str(split),
+        "threshold": threshold_val,
+        "total_minutes": total_minutes,
+        "valid_minutes": valid_minutes,
+        "valid_days": valid_days,
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "ap": ap,
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "total_episodes": total_episodes,
+        "false_alarm_episodes": false_alarm_episodes,
+        "false_alarm_episodes_per_day": false_alarm_episodes_per_day,
+        "incidents_total": incidents_total,
+        "incidents_detected": incidents_detected,
+        "incidents": incidents,
+        "episodes": episodes,
+    }

@@ -1,12 +1,13 @@
 """
 tests/test_evaluate.py
 
-Unit tests for Layer 1 of src/evaluate.py:
-- Strict CSV loading and schema/timestamp/value validation (load_scores, load_timeline)
-- Split alignment with exact 1-to-1 valid timestamp checks (align_split)
-- Calibration quantile thresholding (compute_quantile_threshold)
+Unit tests for src/evaluate.py:
+- Layer 1: strict CSV loading, split alignment, calibration quantile thresholding
+- Layer 2: pointwise metrics, alert episode extraction, incident detection/delay
 """
 
+import json
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,9 @@ from src.evaluate import (
     VALID_SPLITS,
     align_split,
     compute_quantile_threshold,
+    evaluate_incidents,
+    evaluate_split,
+    extract_alert_episodes,
     load_scores,
     load_timeline,
 )
@@ -263,3 +267,256 @@ def test_compute_quantile_threshold_values_and_validation():
     for bad_q in (0.0, -0.1, 1.0, 1.2, np.nan):
         with pytest.raises(ValueError):
             compute_quantile_threshold(arr, quantile=bad_q)
+
+
+def _build_timeline_and_scores(
+    rows: list[tuple[str, str, int, int, str, float | None]],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Helper to construct validated timeline_df and scores_df from minute rows."""
+    timeline_df = pd.DataFrame(
+        {
+            "timestamp": pd.to_datetime([r[0] for r in rows], format=TIMESTAMP_FORMAT),
+            "split": [r[1] for r in rows],
+            "is_valid": pd.Series([r[2] for r in rows], dtype="int64"),
+            "label": pd.Series([r[3] for r in rows], dtype="int64"),
+            "event_id": [r[4] for r in rows],
+        }
+    )
+    valid_rows = [r for r in rows if r[2] == 1]
+    scores_df = pd.DataFrame(
+        {
+            "timestamp": pd.to_datetime(
+                [r[0] for r in valid_rows], format=TIMESTAMP_FORMAT
+            ),
+            "score": pd.Series([r[5] for r in valid_rows], dtype="float64"),
+        }
+    )
+    return scores_df, timeline_df
+
+
+def test_evaluate_examples_matches_spec_exact_numbers():
+    scores_df = load_scores(EXAMPLES_SCORES)
+    timeline_df = load_timeline(EXAMPLES_TIMELINE)
+
+    result = evaluate_split(scores_df, timeline_df, split="validation", threshold=0.80)
+
+    # Pure Python JSON-serializable primitives
+    json.dumps(result, allow_nan=False)
+
+    assert result["split"] == "validation"
+    assert result["threshold"] == pytest.approx(0.80)
+    assert result["total_minutes"] == 9
+    assert result["valid_minutes"] == 8
+    assert result["valid_days"] == pytest.approx(8 / 1440.0)
+    assert result["tp"] == 3
+    assert result["fp"] == 1
+    assert result["fn"] == 1
+    assert result["tn"] == 3
+    assert result["ap"] == pytest.approx(11 / 12)
+    assert result["precision"] == pytest.approx(0.75)
+    assert result["recall"] == pytest.approx(0.75)
+    assert result["f1"] == pytest.approx(0.75)
+    assert result["total_episodes"] == 3
+    assert result["false_alarm_episodes"] == 1
+    assert result["false_alarm_episodes_per_day"] == pytest.approx(1 / (8 / 1440.0))
+    assert result["incidents_total"] == 1
+    assert result["incidents_detected"] == 1
+
+    assert len(result["incidents"]) == 1
+    inc = result["incidents"][0]
+    assert inc["event_id"] == "DEMO-1"
+    assert inc["start"] == "2020-06-10T10:07:00"
+    assert inc["end"] == "2020-06-10T10:11:00"
+    assert inc["total_minutes"] == 5
+    assert inc["valid_minutes"] == 4
+    assert inc["detected"] is True
+    assert inc["first_alert_timestamp"] == "2020-06-10T10:08:00"
+    assert inc["delay_minutes"] == pytest.approx(1.0)
+
+    assert result["episodes"] == [
+        {
+            "start": "2020-06-10T10:06:00",
+            "end": "2020-06-10T10:06:00",
+            "duration_minutes": 1,
+            "overlaps_incident": False,
+            "event_ids": [],
+        },
+        {
+            "start": "2020-06-10T10:08:00",
+            "end": "2020-06-10T10:08:00",
+            "duration_minutes": 1,
+            "overlaps_incident": True,
+            "event_ids": ["DEMO-1"],
+        },
+        {
+            "start": "2020-06-10T10:10:00",
+            "end": "2020-06-10T10:11:00",
+            "duration_minutes": 2,
+            "overlaps_incident": True,
+            "event_ids": ["DEMO-1"],
+        },
+    ]
+
+
+def test_boundary_equality_does_not_trigger_alert():
+    scores_df, timeline_df = _build_timeline_and_scores(
+        [
+            ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.80),
+            ("2020-06-10T10:01:00", "validation", 1, 1, "INC-EQ", 0.80),
+        ]
+    )
+    result = evaluate_split(scores_df, timeline_df, split="validation", threshold=0.80)
+    assert result["tp"] == 0
+    assert result["fp"] == 0
+    assert result["fn"] == 1
+    assert result["tn"] == 1
+    assert result["total_episodes"] == 0
+    assert result["incidents_detected"] == 0
+    assert result["incidents"][0]["detected"] is False
+
+
+def test_missed_incident_and_invalid_start_delay():
+    scores_df, timeline_df = _build_timeline_and_scores(
+        [
+            # INC-MISSED: valid minutes exist, none > threshold
+            ("2020-06-10T10:00:00", "validation", 1, 1, "INC-MISSED", 0.50),
+            ("2020-06-10T10:01:00", "validation", 1, 1, "INC-MISSED", 0.79),
+            ("2020-06-10T10:02:00", "validation", 1, 0, "", 0.10),
+            # INC-INVALID-START: first minute 10:07 is invalid, alert at 10:09 -> delay 2.0
+            ("2020-06-10T10:07:00", "validation", 0, 1, "INC-INVALID-START", None),
+            ("2020-06-10T10:08:00", "validation", 1, 1, "INC-INVALID-START", 0.40),
+            ("2020-06-10T10:09:00", "validation", 1, 1, "INC-INVALID-START", 0.95),
+            ("2020-06-10T10:10:00", "validation", 1, 0, "", 0.10),
+            # INC-NO-VALID: all minutes have is_valid=0
+            ("2020-06-10T10:12:00", "validation", 0, 1, "INC-NO-VALID", None),
+            ("2020-06-10T10:13:00", "validation", 0, 1, "INC-NO-VALID", None),
+        ]
+    )
+
+    result = evaluate_split(scores_df, timeline_df, split="validation", threshold=0.80)
+    assert result["incidents_total"] == 3
+    assert result["incidents_detected"] == 1
+
+    inc_missed, inc_delayed, inc_no_valid = result["incidents"]
+    assert inc_missed["event_id"] == "INC-MISSED"
+    assert inc_missed["detected"] is False
+    assert inc_missed["first_alert_timestamp"] is None
+    assert inc_missed["delay_minutes"] is None
+    assert inc_missed["valid_minutes"] == 2
+
+    assert inc_delayed["event_id"] == "INC-INVALID-START"
+    assert inc_delayed["start"] == "2020-06-10T10:07:00"
+    assert inc_delayed["end"] == "2020-06-10T10:09:00"
+    assert inc_delayed["total_minutes"] == 3
+    assert inc_delayed["valid_minutes"] == 2
+    assert inc_delayed["detected"] is True
+    assert inc_delayed["first_alert_timestamp"] == "2020-06-10T10:09:00"
+    assert inc_delayed["delay_minutes"] == pytest.approx(2.0)
+
+    assert inc_no_valid["event_id"] == "INC-NO-VALID"
+    assert inc_no_valid["total_minutes"] == 2
+    assert inc_no_valid["valid_minutes"] == 0
+    assert inc_no_valid["detected"] is False
+    assert inc_no_valid["first_alert_timestamp"] is None
+    assert inc_no_valid["delay_minutes"] is None
+
+
+def test_episode_splits_on_missing_minute_gap_and_partial_overlap_not_false_alarm():
+    scores_df, timeline_df = _build_timeline_and_scores(
+        [
+            # Two valid alert rows separated by a missing minute (10:01 absent from timeline)
+            ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.90),
+            ("2020-06-10T10:02:00", "validation", 1, 0, "", 0.90),
+            ("2020-06-10T10:04:00", "validation", 1, 0, "", 0.10),
+            # Single episode spanning label=0 (10:05) -> label=1 (10:06)
+            ("2020-06-10T10:05:00", "validation", 1, 0, "", 0.95),
+            ("2020-06-10T10:06:00", "validation", 1, 1, "INC-1", 0.95),
+        ]
+    )
+
+    result = evaluate_split(scores_df, timeline_df, split="validation", threshold=0.80)
+    assert result["total_episodes"] == 3
+    assert result["false_alarm_episodes"] == 2
+
+    ep1, ep2, ep3 = result["episodes"]
+    assert ep1 == {
+        "start": "2020-06-10T10:00:00",
+        "end": "2020-06-10T10:00:00",
+        "duration_minutes": 1,
+        "overlaps_incident": False,
+        "event_ids": [],
+    }
+    assert ep2 == {
+        "start": "2020-06-10T10:02:00",
+        "end": "2020-06-10T10:02:00",
+        "duration_minutes": 1,
+        "overlaps_incident": False,
+        "event_ids": [],
+    }
+    assert ep3 == {
+        "start": "2020-06-10T10:05:00",
+        "end": "2020-06-10T10:06:00",
+        "duration_minutes": 2,
+        "overlaps_incident": True,
+        "event_ids": ["INC-1"],
+    }
+
+
+def test_single_class_and_empty_valid_split():
+    # All label=0 (e.g. calibration)
+    scores_cal, timeline_cal = _build_timeline_and_scores(
+        [
+            ("2020-06-01T00:00:00", "calibration", 1, 0, "", 0.20),
+            ("2020-06-01T00:01:00", "calibration", 1, 0, "", 0.90),
+        ]
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        cal_result = evaluate_split(
+            scores_cal, timeline_cal, split="calibration", threshold=0.80
+        )
+    assert caught == []
+    json.dumps(cal_result, allow_nan=False)
+    assert cal_result["ap"] is None
+    assert cal_result["precision"] == pytest.approx(0.0)
+    assert cal_result["recall"] == pytest.approx(0.0)
+    assert cal_result["f1"] == pytest.approx(0.0)
+    assert cal_result["false_alarm_episodes"] == 1
+
+    # 0 valid minutes in target split with 0-row scores_df
+    scores_empty, timeline_empty = _build_timeline_and_scores(
+        [
+            ("2020-06-10T10:00:00", "validation", 0, 0, "", None),
+        ]
+    )
+    with warnings.catch_warnings(record=True) as caught_empty:
+        warnings.simplefilter("always")
+        empty_result = evaluate_split(
+            scores_empty, timeline_empty, split="validation", threshold=0.80
+        )
+    assert caught_empty == []
+    json.dumps(empty_result, allow_nan=False)
+    assert empty_result["total_minutes"] == 1
+    assert empty_result["valid_minutes"] == 0
+    assert empty_result["valid_days"] == pytest.approx(0.0)
+    assert empty_result["ap"] is None
+    assert empty_result["precision"] == pytest.approx(0.0)
+    assert empty_result["recall"] == pytest.approx(0.0)
+    assert empty_result["f1"] == pytest.approx(0.0)
+    assert empty_result["false_alarm_episodes_per_day"] is None
+    assert empty_result["total_episodes"] == 0
+    assert empty_result["false_alarm_episodes"] == 0
+
+
+@pytest.mark.parametrize("bad_threshold", [np.nan, np.inf, -np.inf, True, "0.8"])
+def test_evaluate_rejects_invalid_threshold(bad_threshold):
+    scores_df = load_scores(EXAMPLES_SCORES)
+    timeline_df = load_timeline(EXAMPLES_TIMELINE)
+    aligned_df = align_split(scores_df, timeline_df, split="validation")
+
+    with pytest.raises(ValueError):
+        extract_alert_episodes(aligned_df, bad_threshold)
+    with pytest.raises(ValueError):
+        evaluate_incidents(aligned_df, bad_threshold)
+    with pytest.raises(ValueError):
+        evaluate_split(scores_df, timeline_df, split="validation", threshold=bad_threshold)
