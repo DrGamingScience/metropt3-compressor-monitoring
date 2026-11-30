@@ -254,7 +254,8 @@ def load(model_dir):
         raise ValueError('unsupported artifact format; refit with the PyTorch implementation')
     if config['feature_columns'] != FEATURE_COLUMNS or config['window_minutes'] != 5:
         raise ValueError('incompatible feature schema or window')
-    if config['library_versions']['torch'] != str(torch.__version__):
+    saved_release = config['library_versions']['torch'].split('+')[0]
+    if saved_release != str(torch.__version__).split('+')[0]:
         raise ValueError('PyTorch version mismatch; use the artifact environment')
     for key in ['artifact', 'scaler_artifact']:
         filename = config[key]['filename']

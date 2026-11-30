@@ -66,8 +66,10 @@ cùng thư mục được giữ lại khi fit lại.
 
 Để chuyển model cho Long, cung cấp `config.json`, hai file weights/scaler mà
 nó trỏ tới, hai bảng score và vị trí lưu bộ feature. Giữ nguyên config và
-artifact đó khi xuất calibration, validation và test. CLI yêu cầu cùng bản
-PyTorch đã ghi trong config. Các artifact thử nghiệm từ bản scikit-learn cũ
+artifact đó khi xuất calibration, validation và test. CLI yêu cầu cùng phiên
+bản PyTorch đã ghi trong config, chấp nhận build CPU/CUDA của cùng release và
+luôn chấm trên CPU. Tính lặp lại chính xác được kiểm tra trong cùng môi trường.
+Các artifact thử nghiệm từ bản scikit-learn cũ
 cần được fit lại bằng bản PyTorch.
 
 PR #17 ghi nơi tải artifact của lần train trên dữ liệu thật, checksum và số
@@ -79,3 +81,32 @@ sau khi #9 khóa cấu hình và ngưỡng.
 ```bash
 python -m pytest -q
 ```
+
+## Kết quả bàn giao ngày 2026-11-30
+
+Bộ model và score chính thức cho #9 nằm trong
+[Autoencoder issue #7 v1](https://github.com/DrGamingScience/metropt3-compressor-monitoring/releases/tag/autoencoder-issue-7-v1).
+Tải ZIP và file SHA256 đi kèm, kiểm tra checksum rồi giải nén tại gốc repo.
+Đây là release bàn giao riêng của Autoencoder, chưa phải kết quả benchmark.
+
+Model được fit tại commit `cc31c564ae0b5acd639a836d75098c8b8e154de6`,
+seed 42, trên 140.362 mốc train tham chiếu: 112.289 mốc optimization và
+28.073 mốc holdout. Dừng tại epoch 77, khôi phục epoch 62 có holdout MSE
+`0.020702509471404066`. Không dùng calibration/validation để fit hoặc early stop.
+
+Kiểm chứng lại sau khi nạp artifact:
+
+- Train tham chiếu khớp toàn bộ timestamp và giá trị của
+  `data/processed/train_reference_features.csv` từ #3.
+- Calibration: 5.005 score; validation: 31.542 score, hữu hạn và khớp chính xác
+  các timestamp `is_valid=1` của split tương ứng.
+- Xuất lại bằng CLI tạo hai CSV giống từng byte với bộ bàn giao.
+- SHA256 đầu vào, weights, scaler và score khớp `verification.json` trong ZIP.
+- Trung bình 7 sai số cảm biến của dòng ví dụ khớp score tái tạo.
+- Toàn bộ 32 test pass; `pip check` không báo dependency hỏng.
+
+ZIP gồm config, weights, scaler, hai CSV score, ví dụ giải thích cảm biến,
+training log, feature summary, verification và danh sách phiên bản thư viện.
+File feature/timeline đầy đủ được tái tạo bằng lệnh build ở trên; checksum
+được ghi trong config. Sau khi giải nén, dùng lệnh `export` ở trên để kiểm tra
+lại score. #9 chọn ngưỡng từ calibration và khóa cấu hình trước khi chấm test.

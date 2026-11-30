@@ -217,6 +217,20 @@ def test_interrupted_save_preserves_previous_model(tmp_path, monkeypatch):
     np.testing.assert_array_equal(ae.score(ae.load(tmp_path), values), expected)
 
 
+def test_artifact_allows_same_pytorch_release_with_other_build_tag(tmp_path):
+    ae = detector()
+    values = np.random.default_rng(8).normal(size=(20, 35))
+    bundle = ae.fit(values, max_epochs=2)
+    config = ae.save(bundle, tmp_path, {})
+    config['library_versions']['torch'] = torch.__version__.split('+')[0] + '+otherbuild'
+    (tmp_path / 'config.json').write_text(json.dumps(config))
+    np.testing.assert_array_equal(ae.score(bundle, values), ae.score(ae.load(tmp_path), values))
+    config['library_versions']['torch'] = '0.0.0'
+    (tmp_path / 'config.json').write_text(json.dumps(config))
+    with pytest.raises(ValueError, match='version mismatch'):
+        ae.load(tmp_path)
+
+
 @pytest.mark.parametrize('X', [np.ones((1, 35)), np.ones((10, 34)), np.full((10, 35), np.nan)])
 def test_fit_rejects_unusable_training_data(X):
     with pytest.raises(ValueError):
