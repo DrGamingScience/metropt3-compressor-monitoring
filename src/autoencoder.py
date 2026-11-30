@@ -1,6 +1,7 @@
 """Reconstruction detector for #7. Run ``python -m src.autoencoder --help``."""
 
 import argparse
+from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
 import json
@@ -10,21 +11,54 @@ import platform
 import subprocess
 import uuid
 
-import joblib
 import numpy as np
 import pandas as pd
 import sklearn
-from sklearn.neural_network import MLPRegressor
 from sklearn.preprocessing import StandardScaler
+import torch
+from torch import nn
 from threadpoolctl import threadpool_limits
 
-from src.audit import ANALOG_SENSORS, INCIDENTS, assign_split
+from src.audit import ANALOG_SENSORS, assign_split
+from src.features import FEATURE_COLUMNS, get_reference_train_mask
 
 
-FEATURE_COLUMNS = [f'{sensor}_{stat}' for sensor in ANALOG_SENSORS
-                   for stat in ['mean', 'std', 'min', 'max', 'slope']]
 TIMESTAMP_FORMAT = '%Y-%m-%dT%H:%M:%S'
 DEFAULTS = dict(max_epochs=200, patience=15, min_delta=1e-6, seed=42)
+
+
+class Autoencoder(nn.Module):
+    """Compress 35 standardized features into eight latent values and decode."""
+
+    def __init__(self):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Linear(35, 24, dtype=torch.float64), nn.ReLU(),
+            nn.Linear(24, 8, dtype=torch.float64), nn.ReLU(),
+        )
+        self.decoder = nn.Sequential(
+            nn.Linear(8, 24, dtype=torch.float64), nn.ReLU(),
+            nn.Linear(24, 35, dtype=torch.float64),
+        )
+
+    def forward(self, values):
+        return self.decoder(self.encoder(values))
+
+
+@contextmanager
+def _cpu_execution():
+    """Bound runtime settings to this call, preserving the caller's RNG state."""
+    threads = torch.get_num_threads()
+    deterministic = torch.are_deterministic_algorithms_enabled()
+    warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+    try:
+        torch.set_num_threads(1)
+        torch.use_deterministic_algorithms(True)
+        with torch.random.fork_rng(devices=[]), threadpool_limits(limits=1):
+            yield
+    finally:
+        torch.use_deterministic_algorithms(deterministic, warn_only=warn_only)
+        torch.set_num_threads(threads)
 
 
 def _timestamps(frame):
@@ -54,7 +88,7 @@ def read_features(path):
 
 def read_tables(features_path, timeline_path):
     features = read_features(features_path)
-    timeline = pd.read_csv(timeline_path)
+    timeline = pd.read_csv(timeline_path, dtype={'split': str, 'event_id': str})
     if list(timeline.columns) != ['timestamp', 'split', 'is_valid', 'label', 'event_id']:
         raise ValueError('invalid timeline schema')
     _timestamps(timeline)
@@ -78,12 +112,7 @@ def _selected_rows(features, timeline, mask):
 
 def reference_rows(features, timeline):
     """Use the fixed benchmark window and closed incident endpoints."""
-    mask = timeline.split.eq('train') & timeline.is_valid.eq(1) & timeline.label.eq(0)
-    for event in ['E01', 'E02']:
-        start, end = pd.Timestamp(INCIDENTS[event]['start']), pd.Timestamp(INCIDENTS[event]['end'])
-        mask &= ~((timeline.timestamp > start) &
-                  (timeline.timestamp - pd.Timedelta(minutes=5) <= end))
-    return _selected_rows(features, timeline, mask)
+    return _selected_rows(features, timeline, get_reference_train_mask(timeline))
 
 
 def _values(X):
@@ -93,43 +122,62 @@ def _values(X):
     return X
 
 
-def fit(X, max_epochs=200, patience=15, min_delta=1e-6, seed=42):
+def fit(X, max_epochs=200, patience=15, min_delta=1e-6, seed=42, verbose=False):
     """Last 20% of sorted clean train is held out for MSE early stopping.
 
-    StandardScaler is fitted exclusively on the optimization subset. Each
-    partial_fit call performs one Adam epoch. Restore the epoch with lowest
-    held-out MSE before returning. CPU BLAS uses one thread for reproducibility.
+    Fit StandardScaler exclusively on the optimization subset. Train with
+    minibatch Adam and restore the state with lowest held-out MSE.
     """
     X = _values(X)
-    if len(X) < 2 or max_epochs < 1 or patience < 1 or min_delta < 0:
+    if len(X) < 2 or max_epochs < 1 or patience < 1 or not np.isfinite(min_delta) or min_delta < 0:
         raise ValueError('need at least two reference rows and positive epoch/patience limits')
     cut = max(1, int(len(X) * 0.8))
     scaler = StandardScaler().fit(X[:cut])
-    train, holdout = scaler.transform(X[:cut]), scaler.transform(X[cut:])
-    model = MLPRegressor(hidden_layer_sizes=(24, 8, 24), activation='relu',
-                         solver='adam', alpha=0.0, batch_size=min(256, cut),
-                         learning_rate_init=0.001, random_state=seed, shuffle=True)
-    best_loss, best_model, best_epoch, stale = np.inf, None, 0, 0
-    history = []
-    with threadpool_limits(limits=1):
+    train = torch.as_tensor(scaler.transform(X[:cut]), dtype=torch.float64)
+    holdout = torch.as_tensor(scaler.transform(X[cut:]), dtype=torch.float64)
+    best_loss, stop_best_loss, best_epoch, stale = np.inf, np.inf, 0, 0
+    history, train_history = [], []
+    with _cpu_execution():
+        torch.random.default_generator.manual_seed(seed)
+        generator = torch.Generator().manual_seed(seed)
+        model = Autoencoder()
+        optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=0.0)
+        criterion = nn.MSELoss()
         for epoch in range(1, max_epochs + 1):
-            model.partial_fit(train, train)
-            loss = float(np.mean((model.predict(holdout) - holdout) ** 2))
+            model.train()
+            order = torch.randperm(cut, generator=generator)
+            total_loss = 0.0
+            for indices in order.split(256):
+                batch = train[indices]
+                optimizer.zero_grad(set_to_none=True)
+                batch_loss = criterion(model(batch), batch)
+                batch_loss.backward()
+                optimizer.step()
+                total_loss += batch_loss.item() * len(batch)
+            model.eval()
+            with torch.inference_mode():
+                loss = criterion(model(holdout), holdout).item()
             if not np.isfinite(loss):
                 raise ValueError('training produced a non-finite reconstruction loss')
             history.append(loss)
-            improvement = best_loss - loss
-            stale += 1
+            train_history.append(total_loss / cut)
             if loss < best_loss:
-                best_loss, best_model, best_epoch = loss, deepcopy(model), epoch
-            if improvement > min_delta:
+                best_loss, best_state, best_epoch = loss, deepcopy(model.state_dict()), epoch
+            if loss < stop_best_loss - min_delta:
+                stop_best_loss = loss
                 stale = 0
+            else:
+                stale += 1
+            if verbose and (epoch == 1 or epoch % 10 == 0 or stale >= patience):
+                print(f'epoch {epoch}: train MSE={train_history[-1]:.6g}, holdout MSE={loss:.6g}', flush=True)
             if stale >= patience:
                 break
-    return {'model': best_model, 'scaler': scaler, 'training': {
+        model.load_state_dict(best_state)
+        model.eval()
+    return {'model': model, 'scaler': scaler, 'training': {
         'optimization_rows': cut, 'holdout_rows': len(X) - cut,
         'best_epoch': best_epoch, 'epochs_run': len(history),
-        'best_holdout_mse': best_loss, 'holdout_mse': history,
+        'best_holdout_mse': best_loss, 'holdout_mse': history, 'train_mse': train_history,
         'seed': seed, 'max_epochs': max_epochs, 'patience': patience, 'min_delta': min_delta,
     }}
 
@@ -140,8 +188,10 @@ def sensor_errors(bundle, X):
     if not len(X):
         return np.empty((0, 7))
     scaled = bundle['scaler'].transform(X)
-    with threadpool_limits(limits=1):
-        reconstruction = bundle['model'].predict(scaled)
+    with _cpu_execution(), torch.inference_mode():
+        model = bundle['model']
+        model.eval()
+        reconstruction = model(torch.as_tensor(scaled, dtype=torch.float64)).numpy()
     errors = ((scaled - reconstruction) ** 2).reshape(-1, 7, 5).mean(axis=2)
     if not np.isfinite(errors).all():
         raise ValueError('reconstruction errors must be finite')
@@ -165,18 +215,28 @@ def save(bundle, model_dir, metadata):
     """Publish config last, so interrupted saves preserve the previous model."""
     model_dir = Path(model_dir)
     model_dir.mkdir(parents=True, exist_ok=True)
-    artifact = model_dir / f'model-{uuid.uuid4().hex}.joblib'
-    joblib.dump(bundle, artifact)
+    artifact_id = uuid.uuid4().hex
+    artifact = model_dir / f'weights-{artifact_id}.pt'
+    scaler_path = model_dir / f'scaler-{artifact_id}.json'
+    torch.save(bundle['model'].state_dict(), artifact)
+    scaler = bundle['scaler']
+    scaler_path.write_text(json.dumps({
+        'mean': scaler.mean_.tolist(), 'scale': scaler.scale_.tolist(),
+        'var': scaler.var_.tolist(), 'n_samples_seen': int(scaler.n_samples_seen_),
+    }, allow_nan=False) + '\n', encoding='utf-8')
     config = {
-        **metadata, 'detector': 'autoencoder', 'architecture': [35, 24, 8, 24, 35],
+        **metadata, 'detector': 'autoencoder', 'framework': 'pytorch', 'format_version': 2,
+        'architecture': [35, 24, 8, 24, 35], 'dtype': 'float64', 'device': 'cpu',
         'feature_columns': FEATURE_COLUMNS, 'window_minutes': 5,
         'preprocessing': 'StandardScaler fitted on the first 80% of clean reference train',
         'score': 'mean squared standardized reconstruction error; higher = more anomalous',
-        'model_params': bundle['model'].get_params(), 'training': bundle['training'],
+        'optimizer': {'name': 'Adam', 'lr': 0.001, 'weight_decay': 0.0, 'batch_size': 256},
+        'activation': 'ReLU hidden, linear output', 'training': bundle['training'],
         'library_versions': {'python': platform.python_version(), 'numpy': np.__version__,
                              'pandas': pd.__version__, 'scikit-learn': sklearn.__version__,
-                             'joblib': joblib.__version__},
+                             'torch': str(torch.__version__)},
         'artifact': {'filename': artifact.name, 'sha256': _sha256(artifact)},
+        'scaler_artifact': {'filename': scaler_path.name, 'sha256': _sha256(scaler_path)},
         'scoring_command': f'python -m src.autoencoder score --features FEATURES.csv '
                            f'--model-dir "{model_dir}" --out SCORES.csv',
     }
@@ -187,20 +247,32 @@ def save(bundle, model_dir, metadata):
 
 
 def load(model_dir):
-    """Load only trusted artifacts. Joblib files contain executable pickle data."""
+    """Restore CPU weights and the exact saved scaler statistics."""
     model_dir = Path(model_dir)
     config = json.loads((model_dir / 'config.json').read_text(encoding='utf-8'))
+    if config.get('framework') != 'pytorch' or config.get('format_version') != 2:
+        raise ValueError('unsupported artifact format; refit with the PyTorch implementation')
     if config['feature_columns'] != FEATURE_COLUMNS or config['window_minutes'] != 5:
         raise ValueError('incompatible feature schema or window')
-    if config['library_versions']['scikit-learn'] != sklearn.__version__:
-        raise ValueError('scikit-learn version mismatch; use the artifact environment')
-    filename = config['artifact']['filename']
-    if Path(filename).name != filename:
-        raise ValueError('artifact filename must be local to model directory')
-    artifact = model_dir / filename
-    if _sha256(artifact) != config['artifact']['sha256']:
-        raise ValueError('artifact checksum mismatch')
-    return joblib.load(artifact)
+    if config['library_versions']['torch'] != str(torch.__version__):
+        raise ValueError('PyTorch version mismatch; use the artifact environment')
+    for key in ['artifact', 'scaler_artifact']:
+        filename = config[key]['filename']
+        if Path(filename).name != filename:
+            raise ValueError('artifact filename must be local to model directory')
+        if _sha256(model_dir / filename) != config[key]['sha256']:
+            raise ValueError('artifact checksum mismatch')
+    stats = json.loads((model_dir / config['scaler_artifact']['filename']).read_text(encoding='utf-8'))
+    scaler = StandardScaler()
+    scaler.mean_, scaler.var_, scaler.scale_ = [np.asarray(stats[key], dtype=float)
+                                               for key in ['mean', 'var', 'scale']]
+    scaler.n_features_in_, scaler.n_samples_seen_ = 35, stats['n_samples_seen']
+    with _cpu_execution():
+        model = Autoencoder()
+        state = torch.load(model_dir / config['artifact']['filename'], map_location='cpu', weights_only=True)
+        model.load_state_dict(state)
+        model.eval()
+    return {'model': model, 'scaler': scaler, 'training': config['training']}
 
 
 def _write_scores(bundle, rows, path):
@@ -233,7 +305,8 @@ def main(argv=None):
         features = read_features(args.features)
     if args.command == 'fit':
         train = reference_rows(features, timeline)
-        bundle = fit(train[FEATURE_COLUMNS].to_numpy(), max_epochs=args.max_epochs, patience=args.patience)
+        bundle = fit(train[FEATURE_COLUMNS].to_numpy(), max_epochs=args.max_epochs,
+                     patience=args.patience, verbose=True)
         git = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=Path(__file__).resolve().parents[1],
                              capture_output=True, text=True, check=True)
         meta = {'git_commit': git.stdout.strip(), 'source': {

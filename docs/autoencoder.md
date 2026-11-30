@@ -1,15 +1,18 @@
 # Autoencoder
 
-Issue #7 dùng cùng bảng 35 đặc trưng và timeline của #3. Code có thể phát triển
-với `examples/` từ #1. Huấn luyện chính thức và bàn giao score cho #9 cần bảng
-feature đã được chốt từ #3.
+Issue #7 dùng cùng bảng 35 đặc trưng và timeline của #3 đã merge qua PR #15.
+Huấn luyện và xuất score bằng cùng model được lưu để bàn giao cho #9.
 
 ## Cấu hình
 
-Mạng fully connected `35 → 24 → 8 → 24 → 35` dùng `MLPRegressor` của
-scikit-learn. Ba lớp ẩn dùng ReLU, đầu ra tuyến tính. Hàm mục tiêu là sai số
+Mạng `torch.nn.Module` tách rõ `encoder` (`35 → 24 → 8`) và `decoder`
+(`8 → 24 → 35`). Ba lớp ẩn dùng ReLU, đầu ra tuyến tính. Hàm mục tiêu là sai số
 tái tạo bình phương, optimizer Adam, learning rate `0.001`, batch tối đa `256`,
-`alpha=0`, seed `42`. Chạy CPU với một luồng BLAS để có kết quả lặp lại.
+weight decay bằng 0, seed `42`. Vòng train gọi `zero_grad`, forward,
+`MSELoss`, `backward` và `optimizer.step` cho từng batch được xáo trộn bằng
+generator có seed cố định. Dùng CPU, float64, một luồng và thuật toán
+deterministic. Trạng thái RNG và số luồng của chương trình gọi được khôi phục
+sau fit hoặc score. Score lặp lại chính xác trong cùng môi trường đã ghi.
 
 Chọn train tham chiếu bằng `split=train`, `is_valid=1`, `label=0`, và loại
 cửa sổ `[t-5min,t)` giao E01/E02, tính cả hai đầu mút sự cố. CLI kiểm tra
@@ -19,7 +22,7 @@ cửa sổ `[t-5min,t)` giao E01/E02, tính cả hai đầu mút sự cố. CLI 
 Giữ thứ tự thời gian của train tham chiếu. Dùng 80% đầu để fit StandardScaler
 và cập nhật trọng số. 20% cuối dùng riêng cho early stopping theo MSE trên
 dữ liệu đã chuẩn hóa. Calibration và validation dùng để xuất score sau fit.
-Mặc định tối đa 200 epoch, dừng sau 15 epoch không cải thiện ít nhất `1e-6`.
+Mặc định tối đa 200 epoch, dừng sau 15 epoch không cải thiện quá `1e-6`.
 Khôi phục trọng số có MSE holdout thấp nhất. `config.json` lưu lịch sử MSE,
 epoch được chọn, số dòng và timestamp ranh giới của hai phần train.
 
@@ -30,11 +33,12 @@ Các cột hằng có scale bằng 1 theo StandardScaler.
 
 ## Chạy
 
-Cài Python 3.13 và `requirements.txt` theo README. Autoencoder dùng các
-dependencies chung đã có trong repo. Chạy từ thư mục gốc, với môi trường ảo
-đã kích hoạt.
+Cài Python 3.13 và `requirements.txt` theo README, bao gồm PyTorch `2.10.0`.
+Chạy từ thư mục gốc, với môi trường ảo đã kích hoạt. CPU đủ để chạy cấu hình
+này. Dùng môi trường ảo mới nếu Python toàn cục có các bản OpenMP xung đột.
 
 ```bash
+python scripts/build_features.py --csv-path "PATH/MetroPT3(AirCompressor).csv"
 python -m src.autoencoder fit --features data/processed/features.csv --timeline data/processed/timeline.csv --model-dir artifacts/autoencoder
 python -m src.autoencoder export --features data/processed/features.csv --timeline data/processed/timeline.csv --model-dir artifacts/autoencoder --out-dir outputs/autoencoder
 python -m src.autoencoder score --features examples/features.csv --model-dir artifacts/autoencoder --out outputs/autoencoder/example_scores.csv
@@ -52,20 +56,25 @@ train tổng hợp của test hoặc bảng train thực từ #3.
 
 ## Artifact và bàn giao
 
-`artifacts/autoencoder/config.json` trỏ đến một file `model-<id>.joblib` chứa
-trọng số được chọn và scaler. Config lưu SHA256 artifact và đầu vào,
+`artifacts/autoencoder/config.json` trỏ đến `weights-<id>.pt` chứa
+`state_dict` của epoch tốt nhất và `scaler-<id>.json` chứa các thống kê đã fit.
+Weights được nạp bằng `torch.load(weights_only=True, map_location='cpu')`.
+Config lưu SHA256 của cả hai artifact và đầu vào,
 git commit, phiên bản thư viện, kiến trúc, tham số và lệnh chấm. Việc ghi
 config diễn ra cuối cùng bằng thay thế atomic. Các phiên bản model cũ trong
 cùng thư mục được giữ lại khi fit lại.
 
-Để chuyển model cho Long, cung cấp `config.json` cùng file joblib mà nó trỏ
-tới, hai bảng score và vị trí lưu bộ feature. Giữ nguyên config và artifact
-đó khi xuất calibration, validation và test. Chỉ nạp artifact từ nguồn tin
-cậy vì joblib dùng pickle. CLI yêu cầu cùng phiên bản scikit-learn đã fit.
+Để chuyển model cho Long, cung cấp `config.json`, hai file weights/scaler mà
+nó trỏ tới, hai bảng score và vị trí lưu bộ feature. Giữ nguyên config và
+artifact đó khi xuất calibration, validation và test. CLI yêu cầu cùng bản
+PyTorch đã ghi trong config. Các artifact thử nghiệm từ bản scikit-learn cũ
+cần được fit lại bằng bản PyTorch.
 
-Hiện phần triển khai được kiểm tra bằng train tổng hợp và bảng mẫu #1.
-Bàn giao dữ liệu thật vẫn cần #3 hoàn tất, chạy fit/export, đối chiếu mọi
-timestamp hợp lệ và ghi nơi tải artifact trong PR #7.
+PR #17 ghi nơi tải artifact của lần train trên dữ liệu thật, checksum và số
+dòng bàn giao. Tập train tham chiếu có 140.362 mốc. Calibration có 5.005 mốc
+hợp lệ và validation có 31.542 mốc hợp lệ. Các mốc này phải khớp chính xác với
+timeline và `train_reference_features.csv` của #3. Chấm test bằng model này
+sau khi #9 khóa cấu hình và ngưỡng.
 
 ```bash
 python -m pytest -q

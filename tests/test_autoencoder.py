@@ -6,6 +6,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import torch
+
+
+def reconstruction(bundle, values):
+    scaled = bundle['scaler'].transform(values)
+    with torch.inference_mode():
+        return bundle['model'](torch.as_tensor(scaled, dtype=torch.float64)).numpy()
 
 
 def detector():
@@ -51,12 +58,17 @@ def test_fit_restores_best_epoch_and_reload_scores_exactly(tmp_path):
     ae = detector()
     X = np.random.default_rng(7).normal(size=(100, 35))
     bundle = ae.fit(X, max_epochs=20, patience=3)
-    assert bundle['model'].predict(bundle['scaler'].transform(X)).shape == (100, 35)
+    assert isinstance(bundle['model'], torch.nn.Module)
+    assert reconstruction(bundle, X).shape == (100, 35)
+    with torch.inference_mode():
+        latent = bundle['model'].encoder(torch.zeros((2, 35), dtype=torch.float64))
+        assert latent.shape == (2, 8)
+        assert bundle['model'].decoder(latent).shape == (2, 35)
     # Last 20 rows are exclusively for early stopping.
     np.testing.assert_allclose(bundle['scaler'].mean_, X[:80].mean(axis=0))
     assert bundle['training']['best_epoch'] <= bundle['training']['epochs_run']
     heldout = bundle['scaler'].transform(X[80:])
-    best_loss = np.mean((bundle['model'].predict(heldout) - heldout) ** 2)
+    best_loss = np.mean((reconstruction(bundle, X[80:]) - heldout) ** 2)
     assert best_loss == pytest.approx(min(bundle['training']['holdout_mse']))
     score = ae.score(bundle, X)
     assert score.shape == (100,) and np.isfinite(score).all() and (score >= 0).all()
@@ -65,8 +77,8 @@ def test_fit_restores_best_epoch_and_reload_scores_exactly(tmp_path):
     loaded = ae.load(tmp_path)
     np.testing.assert_array_equal(score, ae.score(loaded, X))
     np.testing.assert_array_equal(score, ae.score(ae.fit(X, max_epochs=20, patience=3), X))
-    reconstruction = bundle['model'].predict(bundle['scaler'].transform(X))
-    expected = np.mean((bundle['scaler'].transform(X) - reconstruction) ** 2, axis=1)
+    reconstructed = reconstruction(bundle, X)
+    expected = np.mean((bundle['scaler'].transform(X) - reconstructed) ** 2, axis=1)
     np.testing.assert_allclose(score, expected)
     assert ae.score(bundle, np.empty((0, 35))).size == 0
 
@@ -88,9 +100,23 @@ def test_early_stopping_restores_an_earlier_epoch():
     training = bundle['training']
     assert training['best_epoch'] < training['epochs_run'] < 80
     heldout = bundle['scaler'].transform(X[80:])
-    actual_mse = np.mean((bundle['model'].predict(heldout) - heldout) ** 2)
+    actual_mse = np.mean((reconstruction(bundle, X[80:]) - heldout) ** 2)
     assert actual_mse == pytest.approx(min(training['holdout_mse']))
     assert actual_mse < training['holdout_mse'][-1]
+
+
+def test_patience_stops_and_preserves_torch_runtime_state():
+    ae = detector()
+    X = np.random.default_rng(6).normal(size=(80, 35))
+    threads = torch.get_num_threads()
+    deterministic = torch.are_deterministic_algorithms_enabled()
+    rng_state = torch.random.get_rng_state().clone()
+    bundle = ae.fit(X, max_epochs=50, patience=3, min_delta=1e6)
+    assert bundle['training']['epochs_run'] == 4
+    ae.score(bundle, X)
+    assert torch.get_num_threads() == threads
+    assert torch.are_deterministic_algorithms_enabled() == deterministic
+    assert torch.equal(torch.random.get_rng_state(), rng_state)
 
 
 def test_cli_exports_valid_timestamps_and_scores_examples(tables, tmp_path):
@@ -157,6 +183,38 @@ def test_rejects_bad_schema_missing_rows_and_corrupt_artifact(tables, tmp_path):
         handle.write(b'changed')
     with pytest.raises(ValueError, match='checksum'):
         ae.load(tmp_path / 'model')
+
+
+def test_rejects_corrupt_scaler_and_legacy_format(tmp_path):
+    ae = detector()
+    bundle = ae.fit(np.random.default_rng(9).normal(size=(20, 35)), max_epochs=2)
+    meta = ae.save(bundle, tmp_path, {})
+    with (tmp_path / meta['scaler_artifact']['filename']).open('ab') as handle:
+        handle.write(b'changed')
+    with pytest.raises(ValueError, match='checksum'):
+        ae.load(tmp_path)
+    (tmp_path / 'config.json').write_text(json.dumps({'detector': 'autoencoder'}))
+    with pytest.raises(ValueError, match='refit'):
+        ae.load(tmp_path)
+
+
+def test_interrupted_save_preserves_previous_model(tmp_path, monkeypatch):
+    ae = detector()
+    values = np.random.default_rng(4).normal(size=(30, 35))
+    first = ae.fit(values, max_epochs=2)
+    ae.save(first, tmp_path, {})
+    previous_config = (tmp_path / 'config.json').read_bytes()
+    expected = ae.score(first, values)
+    replacement = ae.fit(values + 2, max_epochs=3)
+
+    def fail_publication(source, destination):
+        raise PermissionError('simulated config publication failure')
+
+    monkeypatch.setattr(ae.os, 'replace', fail_publication)
+    with pytest.raises(PermissionError):
+        ae.save(replacement, tmp_path, {})
+    assert (tmp_path / 'config.json').read_bytes() == previous_config
+    np.testing.assert_array_equal(ae.score(ae.load(tmp_path), values), expected)
 
 
 @pytest.mark.parametrize('X', [np.ones((1, 35)), np.ones((10, 34)), np.full((10, 35), np.nan)])
