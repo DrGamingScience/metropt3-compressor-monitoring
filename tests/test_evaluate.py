@@ -7,6 +7,8 @@ Unit tests for src/evaluate.py:
 """
 
 import json
+import subprocess
+import sys
 import warnings
 from pathlib import Path
 
@@ -14,6 +16,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src import evaluate
 from src.evaluate import (
     TIMESTAMP_FORMAT,
     VALID_SPLITS,
@@ -520,3 +523,250 @@ def test_evaluate_rejects_invalid_threshold(bad_threshold):
         evaluate_incidents(aligned_df, bad_threshold)
     with pytest.raises(ValueError):
         evaluate_split(scores_df, timeline_df, split="validation", threshold=bad_threshold)
+
+
+def test_cli_fixed_threshold_writes_json_report(tmp_path: Path):
+    out_json = tmp_path / "nested" / "report.json"
+    report = evaluate.main(
+        [
+            "--scores",
+            str(EXAMPLES_SCORES),
+            "--timeline",
+            str(EXAMPLES_TIMELINE),
+            "--split",
+            "validation",
+            "--threshold",
+            "0.80",
+            "--out",
+            str(out_json),
+        ]
+    )
+
+    assert out_json.exists()
+    loaded = json.loads(out_json.read_text(encoding="utf-8"))
+    assert loaded == report
+    assert loaded["split"] == "validation"
+    assert loaded["threshold"] == pytest.approx(0.80)
+    assert loaded["threshold_source"] == {"type": "fixed"}
+    assert loaded["tp"] == 3
+    assert loaded["ap"] == pytest.approx(11 / 12)
+    assert loaded["false_alarm_episodes"] == 1
+    assert len(loaded["incidents"]) == 1
+    assert loaded["incidents"][0]["delay_minutes"] == pytest.approx(1.0)
+
+
+def test_cli_calibration_quantile_mode(tmp_path: Path):
+    cal_scores_values = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60]
+    cal_csv = _write_csv(
+        tmp_path,
+        "cal_scores.csv",
+        "timestamp,score\n"
+        + "\n".join(
+            f"2020-06-01T00:0{i}:00,{val}"
+            for i, val in enumerate(cal_scores_values)
+        )
+        + "\n",
+    )
+    val_csv = _write_csv(
+        tmp_path,
+        "val_scores.csv",
+        (
+            "timestamp,score\n"
+            "2020-06-05T00:00:00,0.20\n"
+            "2020-06-05T00:01:00,0.90\n"
+            "2020-06-05T00:02:00,0.95\n"
+        ),
+    )
+    timeline_csv = _write_csv(
+        tmp_path,
+        "timeline.csv",
+        (
+            "timestamp,split,is_valid,label,event_id\n"
+            + "\n".join(
+                f"2020-06-01T00:0{i}:00,calibration,1,0,"
+                for i in range(len(cal_scores_values))
+            )
+            + "\n"
+            "2020-06-05T00:00:00,validation,1,0,\n"
+            "2020-06-05T00:01:00,validation,1,1,E-VAL\n"
+            "2020-06-05T00:02:00,validation,1,1,E-VAL\n"
+        ),
+    )
+    out_json = tmp_path / "cal_report.json"
+
+    report = evaluate.main(
+        [
+            "--scores",
+            str(val_csv),
+            "--timeline",
+            str(timeline_csv),
+            "--split",
+            "validation",
+            "--calibration-scores",
+            str(cal_csv),
+            "--quantile",
+            "0.95",
+            "--out",
+            str(out_json),
+        ]
+    )
+
+    assert out_json.exists()
+    loaded = json.loads(out_json.read_text(encoding="utf-8"))
+    assert loaded == report
+    expected_threshold = float(np.quantile(cal_scores_values, 0.95))
+    assert loaded["threshold"] == pytest.approx(expected_threshold)
+    assert loaded["threshold_source"] == {
+        "type": "calibration_quantile",
+        "quantile": 0.95,
+        "calibration_scores": str(cal_csv),
+    }
+    assert loaded["tp"] == 2
+    assert loaded["incidents_detected"] == 1
+
+
+@pytest.mark.parametrize(
+    "bad_argv",
+    [
+        [
+            "--scores",
+            str(EXAMPLES_SCORES),
+            "--timeline",
+            str(EXAMPLES_TIMELINE),
+            "--split",
+            "validation",
+        ],
+        [
+            "--scores",
+            str(EXAMPLES_SCORES),
+            "--timeline",
+            str(EXAMPLES_TIMELINE),
+            "--split",
+            "validation",
+            "--threshold",
+            "0.80",
+            "--calibration-scores",
+            str(EXAMPLES_SCORES),
+        ],
+        [
+            "--scores",
+            str(EXAMPLES_SCORES),
+            "--timeline",
+            str(EXAMPLES_TIMELINE),
+            "--split",
+            "validation",
+            "--threshold",
+            "0.80",
+            "--quantile",
+            "0.95",
+        ],
+    ],
+)
+def test_cli_rejects_conflicting_or_missing_threshold_args(bad_argv: list[str]):
+    with pytest.raises(SystemExit):
+        evaluate.main(bad_argv)
+
+
+def test_cli_calibration_default_quantile(tmp_path: Path):
+    cal_scores_values = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60]
+    cal_csv = _write_csv(
+        tmp_path,
+        "cal_scores.csv",
+        "timestamp,score\n"
+        + "\n".join(
+            f"2020-06-01T00:0{i}:00,{val}"
+            for i, val in enumerate(cal_scores_values)
+        )
+        + "\n",
+    )
+    val_csv = _write_csv(
+        tmp_path,
+        "val_scores.csv",
+        (
+            "timestamp,score\n"
+            "2020-06-05T00:00:00,0.20\n"
+            "2020-06-05T00:01:00,0.90\n"
+        ),
+    )
+    timeline_csv = _write_csv(
+        tmp_path,
+        "timeline.csv",
+        (
+            "timestamp,split,is_valid,label,event_id\n"
+            + "\n".join(
+                f"2020-06-01T00:0{i}:00,calibration,1,0,"
+                for i in range(len(cal_scores_values))
+            )
+            + "\n"
+            "2020-06-05T00:00:00,validation,1,0,\n"
+            "2020-06-05T00:01:00,validation,1,1,E-VAL\n"
+        ),
+    )
+
+    report = evaluate.main(
+        [
+            "--scores",
+            str(val_csv),
+            "--timeline",
+            str(timeline_csv),
+            "--split",
+            "validation",
+            "--calibration-scores",
+            str(cal_csv),
+        ]
+    )
+
+    expected_threshold = float(np.quantile(cal_scores_values, 0.99))
+    assert report["threshold"] == pytest.approx(expected_threshold)
+    assert report["threshold_source"] == {
+        "type": "calibration_quantile",
+        "quantile": 0.99,
+        "calibration_scores": str(cal_csv),
+    }
+
+
+def test_cli_subprocess_entrypoint():
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "src.evaluate",
+            "--scores",
+            "examples/scores.csv",
+            "--timeline",
+            "examples/timeline.csv",
+            "--split",
+            "validation",
+            "--threshold",
+            "0.80",
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    stdout = proc.stdout
+    assert "validation" in stdout
+    assert "0.8000" in stdout or "0.8" in stdout
+    assert "TP=3" in stdout
+    assert "FP=1" in stdout
+    assert "FN=1" in stdout
+    assert "TN=3" in stdout
+    assert "AP=" in stdout
+    assert "Incidents" in stdout or "incidents" in stdout.lower()
+
+
+def test_cli_rejects_misaligned_calibration_scores():
+    with pytest.raises(ValueError):
+        evaluate.main(
+            [
+                "--scores",
+                str(EXAMPLES_SCORES),
+                "--timeline",
+                str(EXAMPLES_TIMELINE),
+                "--split",
+                "validation",
+                "--calibration-scores",
+                str(EXAMPLES_SCORES),
+            ]
+        )

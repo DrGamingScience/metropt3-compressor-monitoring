@@ -8,10 +8,14 @@ MetroPT-3 shared evaluator:
 - Layer 2: pointwise metrics, alert episode extraction, and incident
   detection/delay evaluation (extract_alert_episodes, evaluate_incidents,
   evaluate_split).
+- Layer 3: CLI interface (`main`, `python -m src.evaluate`).
 """
 
 from __future__ import annotations
 
+import argparse
+from collections.abc import Sequence
+import json
 from pathlib import Path
 from typing import Any, Tuple
 
@@ -386,3 +390,152 @@ def evaluate_split(
         "incidents": incidents,
         "episodes": episodes,
     }
+
+
+def _build_arg_parser() -> argparse.ArgumentParser:
+    """Build the CLI argument parser for `python -m src.evaluate`."""
+    parser = argparse.ArgumentParser(
+        prog="python -m src.evaluate",
+        description="Evaluate MetroPT-3 anomaly scores against a reference timeline.",
+    )
+    parser.add_argument(
+        "--scores",
+        type=Path,
+        required=True,
+        help="Path to target split scores CSV (columns: timestamp,score).",
+    )
+    parser.add_argument(
+        "--timeline",
+        type=Path,
+        required=True,
+        help="Path to reference timeline CSV.",
+    )
+    parser.add_argument(
+        "--split",
+        choices=VALID_SPLITS,
+        required=True,
+        help="Target split to evaluate.",
+    )
+
+    threshold_group = parser.add_mutually_exclusive_group(required=True)
+    threshold_group.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="Fixed numeric alert threshold (alerts trigger when score > threshold).",
+    )
+    threshold_group.add_argument(
+        "--calibration-scores",
+        type=Path,
+        default=None,
+        help="Path to calibration split scores CSV used to derive quantile threshold.",
+    )
+
+    parser.add_argument(
+        "--quantile",
+        type=float,
+        default=None,
+        help="Quantile in (0, 1) when --calibration-scores is used (default: 0.99).",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Optional output path for the JSON evaluation report.",
+    )
+    return parser
+
+
+def _format_summary(report: dict[str, Any]) -> str:
+    """Format a concise human-readable evaluation summary for stdout."""
+    ap_str = f"{report['ap']:.6f}" if report["ap"] is not None else "N/A"
+    fa_rate = report["false_alarm_episodes_per_day"]
+    fa_rate_str = f"{fa_rate:.4f}" if fa_rate is not None else "N/A"
+
+    source = report["threshold_source"]
+    if source["type"] == "calibration_quantile":
+        source_str = f"calibration_quantile(q={source['quantile']})"
+    else:
+        source_str = "fixed"
+
+    lines = [
+        f"Split: {report['split']} | Threshold: {report['threshold']:.6f} ({source_str})",
+        (
+            f"Minutes: valid={report['valid_minutes']}/{report['total_minutes']} "
+            f"({report['valid_days']:.4f} valid days)"
+        ),
+        (
+            f"Counts: TP={report['tp']} FP={report['fp']} "
+            f"FN={report['fn']} TN={report['tn']}"
+        ),
+        (
+            f"Metrics: AP={ap_str} Precision={report['precision']:.4f} "
+            f"Recall={report['recall']:.4f} F1={report['f1']:.4f}"
+        ),
+        (
+            f"Episodes: total={report['total_episodes']} "
+            f"false_alarms={report['false_alarm_episodes']} "
+            f"false_alarms_per_day={fa_rate_str}"
+        ),
+        (
+            f"Incidents: detected={report['incidents_detected']}/"
+            f"{report['incidents_total']}"
+        ),
+    ]
+    for inc in report["incidents"]:
+        delay_str = (
+            f"{inc['delay_minutes']:.1f}m"
+            if inc["delay_minutes"] is not None
+            else "N/A"
+        )
+        first_alert = inc["first_alert_timestamp"] or "None"
+        lines.append(
+            f"  - {inc['event_id']}: detected={inc['detected']} "
+            f"first_alert={first_alert} delay={delay_str} "
+            f"valid_minutes={inc['valid_minutes']}/{inc['total_minutes']}"
+        )
+    return "\n".join(lines)
+
+
+def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
+    """CLI entrypoint for evaluating MetroPT-3 scores on a timeline split."""
+    parser = _build_arg_parser()
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.threshold is not None and args.quantile is not None:
+        parser.error("--quantile cannot be used with --threshold.")
+
+    scores_df = load_scores(args.scores)
+    timeline_df = load_timeline(args.timeline)
+
+    if args.calibration_scores is not None:
+        quantile = 0.99 if args.quantile is None else args.quantile
+        cal_df = load_scores(args.calibration_scores)
+        align_split(cal_df, timeline_df, "calibration")
+        threshold = compute_quantile_threshold(cal_df, quantile=quantile)
+        threshold_source: dict[str, Any] = {
+            "type": "calibration_quantile",
+            "quantile": float(quantile),
+            "calibration_scores": str(args.calibration_scores),
+        }
+    else:
+        threshold = _validate_threshold(args.threshold)
+        threshold_source = {"type": "fixed"}
+
+    report = evaluate_split(
+        scores_df, timeline_df, split=args.split, threshold=threshold
+    )
+    report["threshold_source"] = threshold_source
+
+    if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(
+            json.dumps(report, indent=2, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+
+    print(_format_summary(report))
+    return report
+
+
+if __name__ == "__main__":
+    main()
