@@ -137,6 +137,49 @@ def load_timeline(path: Path | str) -> pd.DataFrame:
     )
 
 
+def _coerce_and_validate_timestamps(
+    raw_ts: pd.Series, source_name: str
+) -> pd.Series:
+    """Coerce string or datetime timestamps and enforce unique ascending 1-min grid."""
+    if raw_ts.empty:
+        return pd.Series(dtype="datetime64[ns]", index=raw_ts.index)
+
+    if pd.api.types.is_datetime64_any_dtype(raw_ts):
+        ts = raw_ts.astype("datetime64[ns]")
+    else:
+        if raw_ts.isna().any() or (raw_ts.astype(str) == "").any():
+            raise ValueError(f"{source_name} contains empty timestamp values.")
+        ts = pd.to_datetime(raw_ts, format=TIMESTAMP_FORMAT, errors="raise").astype(
+            "datetime64[ns]"
+        )
+
+    if ts.isna().any():
+        raise ValueError(f"{source_name} contains NaT timestamps.")
+    if not ts.eq(ts.dt.floor("min")).all():
+        raise ValueError(f"{source_name} timestamps must lie on the 1-minute grid.")
+    if not ts.is_unique:
+        raise ValueError(f"{source_name} contains duplicate timestamps.")
+    if not ts.is_monotonic_increasing:
+        raise ValueError(f"{source_name} timestamps must be monotonically increasing.")
+    return ts
+
+
+def _normalize_and_validate_event_ids(
+    df: pd.DataFrame, source_name: str
+) -> pd.Series:
+    """Normalize event_id (NaN -> '') and verify consistency with binary label."""
+    if not df["label"].isin([0, 1]).all():
+        raise ValueError(
+            f"{source_name} 'label' must contain only values in {{0, 1}}."
+        )
+    event_id = df["event_id"].fillna("").astype(str)
+    if not ((df["label"] == 1) == (event_id != "")).all():
+        raise ValueError(
+            f"{source_name} violates (label == 1) == (event_id != '') consistency."
+        )
+    return event_id
+
+
 def align_split(
     scores_df: pd.DataFrame, timeline_df: pd.DataFrame, split: str
 ) -> pd.DataFrame:
@@ -151,17 +194,28 @@ def align_split(
         raise ValueError(
             f"timeline_df must have exact columns {TIMELINE_COLUMNS}, got {list(timeline_df.columns)}."
         )
-    if not scores_df["timestamp"].is_unique:
-        raise ValueError("scores_df contains duplicate timestamps.")
-    if not np.isfinite(scores_df["score"].to_numpy(dtype=np.float64)).all():
+
+    scores_clean = scores_df.copy()
+    scores_clean["timestamp"] = _coerce_and_validate_timestamps(
+        scores_clean["timestamp"], "scores_df"
+    )
+    scores_clean["score"] = scores_clean["score"].astype(np.float64)
+    if not np.isfinite(scores_clean["score"].to_numpy()).all():
         raise ValueError("scores_df contains non-finite scores.")
 
     split_timeline = timeline_df.loc[timeline_df["split"] == split].copy()
+    split_timeline["timestamp"] = _coerce_and_validate_timestamps(
+        split_timeline["timestamp"], "timeline_df"
+    )
     if not split_timeline["is_valid"].isin([0, 1]).all():
         raise ValueError("timeline_df 'is_valid' must contain only values in {0, 1}.")
+    split_timeline["event_id"] = _normalize_and_validate_event_ids(
+        split_timeline, "timeline_df"
+    )
+
     valid_timeline = split_timeline.loc[split_timeline["is_valid"] == 1]
 
-    score_ts = scores_df["timestamp"].to_numpy(dtype="datetime64[ns]")
+    score_ts = scores_clean["timestamp"].to_numpy(dtype="datetime64[ns]")
     valid_ts = valid_timeline["timestamp"].to_numpy(dtype="datetime64[ns]")
     if not np.array_equal(score_ts, valid_ts):
         raise ValueError(
@@ -170,7 +224,7 @@ def align_split(
         )
 
     aligned = split_timeline.merge(
-        scores_df[["timestamp", "score"]],
+        scores_clean[["timestamp", "score"]],
         on="timestamp",
         how="left",
         validate="one_to_one",
@@ -182,7 +236,9 @@ def compute_quantile_threshold(
     calibration_scores: pd.DataFrame | np.ndarray, quantile: float = 0.99
 ) -> float:
     """Compute a calibration threshold at `quantile` from non-empty finite scores."""
-    if isinstance(quantile, bool) or not isinstance(quantile, (int, float, np.number)):
+    if isinstance(quantile, bool) or not isinstance(
+        quantile, (int, float, np.integer, np.floating)
+    ):
         raise ValueError(f"quantile must be a real number in (0, 1), got {quantile!r}.")
     q = float(quantile)
     if not (0.0 < q < 1.0):
@@ -204,13 +260,18 @@ def compute_quantile_threshold(
     if not np.isfinite(values).all():
         raise ValueError("calibration_scores contains non-finite values.")
 
-    return float(np.quantile(values, q))
+    threshold = float(np.quantile(values, q))
+    if not np.isfinite(threshold):
+        raise ValueError(
+            f"computed quantile threshold is non-finite ({threshold!r})."
+        )
+    return threshold
 
 
 def _validate_threshold(threshold: float) -> float:
     """Validate that `threshold` is a finite real number (not bool)."""
     if isinstance(threshold, bool) or not isinstance(
-        threshold, (int, float, np.number)
+        threshold, (int, float, np.integer, np.floating)
     ):
         raise ValueError(
             f"threshold must be a finite real number, got {threshold!r}."
@@ -226,15 +287,18 @@ def extract_alert_episodes(
 ) -> list[dict[str, Any]]:
     """Group consecutive valid alert minutes (`score > threshold`) into episodes."""
     threshold_val = _validate_threshold(threshold)
+    event_id_series = _normalize_and_validate_event_ids(aligned_df, "aligned_df")
 
     alert_mask = (aligned_df["is_valid"] == 1) & (aligned_df["score"] > threshold_val)
-    alert_rows = aligned_df.loc[alert_mask].sort_values("timestamp")
+    alert_rows = aligned_df.loc[alert_mask].assign(
+        event_id=event_id_series.loc[alert_mask]
+    ).sort_values("timestamp")
     if alert_rows.empty:
         return []
 
     timestamps = alert_rows["timestamp"].tolist()
     labels = alert_rows["label"].to_numpy(dtype=np.int64).tolist()
-    event_ids = alert_rows["event_id"].astype(str).tolist()
+    event_ids = alert_rows["event_id"].tolist()
     one_minute = pd.Timedelta(minutes=1)
 
     episodes: list[dict[str, Any]] = []
@@ -278,8 +342,12 @@ def evaluate_incidents(
 ) -> list[dict[str, Any]]:
     """Evaluate detection and delay for each incident (`event_id != ''`) in `aligned_df`."""
     threshold_val = _validate_threshold(threshold)
+    event_id_series = _normalize_and_validate_event_ids(aligned_df, "aligned_df")
 
-    incident_rows = aligned_df.loc[aligned_df["event_id"] != ""]
+    inc_mask = event_id_series != ""
+    incident_rows = aligned_df.loc[inc_mask].assign(
+        event_id=event_id_series.loc[inc_mask]
+    )
     if incident_rows.empty:
         return []
 

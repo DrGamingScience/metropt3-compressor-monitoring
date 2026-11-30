@@ -4,6 +4,7 @@ tests/test_evaluate.py
 Unit tests for src/evaluate.py:
 - Layer 1: strict CSV loading, split alignment, calibration quantile thresholding
 - Layer 2: pointwise metrics, alert episode extraction, incident detection/delay
+- Layer 3: CLI entrypoint and end-to-end report generation
 """
 
 import json
@@ -770,3 +771,95 @@ def test_cli_rejects_misaligned_calibration_scores():
                 str(EXAMPLES_SCORES),
             ]
         )
+
+
+def test_compute_quantile_threshold_rejects_complex_bool_2d_missing_col_and_overflow():
+    arr = np.linspace(0.0, 1.0, 11)
+    for bad_q in (True, False, np.complex128(0.5 + 0j), 0.5 + 0j):
+        with pytest.raises(ValueError):
+            compute_quantile_threshold(arr, quantile=bad_q)
+
+    with pytest.raises(ValueError):
+        compute_quantile_threshold(np.ones((2, 2)), quantile=0.5)
+
+    with pytest.raises(ValueError):
+        compute_quantile_threshold(pd.DataFrame({"value": [0.1, 0.2]}), quantile=0.5)
+
+    # Extreme float64 range where linear interpolation overflows to inf/-inf
+    with pytest.raises(ValueError, match="non-finite"):
+        compute_quantile_threshold(np.array([-1e308, 1e308]), quantile=0.5)
+
+
+def test_align_split_accepts_string_timestamps_and_rejects_unsorted_or_off_grid():
+    scores_df = load_scores(EXAMPLES_SCORES)
+    string_timeline = pd.read_csv(EXAMPLES_TIMELINE, dtype=str, keep_default_na=False)
+    string_timeline["is_valid"] = string_timeline["is_valid"].astype(int)
+    string_timeline["label"] = string_timeline["label"].astype(int)
+
+    aligned = align_split(scores_df, string_timeline, split="validation")
+    assert len(aligned) == 9
+    assert aligned["timestamp"].dtype == np.dtype("datetime64[ns]")
+
+    # Unsorted in-memory DataFrame must be rejected
+    with pytest.raises(ValueError, match="monotonically increasing"):
+        align_split(
+            scores_df.iloc[::-1].reset_index(drop=True),
+            load_timeline(EXAMPLES_TIMELINE),
+            split="validation",
+        )
+
+    # Off-minute timestamp in-memory DataFrame must be rejected
+    bad_ts_scores = scores_df.copy()
+    bad_ts_scores.loc[0, "timestamp"] = pd.Timestamp("2020-06-10T10:05:30")
+    with pytest.raises(ValueError, match="1-minute grid"):
+        align_split(bad_ts_scores, load_timeline(EXAMPLES_TIMELINE), split="validation")
+
+
+def test_episodes_and_incidents_handle_nan_event_id_and_reject_inconsistent_labels():
+    scores_df = load_scores(EXAMPLES_SCORES)
+    timeline_df = load_timeline(EXAMPLES_TIMELINE)
+    aligned = align_split(scores_df, timeline_df, split="validation")
+
+    # NaN in event_id for label==0 rows should be normalized cleanly to ""
+    with_nan = aligned.copy()
+    with_nan.loc[with_nan["label"] == 0, "event_id"] = np.nan
+    episodes = extract_alert_episodes(with_nan, threshold=0.80)
+    incidents = evaluate_incidents(with_nan, threshold=0.80)
+    assert len(episodes) == 3
+    assert episodes[0]["event_ids"] == []
+    assert len(incidents) == 1
+    assert incidents[0]["event_id"] == "DEMO-1"
+
+    # Inconsistent label=1 with empty/NaN event_id must raise ValueError in both
+    bad_aligned = aligned.copy()
+    bad_aligned.loc[bad_aligned["label"] == 1, "event_id"] = ""
+    with pytest.raises(ValueError, match="consistency"):
+        extract_alert_episodes(bad_aligned, threshold=0.80)
+    with pytest.raises(ValueError, match="consistency"):
+        evaluate_incidents(bad_aligned, threshold=0.80)
+
+
+def test_evaluate_split_all_positive_labels():
+    scores_df, timeline_df = _build_timeline_and_scores(
+        [
+            ("2020-06-10T10:00:00", "validation", 1, 1, "INC-ALL", 0.50),
+            ("2020-06-10T10:01:00", "validation", 1, 1, "INC-ALL", 0.90),
+        ]
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = evaluate_split(
+            scores_df, timeline_df, split="validation", threshold=0.80
+        )
+    assert caught == []
+    assert result["tp"] == 1
+    assert result["fp"] == 0
+    assert result["fn"] == 1
+    assert result["tn"] == 0
+    assert result["ap"] == pytest.approx(1.0)
+    assert result["precision"] == pytest.approx(1.0)
+    assert result["recall"] == pytest.approx(0.5)
+    assert result["f1"] == pytest.approx(2 / 3)
+    assert result["false_alarm_episodes"] == 0
+    assert result["incidents_detected"] == 1
+    assert result["incidents"][0]["delay_minutes"] == pytest.approx(1.0)
