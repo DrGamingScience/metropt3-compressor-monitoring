@@ -88,10 +88,16 @@ SPLIT_BOUNDARIES = {
 }
 
 
-def load_raw_metropt(csv_path: Path, nrows: Optional[int] = None) -> pd.DataFrame:
+def load_raw_metropt(
+    csv_path: Path,
+    nrows: Optional[int] = None,
+    coerce_timestamps: bool = True,
+) -> pd.DataFrame:
     """
     Load raw MetroPT-3 CSV and parse timestamp column.
     Handles potential unnamed index column or variations in timestamp header.
+    By default, malformed timestamp strings are coerced to NaT so downstream
+    cleaning (`clean_raw_records`) can count and drop them cleanly.
     """
     df = pd.read_csv(csv_path, nrows=nrows)
 
@@ -105,8 +111,11 @@ def load_raw_metropt(csv_path: Path, nrows: Optional[int] = None) -> pd.DataFram
         raise ValueError(f"No timestamp column found. Columns: {list(df.columns)}")
     ts_col = ts_candidates[0]
 
-    # Convert to standard timestamp
-    df["timestamp"] = pd.to_datetime(df[ts_col])
+    # Convert to standard timestamp (coerce invalid values to NaT by default)
+    df["timestamp"] = pd.to_datetime(
+        df[ts_col],
+        errors="coerce" if coerce_timestamps else "raise",
+    )
     if ts_col != "timestamp":
         df = df.drop(columns=[ts_col])
 
