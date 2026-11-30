@@ -274,22 +274,30 @@ def build_feature_table(
     cfg = config or FeatureConfig()
     cleaned_df, cleaning_stats = clean_raw_records(raw_df)
 
-    if cleaned_df.empty:
-        empty_features = pd.DataFrame(columns=["timestamp"] + FEATURE_COLUMNS)
-        empty_timeline = pd.DataFrame(columns=TIMELINE_COLUMNS)
-        return empty_features, empty_timeline, {"cleaning": cleaning_stats, "splits": {}}
+    # Derive default timeline bounds from all parseable raw timestamps BEFORE
+    # sensor-level filtering (NaN / physical bounds), so dropped leading/trailing
+    # records do not truncate the timeline or drop otherwise-valid minutes.
+    if pd.api.types.is_datetime64_any_dtype(raw_df["timestamp"]):
+        raw_valid_ts = raw_df["timestamp"].dropna()
+    else:
+        raw_valid_ts = pd.to_datetime(raw_df["timestamp"], errors="coerce").dropna()
 
-    min_ts = cleaned_df["timestamp"].iloc[0]
-    max_ts = cleaned_df["timestamp"].iloc[-1]
+    if grid_start is not None and grid_end is not None:
+        start_ts, end_ts = grid_start, grid_end
+    elif not raw_valid_ts.empty:
+        start_ts = grid_start if grid_start is not None else raw_valid_ts.min().floor("1min")
+        end_ts = grid_end if grid_end is not None else raw_valid_ts.max().ceil("1min")
+    else:
+        start_ts, end_ts = None, None
 
-    start_ts = grid_start if grid_start is not None else min_ts.floor("1min")
-    end_ts = grid_end if grid_end is not None else max_ts.ceil("1min")
-
-    grid_ts = pd.date_range(
-        start=start_ts,
-        end=end_ts,
-        freq=f"{cfg.stride_minutes}min",
-    )
+    if start_ts is not None and end_ts is not None and start_ts <= end_ts:
+        grid_ts = pd.date_range(
+            start=start_ts,
+            end=end_ts,
+            freq=f"{cfg.stride_minutes}min",
+        )
+    else:
+        grid_ts = pd.DatetimeIndex([])
 
     # Assign temporal splits to each grid timestamp
     grid_splits = assign_split(pd.Series(grid_ts)).to_numpy()

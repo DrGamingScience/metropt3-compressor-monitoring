@@ -15,6 +15,11 @@ Verifies:
 6. Record-level cleaning rules (duplicates, NaNs, physical faults, valid extremes).
 """
 
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -287,3 +292,131 @@ def test_clean_raw_records_rules():
     assert len(cleaned) == 3
     # Verify keep='first' preserved the valid extreme reading (95.0)
     assert cleaned.iloc[0]["Oil_temperature"] == 95.0
+
+
+def test_timeline_bounds_preserved_when_leading_or_trailing_records_dropped():
+    """
+    Verify timeline bounds are derived from parseable raw timestamps before
+    sensor-level filtering so dropped leading/trailing faults do not truncate
+    the timeline or omit still-valid minutes (e.g., 10:10).
+    """
+    raw = _make_dense_raw_df("2020-06-10 10:00:00", "2020-06-10 10:09:50", freq="10s")
+    # Drop the first 20s and the last 50s via physically impossible TP2 values
+    raw.loc[raw["timestamp"] < "2020-06-10 10:00:20", "TP2"] = 99.0
+    raw.loc[raw["timestamp"] >= "2020-06-10 10:09:00", "TP2"] = 99.0
+
+    cfg = FeatureConfig(window_minutes=5, stride_minutes=1, min_samples=15, max_gap_seconds=120.0)
+    features_df, timeline_df, summary = build_feature_table(raw, config=cfg)
+
+    assert timeline_df["timestamp"].iloc[0] == "2020-06-10T10:00:00"
+    assert timeline_df["timestamp"].iloc[-1] == "2020-06-10T10:10:00"
+
+    # At 10:10, window [10:05, 10:10) has 24 valid samples (10:05:00..10:08:50)
+    # and trailing gap = 70s <= 120s -> still valid!
+    valid_map = dict(zip(timeline_df["timestamp"], timeline_df["is_valid"]))
+    assert valid_map["2020-06-10T10:10:00"] == 1
+    assert "2020-06-10T10:10:00" in set(features_df["timestamp"])
+    assert summary["cleaning"]["dropped_physical_faults"] == 8
+
+
+def test_all_records_dropped_preserves_timeline_and_complete_summary(tmp_path: Path):
+    """
+    Verify that when all raw sensor readings are dropped by physical bounds,
+    the timeline is still emitted with is_valid=0 and the CLI report succeeds
+    without KeyError.
+    """
+    raw = _make_dense_raw_df("2020-06-10 10:00:00", "2020-06-10 10:09:50", freq="10s")
+    raw["TP2"] = 99.0  # All records violate physical max (15.0)
+
+    csv_path = tmp_path / "all_faults.csv"
+    out_dir = tmp_path / "processed"
+    report_path = tmp_path / "report.md"
+    raw.to_csv(csv_path, index=False)
+
+    repo_root = Path(__file__).resolve().parent.parent
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "scripts" / "build_features.py"),
+            "--csv-path",
+            str(csv_path),
+            "--output-dir",
+            str(out_dir),
+            "--report-path",
+            str(report_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, f"CLI failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+
+    timeline_df = pd.read_csv(out_dir / "timeline.csv", keep_default_na=False)
+    features_df = pd.read_csv(out_dir / "features.csv")
+    with open(out_dir / "feature_summary.json", "r", encoding="utf-8") as f:
+        summary = json.load(f)
+
+    assert len(timeline_df) == 11  # 10:00 through 10:10 inclusive
+    assert (timeline_df["is_valid"] == 0).all()
+    assert len(features_df) == 0
+    assert list(features_df.columns) == ["timestamp"] + FEATURE_COLUMNS
+    assert "config" in summary
+    assert summary["total_valid_minutes"] == 0
+    assert summary["total_timeline_minutes"] == 11
+    assert report_path.exists()
+
+
+def test_cli_handles_invalid_timestamp_row(tmp_path: Path):
+    """
+    Verify that scripts/build_features.py gracefully handles a malformed
+    timestamp string ('broken') among 71 valid records and reports
+    dropped_invalid_ts=1.
+    """
+    raw = _make_dense_raw_df("2020-06-10 10:00:00", "2020-06-10 10:11:40", freq="10s")
+    assert len(raw) == 71
+
+    # Convert timestamp to string and insert 1 malformed row in the middle
+    raw_str = raw.copy()
+    raw_str["timestamp"] = raw_str["timestamp"].dt.strftime("%Y-%m-%d %H:%M:%S")
+    bad_row = raw_str.iloc[[35]].copy()
+    bad_row["timestamp"] = "broken"
+    raw_with_broken = pd.concat(
+        [raw_str.iloc[:35], bad_row, raw_str.iloc[35:]],
+        ignore_index=True,
+    )
+    assert len(raw_with_broken) == 72
+
+    csv_path = tmp_path / "with_broken_ts.csv"
+    out_dir = tmp_path / "processed"
+    report_path = tmp_path / "report.md"
+    raw_with_broken.to_csv(csv_path, index=False)
+
+    repo_root = Path(__file__).resolve().parent.parent
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "scripts" / "build_features.py"),
+            "--csv-path",
+            str(csv_path),
+            "--output-dir",
+            str(out_dir),
+            "--report-path",
+            str(report_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, f"CLI failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+
+    with open(out_dir / "feature_summary.json", "r", encoding="utf-8") as f:
+        summary = json.load(f)
+
+    assert summary["cleaning"]["initial_rows"] == 72
+    assert summary["cleaning"]["dropped_invalid_ts"] == 1
+    assert summary["cleaning"]["cleaned_rows"] == 71
+    assert summary["total_valid_minutes"] > 0
+    assert (out_dir / "features.csv").exists()
+    assert (out_dir / "timeline.csv").exists()
+    assert (out_dir / "train_reference_features.csv").exists()
+    assert report_path.exists()
