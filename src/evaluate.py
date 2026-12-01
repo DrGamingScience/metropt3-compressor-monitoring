@@ -29,17 +29,25 @@ SCORES_COLUMNS = ["timestamp", "score"]
 TIMELINE_COLUMNS = ["timestamp", "split", "is_valid", "label", "event_id"]
 
 
-def _parse_and_validate_timestamps(raw_ts: pd.Series, source_name: str) -> pd.Series:
-    """Parse strict ISO-8601 timestamps on a unique, ascending 1-minute grid."""
+def _coerce_and_validate_timestamps(
+    raw_ts: pd.Series, source_name: str
+) -> pd.Series:
+    """Coerce naive datetime or strict ISO-8601 strings on a unique ascending 1-min grid."""
+    if isinstance(raw_ts.dtype, pd.DatetimeTZDtype):
+        raise ValueError(f"{source_name} timestamps must be timezone-naive.")
+
     if raw_ts.empty:
-        return pd.Series(dtype="datetime64[ns]")
+        return pd.Series(dtype="datetime64[ns]", index=raw_ts.index)
 
-    if (raw_ts == "").any():
-        raise ValueError(f"{source_name} contains empty timestamp values.")
+    if pd.api.types.is_datetime64_any_dtype(raw_ts):
+        ts = raw_ts.astype("datetime64[ns]")
+    else:
+        if raw_ts.isna().any() or (raw_ts.astype(str) == "").any():
+            raise ValueError(f"{source_name} contains empty timestamp values.")
+        ts = pd.to_datetime(raw_ts, format=TIMESTAMP_FORMAT, errors="raise").astype(
+            "datetime64[ns]"
+        )
 
-    ts = pd.to_datetime(raw_ts, format=TIMESTAMP_FORMAT, errors="raise").astype(
-        "datetime64[ns]"
-    )
     if ts.isna().any():
         raise ValueError(f"{source_name} contains NaT timestamps.")
     if not ts.eq(ts.dt.floor("min")).all():
@@ -60,6 +68,52 @@ def _parse_binary_flag(raw_col: pd.Series, column_name: str) -> pd.Series:
     return raw_col.astype("int64")
 
 
+def _validate_binary_flag_series(
+    series: pd.Series, column_name: str, source_name: str
+) -> pd.Series:
+    """Validate an in-memory integer flag Series strictly in {0, 1}."""
+    if pd.api.types.is_bool_dtype(series) or not pd.api.types.is_integer_dtype(series):
+        raise ValueError(
+            f"{source_name} '{column_name}' must have integer dtype with values in {{0, 1}}, "
+            f"got dtype {series.dtype}."
+        )
+    if series.isna().any() or not series.isin([0, 1]).all():
+        raise ValueError(
+            f"{source_name} '{column_name}' must contain only integer values in {{0, 1}}."
+        )
+    return series.astype("int64")
+
+
+def _coerce_real_float64_1d(raw: Any, name: str) -> np.ndarray:
+    """Convert a 1D real numeric sequence/Series to float64, rejecting bool/complex."""
+    if isinstance(raw, pd.DataFrame):
+        raise ValueError(f"{name} must be 1D, got DataFrame with shape {raw.shape}.")
+
+    if isinstance(raw, pd.Series):
+        if pd.api.types.is_bool_dtype(raw) or pd.api.types.is_complex_dtype(raw):
+            raise ValueError(f"{name} must be real numeric, got dtype {raw.dtype}.")
+        if pd.api.types.is_numeric_dtype(raw):
+            return raw.to_numpy(dtype=np.float64, na_value=np.nan)
+        arr = raw.to_numpy()
+    else:
+        arr = np.asarray(raw)
+
+    if arr.ndim != 1:
+        raise ValueError(f"{name} must be 1D, got shape {arr.shape}.")
+    if np.issubdtype(arr.dtype, np.bool_) or np.issubdtype(
+        arr.dtype, np.complexfloating
+    ):
+        raise ValueError(f"{name} must be real numeric, got dtype {arr.dtype}.")
+    if arr.dtype == object:
+        for item in arr:
+            if isinstance(item, (bool, np.bool_, complex, np.complexfloating)):
+                raise ValueError(f"{name} must be real numeric, got {item!r}.")
+    try:
+        return arr.astype(np.float64)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must contain real numeric values.") from exc
+
+
 def load_scores(path: Path | str) -> pd.DataFrame:
     """Load and strictly validate a prediction scores CSV (`timestamp,score`).
 
@@ -68,6 +122,10 @@ def load_scores(path: Path | str) -> pd.DataFrame:
     represented cleanly.
     """
     df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if not isinstance(df.index, pd.RangeIndex):
+        raise ValueError(
+            "scores CSV has unexpected extra column(s) absorbed into the index."
+        )
     if list(df.columns) != SCORES_COLUMNS:
         raise ValueError(
             f"scores CSV must have exact columns {SCORES_COLUMNS}, got {list(df.columns)}."
@@ -81,7 +139,7 @@ def load_scores(path: Path | str) -> pd.DataFrame:
             }
         )
 
-    ts = _parse_and_validate_timestamps(df["timestamp"], "scores")
+    ts = _coerce_and_validate_timestamps(df["timestamp"], "scores")
     scores = pd.to_numeric(df["score"], errors="raise").astype("float64")
     if not np.isfinite(scores.to_numpy()).all():
         raise ValueError("scores CSV contains non-finite score values.")
@@ -92,6 +150,10 @@ def load_scores(path: Path | str) -> pd.DataFrame:
 def load_timeline(path: Path | str) -> pd.DataFrame:
     """Load and strictly validate a reference timeline CSV."""
     df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if not isinstance(df.index, pd.RangeIndex):
+        raise ValueError(
+            "timeline CSV has unexpected extra column(s) absorbed into the index."
+        )
     if list(df.columns) != TIMELINE_COLUMNS:
         raise ValueError(
             f"timeline CSV must have exact columns {TIMELINE_COLUMNS}, got {list(df.columns)}."
@@ -108,7 +170,7 @@ def load_timeline(path: Path | str) -> pd.DataFrame:
             }
         )
 
-    ts = _parse_and_validate_timestamps(df["timestamp"], "timeline")
+    ts = _coerce_and_validate_timestamps(df["timestamp"], "timeline")
 
     split = df["split"]
     if not split.isin(VALID_SPLITS).all():
@@ -137,47 +199,17 @@ def load_timeline(path: Path | str) -> pd.DataFrame:
     )
 
 
-def _coerce_and_validate_timestamps(
-    raw_ts: pd.Series, source_name: str
-) -> pd.Series:
-    """Coerce string or datetime timestamps and enforce unique ascending 1-min grid."""
-    if raw_ts.empty:
-        return pd.Series(dtype="datetime64[ns]", index=raw_ts.index)
-
-    if pd.api.types.is_datetime64_any_dtype(raw_ts):
-        ts = raw_ts.astype("datetime64[ns]")
-    else:
-        if raw_ts.isna().any() or (raw_ts.astype(str) == "").any():
-            raise ValueError(f"{source_name} contains empty timestamp values.")
-        ts = pd.to_datetime(raw_ts, format=TIMESTAMP_FORMAT, errors="raise").astype(
-            "datetime64[ns]"
-        )
-
-    if ts.isna().any():
-        raise ValueError(f"{source_name} contains NaT timestamps.")
-    if not ts.eq(ts.dt.floor("min")).all():
-        raise ValueError(f"{source_name} timestamps must lie on the 1-minute grid.")
-    if not ts.is_unique:
-        raise ValueError(f"{source_name} contains duplicate timestamps.")
-    if not ts.is_monotonic_increasing:
-        raise ValueError(f"{source_name} timestamps must be monotonically increasing.")
-    return ts
-
-
 def _normalize_and_validate_event_ids(
     df: pd.DataFrame, source_name: str
-) -> pd.Series:
-    """Normalize event_id (NaN -> '') and verify consistency with binary label."""
-    if not df["label"].isin([0, 1]).all():
-        raise ValueError(
-            f"{source_name} 'label' must contain only values in {{0, 1}}."
-        )
+) -> tuple[pd.Series, pd.Series]:
+    """Validate binary integer label, normalize event_id (NaN -> ''), and verify consistency."""
+    label = _validate_binary_flag_series(df["label"], "label", source_name)
     event_id = df["event_id"].fillna("").astype(str)
-    if not ((df["label"] == 1) == (event_id != "")).all():
+    if not ((label == 1) == (event_id != "")).all():
         raise ValueError(
             f"{source_name} violates (label == 1) == (event_id != '') consistency."
         )
-    return event_id
+    return label, event_id
 
 
 def align_split(
@@ -199,20 +231,28 @@ def align_split(
     scores_clean["timestamp"] = _coerce_and_validate_timestamps(
         scores_clean["timestamp"], "scores_df"
     )
-    scores_clean["score"] = scores_clean["score"].astype(np.float64)
-    if not np.isfinite(scores_clean["score"].to_numpy()).all():
+    score_values = _coerce_real_float64_1d(scores_clean["score"], "scores_df['score']")
+    if not np.isfinite(score_values).all():
         raise ValueError("scores_df contains non-finite scores.")
+    scores_clean["score"] = score_values
 
-    split_timeline = timeline_df.loc[timeline_df["split"] == split].copy()
-    split_timeline["timestamp"] = _coerce_and_validate_timestamps(
-        split_timeline["timestamp"], "timeline_df"
+    timeline_clean = timeline_df.copy()
+    timeline_clean["timestamp"] = _coerce_and_validate_timestamps(
+        timeline_clean["timestamp"], "timeline_df"
     )
-    if not split_timeline["is_valid"].isin([0, 1]).all():
-        raise ValueError("timeline_df 'is_valid' must contain only values in {0, 1}.")
-    split_timeline["event_id"] = _normalize_and_validate_event_ids(
-        split_timeline, "timeline_df"
+    if not timeline_clean["split"].isin(VALID_SPLITS).all():
+        bad_splits = sorted(set(timeline_clean["split"].astype(str)) - set(VALID_SPLITS))
+        raise ValueError(
+            f"timeline_df contains unknown split(s) {bad_splits}; expected {VALID_SPLITS}."
+        )
+    timeline_clean["is_valid"] = _validate_binary_flag_series(
+        timeline_clean["is_valid"], "is_valid", "timeline_df"
+    )
+    timeline_clean["label"], timeline_clean["event_id"] = (
+        _normalize_and_validate_event_ids(timeline_clean, "timeline_df")
     )
 
+    split_timeline = timeline_clean.loc[timeline_clean["split"] == split].copy()
     valid_timeline = split_timeline.loc[split_timeline["is_valid"] == 1]
 
     score_ts = scores_clean["timestamp"].to_numpy(dtype="datetime64[ns]")
@@ -247,13 +287,11 @@ def compute_quantile_threshold(
     if isinstance(calibration_scores, pd.DataFrame):
         if "score" not in calibration_scores.columns:
             raise ValueError("calibration_scores DataFrame must contain a 'score' column.")
-        values = calibration_scores["score"].to_numpy(dtype=np.float64)
+        raw_scores: Any = calibration_scores["score"]
     else:
-        values = np.asarray(calibration_scores, dtype=np.float64)
-        if values.ndim != 1:
-            raise ValueError(
-                f"calibration_scores array must be 1D, got shape {values.shape}."
-            )
+        raw_scores = calibration_scores
+
+    values = _coerce_real_float64_1d(raw_scores, "calibration_scores")
 
     if values.size == 0:
         raise ValueError("calibration_scores must be non-empty.")
@@ -282,17 +320,42 @@ def _validate_threshold(threshold: float) -> float:
     return value
 
 
+def _validate_aligned_df(aligned_df: pd.DataFrame) -> pd.DataFrame:
+    """Validate and normalize an aligned DataFrame for Layer-2 metric functions."""
+    required = ["timestamp", "is_valid", "label", "event_id", "score"]
+    missing = [col for col in required if col not in aligned_df.columns]
+    if missing:
+        raise ValueError(f"aligned_df is missing required columns {missing}.")
+
+    df = aligned_df.copy()
+    df["timestamp"] = _coerce_and_validate_timestamps(df["timestamp"], "aligned_df")
+    df["is_valid"] = _validate_binary_flag_series(
+        df["is_valid"], "is_valid", "aligned_df"
+    )
+    df["label"], df["event_id"] = _normalize_and_validate_event_ids(df, "aligned_df")
+
+    valid_mask = df["is_valid"] == 1
+    score_col = np.full(len(df), np.nan, dtype=np.float64)
+    if valid_mask.any():
+        valid_scores = _coerce_real_float64_1d(
+            df.loc[valid_mask, "score"], "aligned_df['score']"
+        )
+        if not np.isfinite(valid_scores).all():
+            raise ValueError("aligned_df contains non-finite scores on valid rows.")
+        score_col[valid_mask.to_numpy()] = valid_scores
+    df["score"] = score_col
+    return df
+
+
 def extract_alert_episodes(
     aligned_df: pd.DataFrame, threshold: float
 ) -> list[dict[str, Any]]:
     """Group consecutive valid alert minutes (`score > threshold`) into episodes."""
     threshold_val = _validate_threshold(threshold)
-    event_id_series = _normalize_and_validate_event_ids(aligned_df, "aligned_df")
+    df = _validate_aligned_df(aligned_df)
 
-    alert_mask = (aligned_df["is_valid"] == 1) & (aligned_df["score"] > threshold_val)
-    alert_rows = aligned_df.loc[alert_mask].assign(
-        event_id=event_id_series.loc[alert_mask]
-    ).sort_values("timestamp")
+    alert_mask = (df["is_valid"] == 1) & (df["score"] > threshold_val)
+    alert_rows = df.loc[alert_mask]
     if alert_rows.empty:
         return []
 
@@ -342,12 +405,9 @@ def evaluate_incidents(
 ) -> list[dict[str, Any]]:
     """Evaluate detection and delay for each incident (`event_id != ''`) in `aligned_df`."""
     threshold_val = _validate_threshold(threshold)
-    event_id_series = _normalize_and_validate_event_ids(aligned_df, "aligned_df")
+    df = _validate_aligned_df(aligned_df)
 
-    inc_mask = event_id_series != ""
-    incident_rows = aligned_df.loc[inc_mask].assign(
-        event_id=event_id_series.loc[inc_mask]
-    )
+    incident_rows = df.loc[df["event_id"] != ""]
     if incident_rows.empty:
         return []
 

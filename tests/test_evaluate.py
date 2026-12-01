@@ -785,9 +785,25 @@ def test_compute_quantile_threshold_rejects_complex_bool_2d_missing_col_and_over
     with pytest.raises(ValueError):
         compute_quantile_threshold(pd.DataFrame({"value": [0.1, 0.2]}), quantile=0.5)
 
+    # Duplicate 'score' columns in DataFrame must be rejected
+    dup_score_df = pd.DataFrame([[0.1, 0.2], [0.3, 0.4]], columns=["score", "score"])
+    with pytest.raises(ValueError, match="1D"):
+        compute_quantile_threshold(dup_score_df, quantile=0.5)
+
+    # Complex and boolean calibration score inputs must be rejected
+    for bad_scores in (
+        np.array([1 + 2j, 3 + 4j]),
+        np.array([True, False, True]),
+        pd.DataFrame({"score": [True, False]}),
+        pd.DataFrame({"score": [1 + 0j, 2 + 1j]}),
+    ):
+        with pytest.raises(ValueError, match="real numeric"):
+            compute_quantile_threshold(bad_scores, quantile=0.5)
+
     # Extreme float64 range where linear interpolation overflows to inf/-inf
-    with pytest.raises(ValueError, match="non-finite"):
-        compute_quantile_threshold(np.array([-1e308, 1e308]), quantile=0.5)
+    with np.errstate(over="ignore"):
+        with pytest.raises(ValueError, match="non-finite"):
+            compute_quantile_threshold(np.array([-1e308, 1e308]), quantile=0.5)
 
 
 def test_align_split_accepts_string_timestamps_and_rejects_unsorted_or_off_grid():
@@ -813,6 +829,40 @@ def test_align_split_accepts_string_timestamps_and_rejects_unsorted_or_off_grid(
     bad_ts_scores.loc[0, "timestamp"] = pd.Timestamp("2020-06-10T10:05:30")
     with pytest.raises(ValueError, match="1-minute grid"):
         align_split(bad_ts_scores, load_timeline(EXAMPLES_TIMELINE), split="validation")
+
+
+def test_align_split_and_evaluate_reject_duplicate_timestamp_across_splits():
+    scores_df = load_scores(EXAMPLES_SCORES)
+    timeline_df = load_timeline(EXAMPLES_TIMELINE)
+
+    # Duplicate one validation row into calibration split (same timestamp across two splits)
+    dup_row = timeline_df.iloc[[0]].copy()
+    dup_row["split"] = "calibration"
+    leaky_timeline = pd.concat([dup_row, timeline_df], ignore_index=True)
+
+    with pytest.raises(ValueError, match="duplicate timestamps"):
+        align_split(scores_df, leaky_timeline, split="validation")
+    with pytest.raises(ValueError, match="duplicate timestamps"):
+        evaluate_split(scores_df, leaky_timeline, split="validation", threshold=0.80)
+
+    # Also reject unknown split or out-of-order rows outside the target split
+    bad_other_split = pd.concat(
+        [
+            timeline_df,
+            pd.DataFrame(
+                {
+                    "timestamp": [pd.Timestamp("2020-06-10T10:14:00")],
+                    "split": ["invalid_split"],
+                    "is_valid": [1],
+                    "label": [0],
+                    "event_id": [""],
+                }
+            ),
+        ],
+        ignore_index=True,
+    )
+    with pytest.raises(ValueError, match="unknown split"):
+        align_split(scores_df, bad_other_split, split="validation")
 
 
 def test_episodes_and_incidents_handle_nan_event_id_and_reject_inconsistent_labels():
@@ -863,3 +913,90 @@ def test_evaluate_split_all_positive_labels():
     assert result["false_alarm_episodes"] == 0
     assert result["incidents_detected"] == 1
     assert result["incidents"][0]["delay_minutes"] == pytest.approx(1.0)
+
+
+def test_align_split_rejects_bool_complex_scores_non_int_flags_and_tz_aware():
+    scores_df = load_scores(EXAMPLES_SCORES)
+    timeline_df = load_timeline(EXAMPLES_TIMELINE)
+
+    # Complex and boolean scores
+    for bad_score_vals in (
+        scores_df["score"].to_numpy() + 1j,
+        np.array([True, False] * 4),
+    ):
+        bad_scores = scores_df.copy()
+        bad_scores["score"] = bad_score_vals
+        with pytest.raises(ValueError, match="real numeric"):
+            align_split(bad_scores, timeline_df, split="validation")
+
+    # Boolean and float flags on is_valid / label
+    for col in ("is_valid", "label"):
+        for bad_dtype in (bool, float):
+            bad_tl = timeline_df.copy()
+            bad_tl[col] = bad_tl[col].astype(bad_dtype)
+            with pytest.raises(ValueError, match="integer dtype"):
+                align_split(scores_df, bad_tl, split="validation")
+
+    # Timezone-aware timestamps must raise ValueError (not TypeError)
+    tz_scores = scores_df.copy()
+    tz_scores["timestamp"] = tz_scores["timestamp"].dt.tz_localize("UTC")
+    with pytest.raises(ValueError, match="timezone-naive"):
+        align_split(tz_scores, timeline_df, split="validation")
+
+    tz_timeline = timeline_df.copy()
+    tz_timeline["timestamp"] = tz_timeline["timestamp"].dt.tz_localize("UTC")
+    with pytest.raises(ValueError, match="timezone-naive"):
+        align_split(scores_df, tz_timeline, split="validation")
+
+
+def test_layer2_direct_calls_validate_timestamps_flags_and_valid_scores():
+    scores_df = load_scores(EXAMPLES_SCORES)
+    timeline_df = load_timeline(EXAMPLES_TIMELINE)
+    aligned = align_split(scores_df, timeline_df, split="validation")
+
+    # Duplicate timestamp must be rejected
+    dup_aligned = pd.concat([aligned.iloc[[1]], aligned], ignore_index=True)
+    with pytest.raises(ValueError, match="duplicate timestamps"):
+        extract_alert_episodes(dup_aligned, threshold=0.80)
+    with pytest.raises(ValueError, match="duplicate timestamps"):
+        evaluate_incidents(dup_aligned, threshold=0.80)
+
+    # NaN score on a valid row must be rejected
+    nan_valid = aligned.copy()
+    nan_valid.loc[0, "score"] = np.nan
+    with pytest.raises(ValueError, match="non-finite"):
+        extract_alert_episodes(nan_valid, threshold=0.80)
+    with pytest.raises(ValueError, match="non-finite"):
+        evaluate_incidents(nan_valid, threshold=0.80)
+
+    # Invalid is_valid value (2) must be rejected
+    bad_valid_flag = aligned.copy()
+    bad_valid_flag.loc[0, "is_valid"] = 2
+    with pytest.raises(ValueError, match="is_valid"):
+        extract_alert_episodes(bad_valid_flag, threshold=0.80)
+    with pytest.raises(ValueError, match="is_valid"):
+        evaluate_incidents(bad_valid_flag, threshold=0.80)
+
+    # String ISO timestamps are coerced cleanly in direct calls
+    str_aligned = aligned.copy()
+    str_aligned["timestamp"] = str_aligned["timestamp"].dt.strftime(TIMESTAMP_FORMAT)
+    assert len(extract_alert_episodes(str_aligned, threshold=0.80)) == 3
+    assert len(evaluate_incidents(str_aligned, threshold=0.80)) == 1
+
+
+def test_loaders_reject_leading_extra_column_absorbed_into_index(tmp_path: Path):
+    bad_scores = _write_csv(
+        tmp_path,
+        "indexed_scores.csv",
+        "timestamp,score\n0,2020-06-10T10:05:00,0.20\n",
+    )
+    with pytest.raises(ValueError, match="index"):
+        load_scores(bad_scores)
+
+    bad_timeline = _write_csv(
+        tmp_path,
+        "indexed_timeline.csv",
+        "timestamp,split,is_valid,label,event_id\n0,2020-06-10T10:05:00,validation,1,0,\n",
+    )
+    with pytest.raises(ValueError, match="index"):
+        load_timeline(bad_timeline)
