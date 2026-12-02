@@ -126,7 +126,7 @@ Gói ZIP gồm 7 tệp theo đường dẫn tương đối từ gốc repo:
 | `outputs/ecod/environment.txt` | `785362a0ca688b472aec48a6745de93d7a2c84fe5d249d3fef654ccbcdb04f35` |
 | `data/processed/features.csv` | `b2ffa27a97e74f3115ed546f00aa86b7ee432e395e3f31ef6a98ceb0f06e1c0d` |
 | `data/processed/timeline.csv` | `a8230e0d8a953d2b47dcddb131820f7e42f6f3bfa2782885c93141781b00654a` |
-| `data/processed/train_reference_features.csv` | `acaad52ab7d9a4104b473a6f2f2f7cf798cac20b9dd7c472457d28` |
+| `data/processed/train_reference_features.csv` | `acaad52ab7d9a4104b473a6f25b377a28f2f2f7cf798cac20b9dd7c472457d28` |
 
 ### Kiểm chứng sau khi nạp artifact
 
