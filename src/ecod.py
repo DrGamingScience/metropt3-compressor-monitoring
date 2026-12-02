@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
+from collections.abc import Sequence
 import hashlib
 import json
 import os
 from pathlib import Path
 import platform
+import subprocess
 from typing import Any
 import uuid
 
@@ -15,12 +18,14 @@ import pandas as pd
 import scipy
 import sklearn
 
-from src.audit import ANALOG_SENSORS
-from src.features import FEATURE_COLUMNS
+from src.audit import ANALOG_SENSORS, assign_split
+from src.features import FEATURE_COLUMNS, get_reference_train_mask
 
 
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S"
 FORMAT_VERSION = 1
+TIMELINE_COLUMNS = ["timestamp", "split", "is_valid", "label", "event_id"]
+VALID_SPLITS = ("train", "calibration", "validation", "test")
 
 _N_SENSORS = len(ANALOG_SENSORS)
 _N_FEATURES = len(FEATURE_COLUMNS)
@@ -265,3 +270,198 @@ def load(model_dir: Path | str) -> dict[str, Any]:
         "n_samples": n_samples,
         "zero_prob_floor": 1.0 / (n_samples + 1),
     }
+
+
+def _timestamps(raw_ts: pd.Series, source_name: str) -> pd.Series:
+    """Parse strict ISO-8601 timestamps on a unique ascending 1-minute grid."""
+    if raw_ts.empty:
+        return pd.Series(dtype="datetime64[ns]", index=raw_ts.index)
+    if raw_ts.isna().any() or (raw_ts.astype(str) == "").any():
+        raise ValueError(f"{source_name} contains empty timestamp values")
+    ts = pd.to_datetime(raw_ts, format=TIMESTAMP_FORMAT, errors="raise").astype("datetime64[ns]")
+    if ts.isna().any() or not ts.is_unique or not ts.is_monotonic_increasing:
+        raise ValueError(f"{source_name} timestamps must be finite, unique, and sorted ascending")
+    if not ts.eq(ts.dt.floor("min")).all():
+        raise ValueError(f"{source_name} timestamps must lie on the 1-minute grid")
+    return ts
+
+
+def read_features(path: Path | str) -> pd.DataFrame:
+    """Load and strictly validate a 5-minute feature CSV and optional sibling metadata."""
+    path = Path(path)
+    summary_path = path.parent / "feature_summary.json"
+    if summary_path.exists():
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        config = summary.get("config") if isinstance(summary, dict) else None
+        if not isinstance(config, dict):
+            raise ValueError("expected 5-minute windows at 1-minute stride")
+        win = config.get("window_minutes")
+        stride = config.get("stride_minutes")
+        if type(win) is not int or win != 5 or type(stride) is not int or stride != 1:
+            raise ValueError("expected 5-minute windows at 1-minute stride")
+
+    frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if not isinstance(frame.index, pd.RangeIndex) or frame.isna().any().any():
+        raise ValueError("feature CSV has malformed or ragged columns")
+    if list(frame.columns) != ["timestamp"] + FEATURE_COLUMNS:
+        raise ValueError("feature schema must be timestamp followed by the ordered 35 features")
+
+    if frame.empty:
+        empty_data: dict[str, Any] = {"timestamp": pd.Series(dtype="datetime64[ns]")}
+        for col in FEATURE_COLUMNS:
+            empty_data[col] = pd.Series(dtype="float64")
+        return pd.DataFrame(empty_data)
+
+    frame["timestamp"] = _timestamps(frame["timestamp"], "features")
+    for col in FEATURE_COLUMNS:
+        raw_col = frame[col]
+        if (raw_col == "").any():
+            raise ValueError(f"feature column {col!r} contains empty values")
+        try:
+            frame[col] = pd.to_numeric(raw_col, errors="raise").astype(np.float64)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"feature column {col!r} must contain real numeric values") from exc
+
+    if not np.isfinite(frame[FEATURE_COLUMNS].to_numpy(dtype=np.float64)).all():
+        raise ValueError("features must be finite")
+    return frame
+
+
+def read_tables(features_path: Path | str, timeline_path: Path | str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Load and validate both features.csv and timeline.csv against shared split rules."""
+    features = read_features(features_path)
+    timeline = pd.read_csv(timeline_path, dtype=str, keep_default_na=False)
+    if not isinstance(timeline.index, pd.RangeIndex) or timeline.isna().any().any():
+        raise ValueError("timeline CSV has malformed or ragged columns")
+    if list(timeline.columns) != TIMELINE_COLUMNS:
+        raise ValueError("invalid timeline schema")
+
+    if timeline.empty:
+        return features, pd.DataFrame(
+            {
+                "timestamp": pd.Series(dtype="datetime64[ns]"),
+                "split": pd.Series(dtype="object"),
+                "is_valid": pd.Series(dtype="int64"),
+                "label": pd.Series(dtype="int64"),
+                "event_id": pd.Series(dtype="object"),
+            }
+        )
+
+    timeline["timestamp"] = _timestamps(timeline["timestamp"], "timeline")
+    for flag_col in ("is_valid", "label"):
+        if not timeline[flag_col].isin(["0", "1"]).all():
+            raise ValueError(f"timeline column {flag_col!r} must contain only 0 or 1")
+        timeline[flag_col] = timeline[flag_col].astype("int64")
+
+    timeline["event_id"] = timeline["event_id"].astype(str)
+    if not ((timeline["label"] == 1) == (timeline["event_id"] != "")).all():
+        raise ValueError("timeline violates (label == 1) == (event_id != '') consistency")
+
+    if not timeline["split"].isin(VALID_SPLITS).all():
+        raise ValueError("unknown split in timeline")
+    expected_splits = assign_split(timeline["timestamp"])
+    if not timeline["split"].eq(expected_splits).all():
+        raise ValueError("timeline splits disagree with the shared temporal boundaries")
+    return features, timeline
+
+
+def _selected_rows(
+    features: pd.DataFrame, timeline: pd.DataFrame, mask: pd.Series | np.ndarray
+) -> pd.DataFrame:
+    """Select feature rows matching `timeline[mask]` in ascending timestamp order."""
+    bool_mask = np.asarray(mask, dtype=bool)
+    wanted = timeline.loc[bool_mask, "timestamp"]
+    rows = features.loc[features["timestamp"].isin(wanted)].sort_values("timestamp").copy()
+    if len(rows) != int(bool_mask.sum()) or not rows["timestamp"].is_unique:
+        raise ValueError("selected timeline has missing feature rows")
+    return rows
+
+
+def reference_rows(features: pd.DataFrame, timeline: pd.DataFrame) -> pd.DataFrame:
+    """Select clean training rows excluding E01/E02 and trailing 5-minute overlap."""
+    return _selected_rows(features, timeline, get_reference_train_mask(timeline))
+
+
+def _write_scores(bundle: dict[str, Any], rows: pd.DataFrame, path: Path | str) -> None:
+    """Score `rows` and write a timestamp,score CSV (header-only if `rows` is empty)."""
+    out_path = Path(path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    ts_str = rows["timestamp"].dt.strftime(TIMESTAMP_FORMAT) if not rows.empty else pd.Series(dtype=str)
+    scores = score(bundle, rows[FEATURE_COLUMNS].to_numpy(dtype=np.float64))
+    pd.DataFrame({"timestamp": ts_str, "score": scores}).to_csv(out_path, index=False)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """CLI entrypoint for fitting, exporting, scoring, and explaining ECOD."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("fit", "export", "score", "explain"):
+        command = sub.add_parser(name)
+        command.add_argument("--features", type=Path, required=True)
+        command.add_argument("--model-dir", type=Path, required=True)
+        if name in ("fit", "export"):
+            command.add_argument("--timeline", type=Path, required=True)
+        if name == "export":
+            command.add_argument("--out-dir", type=Path, required=True)
+        elif name in ("score", "explain"):
+            command.add_argument("--out", type=Path, required=True)
+
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.command in ("fit", "export"):
+        features, timeline = read_tables(args.features, args.timeline)
+    else:
+        features = read_features(args.features)
+
+    if args.command == "fit":
+        train = reference_rows(features, timeline)
+        bundle = fit(train[FEATURE_COLUMNS].to_numpy(dtype=np.float64))
+        git = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        meta = {
+            "git_commit": git.stdout.strip(),
+            "source": {
+                "features": str(args.features),
+                "features_sha256": _sha256(args.features),
+                "timeline": str(args.timeline),
+                "timeline_sha256": _sha256(args.timeline),
+            },
+            "reference_set": {
+                "n_rows": len(train),
+                "first_timestamp": train["timestamp"].iloc[0].strftime(TIMESTAMP_FORMAT),
+                "last_timestamp": train["timestamp"].iloc[-1].strftime(TIMESTAMP_FORMAT),
+            },
+        }
+        save(bundle, args.model_dir, meta)
+        print(f"Fitted {len(train)} reference rows")
+        return
+
+    bundle = load(args.model_dir)
+    if args.command == "export":
+        for split in ("calibration", "validation"):
+            rows = _selected_rows(
+                features,
+                timeline,
+                timeline["split"].eq(split) & timeline["is_valid"].eq(1),
+            )
+            _write_scores(bundle, rows, args.out_dir / f"{split}_scores.csv")
+            print(f"{split}: {len(rows)} rows")
+    elif args.command == "score":
+        _write_scores(bundle, features, args.out)
+    else:
+        if features.empty:
+            raise ValueError("explain requires at least one feature row")
+        row = features.iloc[:1]
+        contrib = sensor_contributions(bundle, row[FEATURE_COLUMNS].to_numpy(dtype=np.float64))
+        out = pd.DataFrame(contrib, columns=ANALOG_SENSORS)
+        out.insert(0, "timestamp", row["timestamp"].dt.strftime(TIMESTAMP_FORMAT).to_numpy())
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        out.to_csv(args.out, index=False)
+
+
+if __name__ == "__main__":
+    main()

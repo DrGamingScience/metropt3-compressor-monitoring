@@ -1,10 +1,13 @@
-"""Unit tests for core fixed-reference ECOD math, validation, and persistence."""
+"""Unit tests for core fixed-reference ECOD math, validation, persistence, and CLI."""
 
 import hashlib
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
+import pandas as pd
 import pytest
 
 
@@ -301,3 +304,363 @@ def test_save_load_roundtrip_tamper_detection_and_atomic_publication(tmp_path, m
         (ver_dir / "config.json").write_text(json.dumps(ver_cfg), encoding="utf-8")
         with pytest.raises(ValueError, match="format"):
             ecod.load(ver_dir)
+
+
+@pytest.fixture
+def tables(tmp_path):
+    ecod = detector()
+    train_e02 = list(pd.date_range("2020-05-30 05:55:00", periods=6, freq="min"))
+    train_post = list(pd.date_range("2020-05-30 06:01:00", periods=5, freq="min"))
+    train_clean = list(pd.date_range("2020-05-30 06:06:00", periods=20, freq="min"))
+    train_invalid = [pd.Timestamp("2020-05-30 06:26:00")]
+    cal_ts = list(pd.date_range("2020-06-02 00:00:00", periods=5, freq="min"))
+    val_ts = list(pd.date_range("2020-06-05 10:00:00", periods=2, freq="min")) + list(
+        pd.date_range("2020-06-10 00:00:00", periods=2, freq="min")
+    )
+    timestamps = pd.DatetimeIndex(train_e02 + train_post + train_clean + train_invalid + cal_ts + val_ts)
+
+    n_train = len(train_e02) + len(train_post) + len(train_clean) + len(train_invalid)
+    rng = np.random.default_rng(17)
+    values = rng.normal(loc=0.0, scale=1.0, size=(len(timestamps), 35))
+    values[n_train:] = 1e6  # Calibration/validation extreme values must never leak into fit.
+
+    features = pd.DataFrame(values, columns=ecod.FEATURE_COLUMNS)
+    features.insert(0, "timestamp", timestamps.strftime(ecod.TIMESTAMP_FORMAT))
+
+    timeline = pd.DataFrame(
+        {
+            "timestamp": timestamps.strftime(ecod.TIMESTAMP_FORMAT),
+            "split": ["train"] * n_train + ["calibration"] * len(cal_ts) + ["validation"] * len(val_ts),
+            "is_valid": 1,
+            "label": 0,
+            "event_id": "",
+        }
+    )
+    # Mark E02 incident rows in train and E03 incident rows in validation.
+    timeline.loc[: len(train_e02) - 1, "label"] = 1
+    timeline.loc[: len(train_e02) - 1, "event_id"] = "E02"
+    val_e03_start = n_train + len(cal_ts)
+    timeline.loc[val_e03_start : val_e03_start + 1, "label"] = 1
+    timeline.loc[val_e03_start : val_e03_start + 1, "event_id"] = "E03"
+
+    # Mark one train row and one calibration row invalid and omit them from features.csv.
+    invalid_indices = [n_train - 1, n_train + 1]
+    timeline.loc[invalid_indices, "is_valid"] = 0
+    features = features.drop(index=invalid_indices).reset_index(drop=True)
+
+    features_path = tmp_path / "features.csv"
+    timeline_path = tmp_path / "timeline.csv"
+    features.to_csv(features_path, index=False)
+    timeline.to_csv(timeline_path, index=False)
+    return features_path, timeline_path
+
+
+def test_reference_rows_excludes_incidents_post_window_and_other_splits(tables):
+    ecod = detector()
+    features, timeline = ecod.read_tables(*tables)
+    ref = ecod.reference_rows(features, timeline)
+    ref_ts = ref["timestamp"].dt.strftime(ecod.TIMESTAMP_FORMAT).tolist()
+
+    # E02 (05:55..06:00) and post-E02 trailing 5-min overlap (06:01..06:05) must be excluded.
+    for excluded in [
+        "2020-05-30T06:00:00",
+        "2020-05-30T06:01:00",
+        "2020-05-30T06:02:00",
+        "2020-05-30T06:03:00",
+        "2020-05-30T06:04:00",
+        "2020-05-30T06:05:00",
+    ]:
+        assert excluded not in ref_ts
+
+    assert ref_ts[0] == "2020-05-30T06:06:00"
+    assert len(ref) == 20
+    assert ref["timestamp"].is_monotonic_increasing
+
+    bundle = ecod.fit(ref[ecod.FEATURE_COLUMNS].to_numpy())
+    assert bundle["sorted_ref"].max() < 100.0
+
+
+def test_readers_reject_bad_window_metadata_schema_timestamps_and_missing_rows(tables, tmp_path):
+    ecod = detector()
+    features_path, timeline_path = tables
+    features, timeline = ecod.read_tables(features_path, timeline_path)
+
+    # Missing valid feature row
+    missing_ref = features.loc[features["timestamp"] != pd.Timestamp("2020-05-30T06:06:00")]
+    with pytest.raises(ValueError, match="missing feature"):
+        ecod.reference_rows(missing_ref, timeline)
+
+    # Bad window/stride metadata in sibling feature_summary.json
+    summary_path = features_path.parent / "feature_summary.json"
+    for bad_cfg in (
+        {"window_minutes": 10, "stride_minutes": 1},
+        {"window_minutes": 5, "stride_minutes": 2},
+        {"window_minutes": True, "stride_minutes": 1},
+    ):
+        summary_path.write_text(json.dumps({"config": bad_cfg}), encoding="utf-8")
+        with pytest.raises(ValueError):
+            ecod.read_features(features_path)
+    summary_path.unlink()
+
+    # Reversed feature columns
+    raw_df = pd.read_csv(features_path)
+    rev_path = tmp_path / "reversed.csv"
+    raw_df.iloc[:, ::-1].to_csv(rev_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_features(rev_path)
+
+    # NaN feature
+    nan_df = raw_df.copy()
+    nan_df.loc[0, "TP2_mean"] = np.nan
+    nan_path = tmp_path / "nan.csv"
+    nan_df.to_csv(nan_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_features(nan_path)
+
+    # Non-numeric / bool feature value
+    bool_df = raw_df.copy().astype(object)
+    bool_df.loc[0, "TP2_mean"] = "True"
+    bool_path = tmp_path / "bool.csv"
+    bool_df.to_csv(bool_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_features(bool_path)
+
+    # Extra column in CSV row
+    extra_path = tmp_path / "extra.csv"
+    lines = features_path.read_text(encoding="utf-8").splitlines()
+    lines[1] = lines[1] + ",999.0"
+    extra_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        ecod.read_features(extra_path)
+
+    # Off-minute timestamp
+    offmin_df = raw_df.copy()
+    offmin_df.loc[0, "timestamp"] = "2020-05-30T05:55:30"
+    offmin_path = tmp_path / "offmin.csv"
+    offmin_df.to_csv(offmin_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_features(offmin_path)
+
+    # Unsorted timestamps
+    unsorted_df = raw_df.iloc[[1, 0] + list(range(2, len(raw_df)))].copy()
+    unsorted_path = tmp_path / "unsorted.csv"
+    unsorted_df.to_csv(unsorted_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_features(unsorted_path)
+
+    # Duplicate timestamps
+    dup_df = raw_df.copy()
+    dup_df.loc[1, "timestamp"] = dup_df.loc[0, "timestamp"]
+    dup_path = tmp_path / "dup.csv"
+    dup_df.to_csv(dup_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_features(dup_path)
+
+    # Invalid timeline split boundary (2020-06-02 belongs to calibration, not train)
+    bad_tl = pd.read_csv(timeline_path, dtype=str, keep_default_na=False)
+    cal_row_idx = bad_tl.index[bad_tl["split"] == "calibration"][0]
+    bad_tl.loc[cal_row_idx, "split"] = "train"
+    bad_tl_path = tmp_path / "bad_split_timeline.csv"
+    bad_tl.to_csv(bad_tl_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_tables(features_path, bad_tl_path)
+
+    # Inconsistent label vs event_id in timeline
+    bad_lbl_tl = pd.read_csv(timeline_path, dtype=str, keep_default_na=False)
+    bad_lbl_tl.loc[0, "event_id"] = ""
+    bad_lbl_path = tmp_path / "bad_label_timeline.csv"
+    bad_lbl_tl.to_csv(bad_lbl_path, index=False)
+    with pytest.raises(ValueError):
+        ecod.read_tables(features_path, bad_lbl_path)
+
+
+def test_cli_fit_export_score_explain_and_evaluator_alignment(tables, tmp_path):
+    from src.audit import ANALOG_SENSORS
+    from src.evaluate import align_split, load_scores, load_timeline
+
+    ecod = detector()
+    features_path, timeline_path = tables
+    model_dir = tmp_path / "model"
+    out_dir = tmp_path / "out"
+
+    ecod.main(
+        [
+            "fit",
+            "--features",
+            str(features_path),
+            "--timeline",
+            str(timeline_path),
+            "--model-dir",
+            str(model_dir),
+        ]
+    )
+    config = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
+    assert config["git_commit"]
+    assert config["source"]["features"] == str(features_path)
+    assert config["source"]["features_sha256"] == _sha256(features_path)
+    assert config["source"]["timeline"] == str(timeline_path)
+    assert config["source"]["timeline_sha256"] == _sha256(timeline_path)
+    assert config["reference_set"] == {
+        "n_rows": 20,
+        "first_timestamp": "2020-05-30T06:06:00",
+        "last_timestamp": "2020-05-30T06:25:00",
+    }
+
+    ecod.main(
+        [
+            "export",
+            "--features",
+            str(features_path),
+            "--timeline",
+            str(timeline_path),
+            "--model-dir",
+            str(model_dir),
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+    eval_tl = load_timeline(timeline_path)
+    for split in ("calibration", "validation"):
+        scores_df = load_scores(out_dir / f"{split}_scores.csv")
+        aligned = align_split(scores_df, eval_tl, split=split)
+        expected_ts = eval_tl.loc[(eval_tl["split"] == split) & (eval_tl["is_valid"] == 1), "timestamp"]
+        assert scores_df["timestamp"].tolist() == expected_ts.tolist()
+        assert len(aligned) == int((eval_tl["split"] == split).sum())
+
+    examples_path = Path(__file__).resolve().parents[1] / "examples" / "features.csv"
+    scores_main_path = tmp_path / "scores_main.csv"
+    scores_sub_path = tmp_path / "scores_sub.csv"
+    ecod.main(
+        [
+            "score",
+            "--features",
+            str(examples_path),
+            "--model-dir",
+            str(model_dir),
+            "--out",
+            str(scores_main_path),
+        ]
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "src.ecod",
+            "score",
+            "--features",
+            str(examples_path),
+            "--model-dir",
+            str(model_dir),
+            "--out",
+            str(scores_sub_path),
+        ],
+        check=True,
+    )
+    examples_df = pd.read_csv(examples_path)
+    scores_main = pd.read_csv(scores_main_path)
+    scores_sub = pd.read_csv(scores_sub_path)
+    assert len(scores_main) == 8
+    assert scores_main["timestamp"].tolist() == examples_df["timestamp"].tolist()
+    assert np.isfinite(scores_main["score"]).all()
+    pd.testing.assert_frame_equal(scores_main, scores_sub)
+
+    explain_path = tmp_path / "explain.csv"
+    ecod.main(
+        [
+            "explain",
+            "--features",
+            str(examples_path),
+            "--model-dir",
+            str(model_dir),
+            "--out",
+            str(explain_path),
+        ]
+    )
+    explained = pd.read_csv(explain_path)
+    assert list(explained.columns) == ["timestamp"] + ANALOG_SENSORS
+    assert len(explained) == 1
+    assert explained["timestamp"].iloc[0] == examples_df["timestamp"].iloc[0]
+    np.testing.assert_allclose(
+        explained[ANALOG_SENSORS].to_numpy().sum(axis=1),
+        scores_main["score"].iloc[:1].to_numpy(),
+    )
+
+    empty_features = tmp_path / "empty_features.csv"
+    empty_features.write_text(",".join(["timestamp"] + ecod.FEATURE_COLUMNS) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        ecod.main(
+            [
+                "explain",
+                "--features",
+                str(empty_features),
+                "--model-dir",
+                str(model_dir),
+                "--out",
+                str(tmp_path / "empty_explain.csv"),
+            ]
+        )
+
+
+def test_empty_calibration_still_exports_header_only_and_validation_scores(tables, tmp_path):
+    from src.evaluate import align_split, load_scores, load_timeline
+
+    ecod = detector()
+    features_path, timeline_path = tables
+    tl_df = pd.read_csv(timeline_path, dtype=str, keep_default_na=False)
+    tl_df.loc[tl_df["split"] == "calibration", "is_valid"] = "0"
+    tl_df.to_csv(timeline_path, index=False)
+
+    model_dir = tmp_path / "model"
+    out_dir = tmp_path / "out"
+    ecod.main(
+        [
+            "fit",
+            "--features",
+            str(features_path),
+            "--timeline",
+            str(timeline_path),
+            "--model-dir",
+            str(model_dir),
+        ]
+    )
+    ecod.main(
+        [
+            "export",
+            "--features",
+            str(features_path),
+            "--timeline",
+            str(timeline_path),
+            "--model-dir",
+            str(model_dir),
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+
+    cal_scores = load_scores(out_dir / "calibration_scores.csv")
+    assert list(cal_scores.columns) == ["timestamp", "score"]
+    assert len(cal_scores) == 0
+    eval_tl = load_timeline(timeline_path)
+    align_split(cal_scores, eval_tl, split="calibration")
+
+    val_scores = load_scores(out_dir / "validation_scores.csv")
+    assert len(val_scores) == 4
+    align_split(val_scores, eval_tl, split="validation")
+
+    empty_features = tmp_path / "empty_features.csv"
+    empty_features.write_text(",".join(["timestamp"] + ecod.FEATURE_COLUMNS) + "\n", encoding="utf-8")
+    empty_scores_path = tmp_path / "empty_scores.csv"
+    ecod.main(
+        [
+            "score",
+            "--features",
+            str(empty_features),
+            "--model-dir",
+            str(model_dir),
+            "--out",
+            str(empty_scores_path),
+        ]
+    )
+    empty_scores = load_scores(empty_scores_path)
+    assert list(empty_scores.columns) == ["timestamp", "score"]
+    assert len(empty_scores) == 0
