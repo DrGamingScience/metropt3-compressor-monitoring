@@ -25,5 +25,8 @@ Khi #6 hoặc #7 chọn thư viện bổ sung, cập nhật dependencies và ch�
 và `examples/` chứa bảng mẫu để phát triển detector và bộ đánh giá.
 Quy ước lệnh và artifact của detector nằm trong [đặc tả dự án](docs/project-spec.md#quy-ước-cli-và-artifact).
 
+ECOD #6 có hướng dẫn cấu hình, công thức và bàn giao trong
+[docs/ecod.md](docs/ecod.md).
+
 Autoencoder #7 có hướng dẫn cấu hình, huấn luyện và bàn giao trong
 [docs/autoencoder.md](docs/autoencoder.md).
