@@ -202,7 +202,9 @@ def sensor_errors(bundle, X):
     with _cpu_execution(), torch.inference_mode():
         model = bundle['model']
         model.eval()
-        reconstruction = model(torch.as_tensor(scaled, dtype=torch.float64)).numpy()
+        device = next(model.parameters()).device
+        inputs = torch.as_tensor(scaled, dtype=torch.float64, device=device)
+        reconstruction = model(inputs).cpu().numpy()
     errors = ((scaled - reconstruction) ** 2).reshape(-1, 7, 5).mean(axis=2)
     if not np.isfinite(errors).all():
         raise ValueError('reconstruction errors must be finite')

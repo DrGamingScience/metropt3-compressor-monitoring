@@ -1,4 +1,6 @@
-﻿"""Behavioral checks for the nondefault GPU sweep path and fixed-window ranking."""
+"""Behavioral checks for the nondefault GPU sweep path and fixed-window ranking."""
+
+from copy import deepcopy
 
 import numpy as np
 import pandas as pd
@@ -110,3 +112,16 @@ def test_shortlist_ranks_mean_ap_over_all_three_seeds():
     assert ranked[1]["seed_ap"] == {"42": .9, "7": .3, "123": .6}
     with pytest.raises(ValueError, match="seed"):
         rank_shortlist(runs[:-1], [(4, 0), (8, 0)])
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="requires a CUDA device")
+def test_cuda_fit_scores_on_device_without_moving_model(monkeypatch):
+    monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    values = np.random.default_rng(21).normal(size=(20, 35))
+    bundle = ae.fit(values, max_epochs=1, latent_dim=4, device="cuda:0")
+
+    actual = ae.score(bundle, values)
+
+    assert next(bundle["model"].parameters()).device.type == "cuda"
+    cpu_bundle = dict(bundle, model=deepcopy(bundle["model"]).cpu())
+    np.testing.assert_allclose(actual, ae.score(cpu_bundle, values), rtol=1e-12, atol=1e-14)

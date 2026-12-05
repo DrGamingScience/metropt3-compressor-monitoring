@@ -81,6 +81,6 @@ From the model worktree under `outputs/tuning_worktrees/model`, use the CUDA PyT
 & '../../../.venv/Scripts/python.exe' -m pytest -q
 ```
 
-The [result snapshot](experiments/tuning-autoencoder.json) records the executed command, versions, input, code, model and score SHA-256 values, the AP ranking and all 50 operating points. Its `git_commit` identifies the sweep's base commit. The source checksums cover the files used during execution and the corresponding Git blobs.
+The [result snapshot](experiments/tuning-autoencoder.json) records the executed command, versions, input, code, model and score SHA-256 values, the AP ranking and all 50 operating points. Its `git_commit` identifies the sweep's base commit. The source checksums cover the files used during execution and the corresponding Git blobs. The sweep used the implementation preserved in commit `0a5d34e`. A later inference fix lets callers score a CUDA-resident fit directly. The fixed scorer reproduced every saved CPU score exactly.
 
 Local `artifacts/model_tuning/<run>/` directories hold the CPU-loadable weights, scaler and full optimization and holdout histories. The baseline is a verified copy of its original artifact. Local `outputs/model_tuning/sweep/<run>/` directories hold the score CSVs and detailed evaluation. The runner checks exact score equality on every calibration and full validation row before and after reloading each artifact. The CPU-only PyTorch 2.10.0 build also reproduced all 365,470 exported score values exactly after loading the ten artifacts.
