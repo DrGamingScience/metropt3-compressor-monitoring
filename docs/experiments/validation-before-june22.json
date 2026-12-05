@@ -1,0 +1,269 @@
+{
+  "experiment": "validation prefix comparison; not a locked benchmark",
+  "validation_end_exclusive": "2020-06-22T00:00:00",
+  "calibration_valid_minutes": 5005,
+  "canonical_splits_changed": false,
+  "test_scored": false,
+  "reports": [
+    {
+      "split": "validation",
+      "threshold": 0.013276581709194267,
+      "total_minutes": 37440,
+      "valid_minutes": 31542,
+      "valid_days": 21.904166666666665,
+      "tp": 2858,
+      "fp": 5808,
+      "fn": 3,
+      "tn": 22873,
+      "ap": 0.23276248646852557,
+      "precision": 0.3297945995845834,
+      "recall": 0.998951415588955,
+      "f1": 0.49587924004511147,
+      "total_episodes": 1299,
+      "false_alarm_episodes": 1293,
+      "false_alarm_episodes_per_day": 59.029864941982126,
+      "incidents_total": 1,
+      "incidents_detected": 1,
+      "incidents": [
+        {
+          "event_id": "E03",
+          "start": "2020-06-05T10:00:00",
+          "end": "2020-06-07T14:30:00",
+          "total_minutes": 3151,
+          "valid_minutes": 2861,
+          "detected": true,
+          "first_alert_timestamp": "2020-06-05T10:00:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "period": "full_validation",
+      "quantile": 0.9
+    },
+    {
+      "split": "validation",
+      "threshold": 0.013276581709194267,
+      "total_minutes": 24480,
+      "valid_minutes": 21078,
+      "valid_days": 14.6375,
+      "tp": 2858,
+      "fp": 1609,
+      "fn": 3,
+      "tn": 16608,
+      "ap": 0.7635121027630758,
+      "precision": 0.6398029997761361,
+      "recall": 0.998951415588955,
+      "f1": 0.7800218340611353,
+      "total_episodes": 984,
+      "false_alarm_episodes": 978,
+      "false_alarm_episodes_per_day": 66.81468830059778,
+      "incidents_total": 1,
+      "incidents_detected": 1,
+      "incidents": [
+        {
+          "event_id": "E03",
+          "start": "2020-06-05T10:00:00",
+          "end": "2020-06-07T14:30:00",
+          "total_minutes": 3151,
+          "valid_minutes": 2861,
+          "detected": true,
+          "first_alert_timestamp": "2020-06-05T10:00:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "period": "before_cutoff",
+      "quantile": 0.9
+    },
+    {
+      "split": "validation",
+      "threshold": 0.026856379455296654,
+      "total_minutes": 37440,
+      "valid_minutes": 31542,
+      "valid_days": 21.904166666666665,
+      "tp": 2149,
+      "fp": 4531,
+      "fn": 712,
+      "tn": 24150,
+      "ap": 0.23276248646852557,
+      "precision": 0.3217065868263473,
+      "recall": 0.7511359664452989,
+      "f1": 0.450476889214967,
+      "total_episodes": 625,
+      "false_alarm_episodes": 498,
+      "false_alarm_episodes_per_day": 22.735400418489636,
+      "incidents_total": 1,
+      "incidents_detected": 1,
+      "incidents": [
+        {
+          "event_id": "E03",
+          "start": "2020-06-05T10:00:00",
+          "end": "2020-06-07T14:30:00",
+          "total_minutes": 3151,
+          "valid_minutes": 2861,
+          "detected": true,
+          "first_alert_timestamp": "2020-06-05T10:00:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "period": "full_validation",
+      "quantile": 0.95
+    },
+    {
+      "split": "validation",
+      "threshold": 0.026856379455296654,
+      "total_minutes": 24480,
+      "valid_minutes": 21078,
+      "valid_days": 14.6375,
+      "tp": 2149,
+      "fp": 650,
+      "fn": 712,
+      "tn": 17567,
+      "ap": 0.7635121027630758,
+      "precision": 0.7677742050732405,
+      "recall": 0.7511359664452989,
+      "f1": 0.7593639575971731,
+      "total_episodes": 518,
+      "false_alarm_episodes": 391,
+      "false_alarm_episodes_per_day": 26.71221178479932,
+      "incidents_total": 1,
+      "incidents_detected": 1,
+      "incidents": [
+        {
+          "event_id": "E03",
+          "start": "2020-06-05T10:00:00",
+          "end": "2020-06-07T14:30:00",
+          "total_minutes": 3151,
+          "valid_minutes": 2861,
+          "detected": true,
+          "first_alert_timestamp": "2020-06-05T10:00:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "period": "before_cutoff",
+      "quantile": 0.95
+    },
+    {
+      "split": "validation",
+      "threshold": 0.40373412252043644,
+      "total_minutes": 37440,
+      "valid_minutes": 31542,
+      "valid_days": 21.904166666666665,
+      "tp": 21,
+      "fp": 45,
+      "fn": 2840,
+      "tn": 28636,
+      "ap": 0.23276248646852557,
+      "precision": 0.3181818181818182,
+      "recall": 0.007340090877315624,
+      "f1": 0.01434916296549368,
+      "total_episodes": 8,
+      "false_alarm_episodes": 6,
+      "false_alarm_episodes_per_day": 0.27392048696975463,
+      "incidents_total": 1,
+      "incidents_detected": 1,
+      "incidents": [
+        {
+          "event_id": "E03",
+          "start": "2020-06-05T10:00:00",
+          "end": "2020-06-07T14:30:00",
+          "total_minutes": 3151,
+          "valid_minutes": 2861,
+          "detected": true,
+          "first_alert_timestamp": "2020-06-06T19:46:00",
+          "delay_minutes": 2026.0
+        }
+      ],
+      "period": "full_validation",
+      "quantile": 0.99
+    },
+    {
+      "split": "validation",
+      "threshold": 0.40373412252043644,
+      "total_minutes": 24480,
+      "valid_minutes": 21078,
+      "valid_days": 14.6375,
+      "tp": 21,
+      "fp": 43,
+      "fn": 2840,
+      "tn": 18174,
+      "ap": 0.7635121027630758,
+      "precision": 0.328125,
+      "recall": 0.007340090877315624,
+      "f1": 0.014358974358974359,
+      "total_episodes": 6,
+      "false_alarm_episodes": 4,
+      "false_alarm_episodes_per_day": 0.27327070879590093,
+      "incidents_total": 1,
+      "incidents_detected": 1,
+      "incidents": [
+        {
+          "event_id": "E03",
+          "start": "2020-06-05T10:00:00",
+          "end": "2020-06-07T14:30:00",
+          "total_minutes": 3151,
+          "valid_minutes": 2861,
+          "detected": true,
+          "first_alert_timestamp": "2020-06-06T19:46:00",
+          "delay_minutes": 2026.0
+        }
+      ],
+      "period": "before_cutoff",
+      "quantile": 0.99
+    }
+  ],
+  "inputs": {
+    "calibration_scores": {
+      "path": "outputs\\validation_before_june22_20261205\\scores\\calibration_scores.csv",
+      "sha256": "a18fb23b52070c606a15886f7274f831f2959d77565569efed80d76a64132e06"
+    },
+    "validation_scores": {
+      "path": "outputs\\validation_before_june22_20261205\\scores\\validation_scores.csv",
+      "sha256": "4bedd4661af2d3c175d32d0f6fa389b9eaa711db18a6834fd47270ca428404a3"
+    },
+    "timeline": {
+      "path": "data\\processed\\timeline.csv",
+      "sha256": "c2cf76092934610df92ab5994d372b0d917d9b25224e40e69872a66849568211"
+    }
+  },
+  "git_commit": "20611b34c1ccb77f50197e3494dbb5579e7ef535",
+  "git_dirty": true,
+  "model_config_sha256": "ea107a280a4fd814f1724127e7229a9c9ca9efb6f164a54ce0abe71ee97a53b0",
+  "implementation_sha256": "69d0cbcd89384a4ef1fc7e839d79e4ca3e46f8bf0a6ef5d807095b25b3cd3278",
+  "retained_period_audit": {
+    "raw_rows": 126758,
+    "run_break_gap_seconds": 120,
+    "runs_at_least_30_minutes": 1,
+    "longest_runs": [
+      {
+        "first": "2020-06-12 02:01:46",
+        "last": "2020-06-12 17:06:06",
+        "rows": 4502,
+        "duration_minutes": 904.3333333333334
+      },
+      {
+        "first": "2020-06-05 00:00:02",
+        "last": "2020-06-05 00:00:02",
+        "rows": 1,
+        "duration_minutes": 0.0
+      },
+      {
+        "first": "2020-06-05 00:00:12",
+        "last": "2020-06-05 00:00:12",
+        "rows": 1,
+        "duration_minutes": 0.0
+      },
+      {
+        "first": "2020-06-05 00:00:22",
+        "last": "2020-06-05 00:00:22",
+        "rows": 1,
+        "duration_minutes": 0.0
+      },
+      {
+        "first": "2020-06-05 00:00:32",
+        "last": "2020-06-05 00:00:32",
+        "rows": 1,
+        "duration_minutes": 0.0
+      }
+    ]
+  },
+  "score_reexport_matches_gpu_run_bytes": true
+}
