@@ -28,16 +28,19 @@ DEFAULTS = dict(max_epochs=200, patience=15, min_delta=1e-6, seed=42)
 
 
 class Autoencoder(nn.Module):
-    """Compress 35 standardized features into eight latent values and decode."""
+    """Compress 35 standardized features into a configurable bottleneck and decode."""
 
-    def __init__(self):
+    def __init__(self, latent_dim=8):
         super().__init__()
+        if type(latent_dim) is not int or latent_dim < 1:
+            raise ValueError('latent_dim must be a positive integer')
+        self.latent_dim = latent_dim
         self.encoder = nn.Sequential(
             nn.Linear(35, 24, dtype=torch.float64), nn.ReLU(),
-            nn.Linear(24, 8, dtype=torch.float64), nn.ReLU(),
+            nn.Linear(24, latent_dim, dtype=torch.float64), nn.ReLU(),
         )
         self.decoder = nn.Sequential(
-            nn.Linear(8, 24, dtype=torch.float64), nn.ReLU(),
+            nn.Linear(latent_dim, 24, dtype=torch.float64), nn.ReLU(),
             nn.Linear(24, 35, dtype=torch.float64),
         )
 
@@ -122,7 +125,8 @@ def _values(X):
     return X
 
 
-def fit(X, max_epochs=200, patience=15, min_delta=1e-6, seed=42, verbose=False):
+def fit(X, max_epochs=200, patience=15, min_delta=1e-6, seed=42, verbose=False,
+        *, latent_dim=8, weight_decay=0.0, device='cpu'):
     """Last 20% of sorted clean train is held out for MSE early stopping.
 
     Fit StandardScaler exclusively on the optimization subset. Train with
@@ -131,24 +135,30 @@ def fit(X, max_epochs=200, patience=15, min_delta=1e-6, seed=42, verbose=False):
     X = _values(X)
     if len(X) < 2 or max_epochs < 1 or patience < 1 or not np.isfinite(min_delta) or min_delta < 0:
         raise ValueError('need at least two reference rows and positive epoch/patience limits')
+    if not np.isfinite(weight_decay) or weight_decay < 0:
+        raise ValueError('weight_decay must be finite and nonnegative')
+    device = torch.device(device)
     cut = max(1, int(len(X) * 0.8))
     scaler = StandardScaler().fit(X[:cut])
-    train = torch.as_tensor(scaler.transform(X[:cut]), dtype=torch.float64)
-    holdout = torch.as_tensor(scaler.transform(X[cut:]), dtype=torch.float64)
+    train = torch.as_tensor(scaler.transform(X[:cut]), dtype=torch.float64, device=device)
+    holdout = torch.as_tensor(scaler.transform(X[cut:]), dtype=torch.float64, device=device)
     best_loss, stop_best_loss, best_epoch, stale = np.inf, np.inf, 0, 0
     history, train_history = [], []
     with _cpu_execution():
         torch.random.default_generator.manual_seed(seed)
         generator = torch.Generator().manual_seed(seed)
-        model = Autoencoder()
-        optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=0.0)
+        # Match the CPU initialization and minibatch order across training devices.
+        with torch.device('cpu'):
+            model = Autoencoder(latent_dim)
+        model.to(device)
+        optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=weight_decay)
         criterion = nn.MSELoss()
         for epoch in range(1, max_epochs + 1):
             model.train()
-            order = torch.randperm(cut, generator=generator)
+            order = torch.randperm(cut, generator=generator, device='cpu')
             total_loss = 0.0
             for indices in order.split(256):
-                batch = train[indices]
+                batch = train[indices.to(device)]
                 optimizer.zero_grad(set_to_none=True)
                 batch_loss = criterion(model(batch), batch)
                 batch_loss.backward()
@@ -179,6 +189,7 @@ def fit(X, max_epochs=200, patience=15, min_delta=1e-6, seed=42, verbose=False):
         'best_epoch': best_epoch, 'epochs_run': len(history),
         'best_holdout_mse': best_loss, 'holdout_mse': history, 'train_mse': train_history,
         'seed': seed, 'max_epochs': max_epochs, 'patience': patience, 'min_delta': min_delta,
+        'weight_decay': float(weight_decay),
     }}
 
 
@@ -218,7 +229,7 @@ def save(bundle, model_dir, metadata):
     artifact_id = uuid.uuid4().hex
     artifact = model_dir / f'weights-{artifact_id}.pt'
     scaler_path = model_dir / f'scaler-{artifact_id}.json'
-    torch.save(bundle['model'].state_dict(), artifact)
+    torch.save({key: tensor.cpu() for key, tensor in bundle['model'].state_dict().items()}, artifact)
     scaler = bundle['scaler']
     scaler_path.write_text(json.dumps({
         'mean': scaler.mean_.tolist(), 'scale': scaler.scale_.tolist(),
@@ -226,11 +237,12 @@ def save(bundle, model_dir, metadata):
     }, allow_nan=False) + '\n', encoding='utf-8')
     config = {
         **metadata, 'detector': 'autoencoder', 'framework': 'pytorch', 'format_version': 2,
-        'architecture': [35, 24, 8, 24, 35], 'dtype': 'float64', 'device': 'cpu',
+        'architecture': [35, 24, bundle['model'].latent_dim, 24, 35], 'dtype': 'float64', 'device': 'cpu',
         'feature_columns': FEATURE_COLUMNS, 'window_minutes': 5,
         'preprocessing': 'StandardScaler fitted on the first 80% of clean reference train',
         'score': 'mean squared standardized reconstruction error; higher = more anomalous',
-        'optimizer': {'name': 'Adam', 'lr': 0.001, 'weight_decay': 0.0, 'batch_size': 256},
+        'optimizer': {'name': 'Adam', 'lr': 0.001, 'batch_size': 256,
+                      'weight_decay': bundle['training'].get('weight_decay', 0.0)},
         'activation': 'ReLU hidden, linear output', 'training': bundle['training'],
         'library_versions': {'python': platform.python_version(), 'numpy': np.__version__,
                              'pandas': pd.__version__, 'scikit-learn': sklearn.__version__,
@@ -254,6 +266,10 @@ def load(model_dir):
         raise ValueError('unsupported artifact format; refit with the PyTorch implementation')
     if config['feature_columns'] != FEATURE_COLUMNS or config['window_minutes'] != 5:
         raise ValueError('incompatible feature schema or window')
+    architecture = config.get('architecture')
+    if (not isinstance(architecture, list) or len(architecture) != 5
+            or architecture[:2] != [35, 24] or architecture[3:] != [24, 35]):
+        raise ValueError('incompatible autoencoder architecture')
     saved_release = config['library_versions']['torch'].split('+')[0]
     if saved_release != str(torch.__version__).split('+')[0]:
         raise ValueError('PyTorch version mismatch; use the artifact environment')
@@ -269,7 +285,7 @@ def load(model_dir):
                                                for key in ['mean', 'var', 'scale']]
     scaler.n_features_in_, scaler.n_samples_seen_ = 35, stats['n_samples_seen']
     with _cpu_execution():
-        model = Autoencoder()
+        model = Autoencoder(architecture[2])
         state = torch.load(model_dir / config['artifact']['filename'], map_location='cpu', weights_only=True)
         model.load_state_dict(state)
         model.eval()
