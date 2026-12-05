@@ -355,7 +355,10 @@ def extract_alert_episodes(
     df = _validate_aligned_df(aligned_df)
 
     alert_mask = (df["is_valid"] == 1) & (df["score"] > threshold_val)
-    alert_rows = df.loc[alert_mask]
+    return _extract_alert_episodes(df.loc[alert_mask])
+
+
+def _extract_alert_episodes(alert_rows: pd.DataFrame) -> list[dict[str, Any]]:
     if alert_rows.empty:
         return []
 
@@ -407,7 +410,14 @@ def evaluate_incidents(
     threshold_val = _validate_threshold(threshold)
     df = _validate_aligned_df(aligned_df)
 
-    incident_rows = df.loc[df["event_id"] != ""]
+    alert_mask = (df["is_valid"] == 1) & (df["score"] > threshold_val)
+    return _evaluate_incidents(df, alert_mask.to_numpy(dtype=bool))
+
+
+def _evaluate_incidents(
+    df: pd.DataFrame, alert_mask: np.ndarray
+) -> list[dict[str, Any]]:
+    incident_rows = df.assign(alert=alert_mask).loc[df["event_id"] != ""]
     if incident_rows.empty:
         return []
 
@@ -420,7 +430,7 @@ def evaluate_incidents(
         valid_mask = grp["is_valid"] == 1
         valid_minutes = int(valid_mask.sum())
 
-        alert_grp = grp.loc[valid_mask & (grp["score"] > threshold_val)]
+        alert_grp = grp.loc[grp["alert"]]
         if alert_grp.empty:
             detected = False
             first_alert_timestamp: str | None = None
@@ -453,20 +463,45 @@ def evaluate_incidents(
 
 
 def evaluate_split(
-    scores_df: pd.DataFrame, timeline_df: pd.DataFrame, split: str, threshold: float
+    scores_df: pd.DataFrame,
+    timeline_df: pd.DataFrame,
+    split: str,
+    threshold: float,
+    *,
+    alerts: pd.Series | None = None,
 ) -> dict[str, Any]:
-    """Align `scores_df` to `split` and compute pointwise, episode, and incident metrics."""
+    """Evaluate one split using a threshold or supplied boolean alert decisions.
+
+    ``alerts`` must have one boolean per split timeline row, in timestamp order,
+    including False on invalid rows. AP always uses the original scores.
+    """
     threshold_val = _validate_threshold(threshold)
     aligned_df = align_split(scores_df, timeline_df, split=split)
 
     total_minutes = int(len(aligned_df))
-    valid_df = aligned_df.loc[aligned_df["is_valid"] == 1]
+    valid_mask = aligned_df["is_valid"].eq(1).to_numpy(dtype=bool)
+    valid_df = aligned_df.loc[valid_mask]
     valid_minutes = int(len(valid_df))
     valid_days = float(valid_minutes / 1440.0)
 
     y_true = valid_df["label"].to_numpy(dtype=np.int64)
     y_score = valid_df["score"].to_numpy(dtype=np.float64)
-    y_pred = y_score > threshold_val
+    if alerts is None:
+        alert_mask = valid_mask & aligned_df["score"].gt(threshold_val).to_numpy()
+    else:
+        if (
+            not isinstance(alerts, pd.Series)
+            or not pd.api.types.is_bool_dtype(alerts.dtype)
+            or alerts.isna().any()
+            or not alerts.index.equals(pd.DatetimeIndex(aligned_df["timestamp"]))
+        ):
+            raise ValueError(
+                "alerts must be boolean and indexed by aligned timestamps in order."
+            )
+        alert_mask = alerts.to_numpy(dtype=bool)
+        if (alert_mask & ~valid_mask).any():
+            raise ValueError("alerts must be False on invalid timeline rows.")
+    y_pred = alert_mask[valid_mask]
 
     tp = int(np.sum((y_true == 1) & y_pred))
     fp = int(np.sum((y_true == 0) & y_pred))
@@ -483,7 +518,7 @@ def evaluate_split(
     f1_denom = 2 * tp + fp + fn
     f1 = float((2 * tp) / f1_denom) if f1_denom > 0 else 0.0
 
-    episodes = extract_alert_episodes(aligned_df, threshold_val)
+    episodes = _extract_alert_episodes(aligned_df.loc[alert_mask])
     total_episodes = int(len(episodes))
     false_alarm_episodes = int(
         sum(1 for ep in episodes if not ep["overlaps_incident"])
@@ -492,7 +527,7 @@ def evaluate_split(
         float(false_alarm_episodes / valid_days) if valid_minutes > 0 else None
     )
 
-    incidents = evaluate_incidents(aligned_df, threshold_val)
+    incidents = _evaluate_incidents(aligned_df, alert_mask)
     incidents_total = int(len(incidents))
     incidents_detected = int(sum(1 for inc in incidents if inc["detected"]))
 
