@@ -1,0 +1,1215 @@
+{
+  "experiment": "exploratory autoencoder score comparison",
+  "test_scored": false,
+  "alert_rule": "score > independent calibration quantile",
+  "quantiles": [
+    0.9,
+    0.95,
+    0.975,
+    0.99,
+    0.995
+  ],
+  "episode_budgets_per_valid_day": [
+    1,
+    5,
+    10
+  ],
+  "calibration_valid_minutes": 5005,
+  "baseline_checks": {
+    "calibration": {
+      "rows": 5005,
+      "max_absolute_difference": 2.220446049250313e-16
+    },
+    "validation": {
+      "rows": 31542,
+      "max_absolute_difference": 2.220446049250313e-16
+    }
+  },
+  "validation": {
+    "start_inclusive": "2020-06-05T00:00:00",
+    "end_exclusive": "2020-06-22T00:00:00",
+    "valid_minutes": 21078,
+    "total_minutes": 24480,
+    "valid_days": 14.6375,
+    "june12_valid_minutes": 1353,
+    "incidents": [
+      {
+        "event_id": "E03",
+        "start": "2020-06-05T10:00:00",
+        "end": "2020-06-07T14:30:00",
+        "total_minutes": 3151,
+        "valid_minutes": 2861
+      }
+    ]
+  },
+  "reference": {
+    "total_rows": 140362,
+    "optimization_rows": 112289,
+    "holdout_rows": 28073,
+    "holdout_first_timestamp": "2020-05-07T07:38:00",
+    "holdout_last_timestamp": "2020-05-31T23:51:00",
+    "sensor_q95": {
+      "TP2": 0.02335312741174166,
+      "TP3": 0.10829692528720229,
+      "H1": 0.03443997039258457,
+      "DV_pressure": 0.17792988831873946,
+      "Reservoirs": 0.10444198985123675,
+      "Oil_temperature": 0.04786922669685218,
+      "Motor_current": 0.04151450373074757
+    },
+    "q95_denominator": {
+      "TP2": 0.02335312741174166,
+      "TP3": 0.10829692528720229,
+      "H1": 0.03443997039258457,
+      "DV_pressure": 0.17792988831873946,
+      "Reservoirs": 0.10444198985123675,
+      "Oil_temperature": 0.04786922669685218,
+      "Motor_current": 0.04151450373074757
+    },
+    "q95_denominator_floor": 1e-12,
+    "empirical_reference": {
+      "path": "outputs/tune-score/residual_reference.npz",
+      "sha256": "6e9f45e49ea9bcbc15ff89054e5e3afe31f8ed0a3fd5d0f77150793648b3e23f"
+    }
+  },
+  "candidates": {
+    "raw_mean": {
+      "ap": 0.7635121027630758,
+      "best_f1_quantile": 0.9,
+      "operating_points": [
+        {
+          "quantile": 0.9,
+          "threshold": 0.013276581709194308,
+          "precision": 0.6398029997761361,
+          "recall": 0.998951415588955,
+          "f1": 0.7800218340611353,
+          "tp": 2858,
+          "fp": 1609,
+          "fn": 3,
+          "tn": 16608,
+          "total_episodes": 984,
+          "false_alarm_episodes": 978,
+          "false_alarm_episodes_per_day": 66.81468830059778,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.95,
+          "threshold": 0.02685637945529673,
+          "precision": 0.7677742050732405,
+          "recall": 0.7511359664452989,
+          "f1": 0.7593639575971731,
+          "tp": 2149,
+          "fp": 650,
+          "fn": 712,
+          "tn": 17567,
+          "total_episodes": 518,
+          "false_alarm_episodes": 391,
+          "false_alarm_episodes_per_day": 26.71221178479932,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.975,
+          "threshold": 0.06393995339603449,
+          "precision": 0.8154713940370669,
+          "recall": 0.3537224746592101,
+          "f1": 0.49341784495368113,
+          "tp": 1012,
+          "fp": 229,
+          "fn": 1849,
+          "tn": 17988,
+          "total_episodes": 234,
+          "false_alarm_episodes": 113,
+          "false_alarm_episodes_per_day": 7.719897523484202,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.99,
+          "threshold": 0.40373412252043644,
+          "precision": 0.328125,
+          "recall": 0.007340090877315624,
+          "f1": 0.014358974358974359,
+          "tp": 21,
+          "fp": 43,
+          "fn": 2840,
+          "tn": 18174,
+          "total_episodes": 6,
+          "false_alarm_episodes": 4,
+          "false_alarm_episodes_per_day": 0.27327070879590093,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:46:00",
+              "delay_minutes": 2026.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.995,
+          "threshold": 0.5332105921721412,
+          "precision": 0.34615384615384615,
+          "recall": 0.006291506466270535,
+          "f1": 0.012358393408856848,
+          "tp": 18,
+          "fp": 34,
+          "fn": 2843,
+          "tn": 18183,
+          "total_episodes": 7,
+          "false_alarm_episodes": 5,
+          "false_alarm_episodes_per_day": 0.3415883859948762,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:46:00",
+              "delay_minutes": 2026.0
+            }
+          ]
+        }
+      ],
+      "false_alarm_episodes_per_valid_day_budgets": {
+        "1": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "5": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "10": {
+          "feasible_quantiles": [
+            0.975,
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.975,
+          "best_f1_detecting_quantile": 0.975
+        }
+      }
+    },
+    "q95_mean": {
+      "ap": 0.6690346680563051,
+      "best_f1_quantile": 0.9,
+      "operating_points": [
+        {
+          "quantile": 0.9,
+          "threshold": 0.2628333314581382,
+          "precision": 0.6123017573939135,
+          "recall": 0.9986018874519399,
+          "f1": 0.7591337850405208,
+          "tp": 2857,
+          "fp": 1809,
+          "fn": 4,
+          "tn": 16408,
+          "total_episodes": 1175,
+          "false_alarm_episodes": 1169,
+          "false_alarm_episodes_per_day": 79.86336464560205,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.95,
+          "threshold": 0.5111550333271413,
+          "precision": 0.6999185667752443,
+          "recall": 0.6008388675288361,
+          "f1": 0.6466052285123189,
+          "tp": 1719,
+          "fp": 737,
+          "fn": 1142,
+          "tn": 17480,
+          "total_episodes": 596,
+          "false_alarm_episodes": 465,
+          "false_alarm_episodes_per_day": 31.767719897523484,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.975,
+          "threshold": 1.333426438183058,
+          "precision": 0.6526717557251909,
+          "recall": 0.17930793428871025,
+          "f1": 0.2813271181793255,
+          "tp": 513,
+          "fp": 273,
+          "fn": 2348,
+          "tn": 17944,
+          "total_episodes": 268,
+          "false_alarm_episodes": 169,
+          "false_alarm_episodes_per_day": 11.545687446626815,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:19:00",
+              "delay_minutes": 19.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.99,
+          "threshold": 10.57732624808338,
+          "precision": 0.26666666666666666,
+          "recall": 0.0013981125480601187,
+          "f1": 0.0027816411682892906,
+          "tp": 4,
+          "fp": 11,
+          "fn": 2857,
+          "tn": 18206,
+          "total_episodes": 3,
+          "false_alarm_episodes": 2,
+          "false_alarm_episodes_per_day": 0.13663535439795046,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:48:00",
+              "delay_minutes": 2028.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.995,
+          "threshold": 13.965838325620696,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 10,
+          "fn": 2861,
+          "tn": 18207,
+          "total_episodes": 2,
+          "false_alarm_episodes": 2,
+          "false_alarm_episodes_per_day": 0.13663535439795046,
+          "incidents_detected": 0,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": false,
+              "first_alert_timestamp": null,
+              "delay_minutes": null
+            }
+          ]
+        }
+      ],
+      "false_alarm_episodes_per_valid_day_budgets": {
+        "1": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "5": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "10": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        }
+      }
+    },
+    "q95_top2_mean": {
+      "ap": 0.5748222589669143,
+      "best_f1_quantile": 0.9,
+      "operating_points": [
+        {
+          "quantile": 0.9,
+          "threshold": 0.6181245806706361,
+          "precision": 0.5854945054945055,
+          "recall": 0.9311429570080392,
+          "f1": 0.7189313183106194,
+          "tp": 2664,
+          "fp": 1886,
+          "fn": 197,
+          "tn": 16331,
+          "total_episodes": 1417,
+          "false_alarm_episodes": 1356,
+          "false_alarm_episodes_per_day": 92.63877028181042,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.95,
+          "threshold": 1.1114289858152275,
+          "precision": 0.6133866133866134,
+          "recall": 0.4292205522544565,
+          "f1": 0.5050380423606827,
+          "tp": 1228,
+          "fp": 774,
+          "fn": 1633,
+          "tn": 17443,
+          "total_episodes": 646,
+          "false_alarm_episodes": 507,
+          "false_alarm_episodes_per_day": 34.637062339880444,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.975,
+          "threshold": 3.1519165581615964,
+          "precision": 0.5152487961476726,
+          "recall": 0.11219853198182454,
+          "f1": 0.18427095292766935,
+          "tp": 321,
+          "fp": 302,
+          "fn": 2540,
+          "tn": 17915,
+          "total_episodes": 292,
+          "false_alarm_episodes": 199,
+          "false_alarm_episodes_per_day": 13.595217762596072,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:20:00",
+              "delay_minutes": 20.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.99,
+          "threshold": 32.9086790795155,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 2,
+          "fn": 2861,
+          "tn": 18215,
+          "total_episodes": 2,
+          "false_alarm_episodes": 2,
+          "false_alarm_episodes_per_day": 0.13663535439795046,
+          "incidents_detected": 0,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": false,
+              "first_alert_timestamp": null,
+              "delay_minutes": null
+            }
+          ]
+        },
+        {
+          "quantile": 0.995,
+          "threshold": 44.277871769100706,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2861,
+          "tn": 18217,
+          "total_episodes": 0,
+          "false_alarm_episodes": 0,
+          "false_alarm_episodes_per_day": 0.0,
+          "incidents_detected": 0,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": false,
+              "first_alert_timestamp": null,
+              "delay_minutes": null
+            }
+          ]
+        }
+      ],
+      "false_alarm_episodes_per_valid_day_budgets": {
+        "1": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.995,
+          "best_f1_detecting_quantile": null
+        },
+        "5": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.995,
+          "best_f1_detecting_quantile": null
+        },
+        "10": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.995,
+          "best_f1_detecting_quantile": null
+        }
+      }
+    },
+    "q95_max": {
+      "ap": 0.5065500442429131,
+      "best_f1_quantile": 0.9,
+      "operating_points": [
+        {
+          "quantile": 0.9,
+          "threshold": 0.8942577800162955,
+          "precision": 0.5010729613733905,
+          "recall": 0.6529185599440755,
+          "f1": 0.5670056154196388,
+          "tp": 1868,
+          "fp": 1860,
+          "fn": 993,
+          "tn": 16357,
+          "total_episodes": 1578,
+          "false_alarm_episodes": 1423,
+          "false_alarm_episodes_per_day": 97.21605465414176,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.95,
+          "threshold": 1.4650117680663104,
+          "precision": 0.5811688311688312,
+          "recall": 0.3753932191541419,
+          "f1": 0.45614780208112127,
+          "tp": 1074,
+          "fp": 774,
+          "fn": 1787,
+          "tn": 17443,
+          "total_episodes": 659,
+          "false_alarm_episodes": 523,
+          "false_alarm_episodes_per_day": 35.73014517506405,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.975,
+          "threshold": 4.310612317422009,
+          "precision": 0.3579418344519016,
+          "recall": 0.05592450192240475,
+          "f1": 0.09673518742442563,
+          "tp": 160,
+          "fp": 287,
+          "fn": 2701,
+          "tn": 17930,
+          "total_episodes": 239,
+          "false_alarm_episodes": 190,
+          "false_alarm_episodes_per_day": 12.980358667805294,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:20:00",
+              "delay_minutes": 20.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.99,
+          "threshold": 59.270453958842594,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2861,
+          "tn": 18217,
+          "total_episodes": 0,
+          "false_alarm_episodes": 0,
+          "false_alarm_episodes_per_day": 0.0,
+          "incidents_detected": 0,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": false,
+              "first_alert_timestamp": null,
+              "delay_minutes": null
+            }
+          ]
+        },
+        {
+          "quantile": 0.995,
+          "threshold": 76.27760908550434,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2861,
+          "tn": 18217,
+          "total_episodes": 0,
+          "false_alarm_episodes": 0,
+          "false_alarm_episodes_per_day": 0.0,
+          "incidents_detected": 0,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": false,
+              "first_alert_timestamp": null,
+              "delay_minutes": null
+            }
+          ]
+        }
+      ],
+      "false_alarm_episodes_per_valid_day_budgets": {
+        "1": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": null
+        },
+        "5": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": null
+        },
+        "10": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": null
+        }
+      }
+    },
+    "tail_mean": {
+      "ap": 0.6935027975191366,
+      "best_f1_quantile": 0.9,
+      "operating_points": [
+        {
+          "quantile": 0.9,
+          "threshold": 1.788371790125044,
+          "precision": 0.6318462897526502,
+          "recall": 1.0,
+          "f1": 0.7743943700094735,
+          "tp": 2861,
+          "fp": 1667,
+          "fn": 0,
+          "tn": 16550,
+          "total_episodes": 980,
+          "false_alarm_episodes": 977,
+          "false_alarm_episodes_per_day": 66.7463706233988,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.95,
+          "threshold": 2.2845910254449917,
+          "precision": 0.756002824858757,
+          "recall": 0.7483397413491786,
+          "f1": 0.7521517653258387,
+          "tp": 2141,
+          "fp": 691,
+          "fn": 720,
+          "tn": 17526,
+          "total_episodes": 559,
+          "false_alarm_episodes": 430,
+          "false_alarm_episodes_per_day": 29.376601195559353,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.975,
+          "threshold": 2.956842154477504,
+          "precision": 0.5839552238805971,
+          "recall": 0.10940230688570429,
+          "f1": 0.18428024727700912,
+          "tp": 313,
+          "fp": 223,
+          "fn": 2548,
+          "tn": 17994,
+          "total_episodes": 196,
+          "false_alarm_episodes": 104,
+          "false_alarm_episodes_per_day": 7.105038428693425,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:20:00",
+              "delay_minutes": 20.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.99,
+          "threshold": 3.987686591407671,
+          "precision": 0.2857142857142857,
+          "recall": 0.007689619014330654,
+          "f1": 0.014976174268209666,
+          "tp": 22,
+          "fp": 55,
+          "fn": 2839,
+          "tn": 18162,
+          "total_episodes": 16,
+          "false_alarm_episodes": 14,
+          "false_alarm_episodes_per_day": 0.9564474807856533,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:46:00",
+              "delay_minutes": 2026.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.995,
+          "threshold": 4.439710347575786,
+          "precision": 0.3333333333333333,
+          "recall": 0.006291506466270535,
+          "f1": 0.012349914236706689,
+          "tp": 18,
+          "fp": 36,
+          "fn": 2843,
+          "tn": 18181,
+          "total_episodes": 10,
+          "false_alarm_episodes": 8,
+          "false_alarm_episodes_per_day": 0.5465414175918019,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:46:00",
+              "delay_minutes": 2026.0
+            }
+          ]
+        }
+      ],
+      "false_alarm_episodes_per_valid_day_budgets": {
+        "1": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "5": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "10": {
+          "feasible_quantiles": [
+            0.975,
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.975,
+          "best_f1_detecting_quantile": 0.975
+        }
+      }
+    },
+    "tail_top2_mean": {
+      "ap": 0.5512464604338055,
+      "best_f1_quantile": 0.9,
+      "operating_points": [
+        {
+          "quantile": 0.9,
+          "threshold": 2.512556531573016,
+          "precision": 0.5917173607861488,
+          "recall": 0.8839566585110101,
+          "f1": 0.7088997897687456,
+          "tp": 2529,
+          "fp": 1745,
+          "fn": 332,
+          "tn": 16472,
+          "total_episodes": 1292,
+          "false_alarm_episodes": 1199,
+          "false_alarm_episodes_per_day": 81.91289496157131,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.95,
+          "threshold": 3.0988137592810463,
+          "precision": 0.6115912557193696,
+          "recall": 0.42048234882908075,
+          "f1": 0.4983429991714996,
+          "tp": 1203,
+          "fp": 764,
+          "fn": 1658,
+          "tn": 17453,
+          "total_episodes": 640,
+          "false_alarm_episodes": 499,
+          "false_alarm_episodes_per_day": 34.09052092228865,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.975,
+          "threshold": 4.3522559777333765,
+          "precision": 0.13813813813813813,
+          "recall": 0.016078294302691365,
+          "f1": 0.028804007514088917,
+          "tp": 46,
+          "fp": 287,
+          "fn": 2815,
+          "tn": 17930,
+          "total_episodes": 198,
+          "false_alarm_episodes": 190,
+          "false_alarm_episodes_per_day": 12.980358667805294,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T12:03:00",
+              "delay_minutes": 123.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.99,
+          "threshold": 6.12116675281902,
+          "precision": 0.3076923076923077,
+          "recall": 0.005592450192240475,
+          "f1": 0.010985238585650533,
+          "tp": 16,
+          "fp": 36,
+          "fn": 2845,
+          "tn": 18181,
+          "total_episodes": 11,
+          "false_alarm_episodes": 9,
+          "false_alarm_episodes_per_day": 0.6148590947907772,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:46:00",
+              "delay_minutes": 2026.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.995,
+          "threshold": 7.104128158921279,
+          "precision": 0.2,
+          "recall": 0.002446696959105208,
+          "f1": 0.004834254143646409,
+          "tp": 7,
+          "fp": 28,
+          "fn": 2854,
+          "tn": 18189,
+          "total_episodes": 7,
+          "false_alarm_episodes": 5,
+          "false_alarm_episodes_per_day": 0.3415883859948762,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:48:00",
+              "delay_minutes": 2028.0
+            }
+          ]
+        }
+      ],
+      "false_alarm_episodes_per_valid_day_budgets": {
+        "1": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "5": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "10": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        }
+      }
+    },
+    "tail_max": {
+      "ap": 0.46334895830826145,
+      "best_f1_quantile": 0.9,
+      "operating_points": [
+        {
+          "quantile": 0.9,
+          "threshold": 2.8380782133691618,
+          "precision": 0.5066911571765941,
+          "recall": 0.6749388325760224,
+          "f1": 0.5788369304556354,
+          "tp": 1931,
+          "fp": 1880,
+          "fn": 930,
+          "tn": 16337,
+          "total_episodes": 1568,
+          "false_alarm_episodes": 1426,
+          "false_alarm_episodes_per_day": 97.42100768573869,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:00:00",
+              "delay_minutes": 0.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.95,
+          "threshold": 3.514450160117171,
+          "precision": 0.4811893203883495,
+          "recall": 0.2771758126529186,
+          "f1": 0.3517409625194056,
+          "tp": 793,
+          "fp": 855,
+          "fn": 2068,
+          "tn": 17362,
+          "total_episodes": 738,
+          "false_alarm_episodes": 602,
+          "false_alarm_episodes_per_day": 41.1272416737831,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T10:16:00",
+              "delay_minutes": 16.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.975,
+          "threshold": 4.791132440349369,
+          "precision": 0.07766990291262135,
+          "recall": 0.008388675288360714,
+          "f1": 0.015141955835962145,
+          "tp": 24,
+          "fp": 285,
+          "fn": 2837,
+          "tn": 17932,
+          "total_episodes": 194,
+          "false_alarm_episodes": 191,
+          "false_alarm_episodes_per_day": 13.04867634500427,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-05T12:06:00",
+              "delay_minutes": 126.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.99,
+          "threshold": 7.02215450669994,
+          "precision": 0.28846153846153844,
+          "recall": 0.005242922055225445,
+          "f1": 0.010298661174047374,
+          "tp": 15,
+          "fp": 37,
+          "fn": 2846,
+          "tn": 18180,
+          "total_episodes": 16,
+          "false_alarm_episodes": 14,
+          "false_alarm_episodes_per_day": 0.9564474807856533,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:46:00",
+              "delay_minutes": 2026.0
+            }
+          ]
+        },
+        {
+          "quantile": 0.995,
+          "threshold": 7.9400140671002255,
+          "precision": 0.09375,
+          "recall": 0.0010485844110450892,
+          "f1": 0.002073971655720705,
+          "tp": 3,
+          "fp": 29,
+          "fn": 2858,
+          "tn": 18188,
+          "total_episodes": 7,
+          "false_alarm_episodes": 6,
+          "false_alarm_episodes_per_day": 0.4099060631938514,
+          "incidents_detected": 1,
+          "incidents": [
+            {
+              "event_id": "E03",
+              "detected": true,
+              "first_alert_timestamp": "2020-06-06T19:49:00",
+              "delay_minutes": 2029.0
+            }
+          ]
+        }
+      ],
+      "false_alarm_episodes_per_valid_day_budgets": {
+        "1": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "5": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        },
+        "10": {
+          "feasible_quantiles": [
+            0.99,
+            0.995
+          ],
+          "best_f1_quantile": 0.99,
+          "best_f1_detecting_quantile": 0.99
+        }
+      }
+    }
+  },
+  "selected_candidate": {
+    "name": "raw_mean",
+    "selection_rule": "highest observed validation F1, then higher AP and lower false-alarm rate",
+    "quantile": 0.9,
+    "scores": {
+      "calibration": {
+        "path": "outputs/tune-score/selected_calibration_scores.csv",
+        "sha256": "a18fb23b52070c606a15886f7274f831f2959d77565569efed80d76a64132e06"
+      },
+      "validation": {
+        "path": "outputs/tune-score/selected_validation_scores.csv",
+        "sha256": "4bedd4661af2d3c175d32d0f6fa389b9eaa711db18a6834fd47270ca428404a3"
+      }
+    }
+  },
+  "inputs": {
+    "features": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/data/processed/features.csv",
+      "sha256": "1866839c39f0951a56888981547cf9e027754d541e7aecc76228b95efabbd645"
+    },
+    "timeline": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/data/processed/timeline.csv",
+      "sha256": "c2cf76092934610df92ab5994d372b0d917d9b25224e40e69872a66849568211"
+    },
+    "reference_features": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/data/processed/train_reference_features.csv",
+      "sha256": "e6e32ec1de4a8c0de631f59489b04eac809e43ab82460901505e226295ba2a2b"
+    },
+    "baseline_calibration_scores": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/outputs/autoencoder_gpu_20261205/calibration_scores.csv",
+      "sha256": "a18fb23b52070c606a15886f7274f831f2959d77565569efed80d76a64132e06"
+    },
+    "baseline_validation_scores": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/outputs/autoencoder_gpu_20261205/validation_scores.csv",
+      "sha256": "4bedd4661af2d3c175d32d0f6fa389b9eaa711db18a6834fd47270ca428404a3"
+    },
+    "feature_summary": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/data/processed/feature_summary.json",
+      "sha256": "e6e38fd99cb1b786628aacdc03ac68403aafcef9052f44edb400bcf5b9736a0b"
+    }
+  },
+  "model": {
+    "config": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/artifacts/autoencoder_gpu_20261205/config.json",
+      "sha256": "ea107a280a4fd814f1724127e7229a9c9ca9efb6f164a54ce0abe71ee97a53b0"
+    },
+    "weights": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/artifacts/autoencoder_gpu_20261205/weights-cd4b446728d540d58db13c196e27cfd9.pt",
+      "sha256": "5343242f177d3bbcfc192ca9fcfdafb8e7f6c4722425f03b1642070efe9258c8"
+    },
+    "scaler": {
+      "path": "D:/Downloads/MetroPT-3-Compressor-Monitoring/artifacts/autoencoder_gpu_20261205/scaler-cd4b446728d540d58db13c196e27cfd9.json",
+      "sha256": "13746a8126d8f0397d5dc9566d117c47631eedcf00ee594418a01bdba51bd029"
+    },
+    "training_git_commit": "40f0da884965a584b81b7dcf183749aeb562988a",
+    "training_seed": 42,
+    "best_epoch": 62,
+    "training_environment": {
+      "python": "3.13.9",
+      "numpy": "2.3.5",
+      "pandas": "2.3.3",
+      "scikit-learn": "1.7.2",
+      "torch": "2.10.0+cu128"
+    }
+  },
+  "code": {
+    "git_commit_at_run": "e7dbe3e4f8f8772fce757645a2e4fd674857aeeb",
+    "sha256": {
+      "src/score_tuning.py": "a5ad0f4dbe4c055795a1c96b291e9374081c7a1c245c6497d463462be34f493c",
+      "src/autoencoder.py": "d4d8c5d2525f2e505fa88f30dbcf0df78183c463b1b63fe2bdf6cc23c10d6854",
+      "src/audit.py": "b8848883bc7b4244c285ea53e4ffcedc524c4e1ffedf9e1f6482492ed8750780",
+      "src/evaluate.py": "0b3e600c85a1d7117dcfc6d196d7cdc97734ea96a4e4040a4a5566df61d68626",
+      "src/features.py": "685faa023d9fbfc54d0363c53ef3c3e23df357b3c9147acf374c736e8ba55035",
+      "requirements.txt": "341781645ec3c7602a8f1cc6bb7978aa567e471f120484538dd0f9860501d6e9"
+    }
+  },
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.7.2",
+    "torch": "2.10.0+cpu",
+    "inference_device": "cpu",
+    "random_seed": null
+  },
+  "command": [
+    "D:/Downloads/MetroPT-3-Compressor-Monitoring/.venv/Scripts/python.exe",
+    "-m",
+    "src.score_tuning",
+    "--features",
+    "D:/Downloads/MetroPT-3-Compressor-Monitoring/data/processed/features.csv",
+    "--timeline",
+    "D:/Downloads/MetroPT-3-Compressor-Monitoring/data/processed/timeline.csv",
+    "--reference-features",
+    "D:/Downloads/MetroPT-3-Compressor-Monitoring/data/processed/train_reference_features.csv",
+    "--model-dir",
+    "D:/Downloads/MetroPT-3-Compressor-Monitoring/artifacts/autoencoder_gpu_20261205",
+    "--baseline-calibration-scores",
+    "D:/Downloads/MetroPT-3-Compressor-Monitoring/outputs/autoencoder_gpu_20261205/calibration_scores.csv",
+    "--baseline-validation-scores",
+    "D:/Downloads/MetroPT-3-Compressor-Monitoring/outputs/autoencoder_gpu_20261205/validation_scores.csv",
+    "--out-dir",
+    "outputs/tune-score",
+    "--snapshot",
+    "docs/experiments/tuning-score.json"
+  ]
+}
