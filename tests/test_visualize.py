@@ -13,7 +13,7 @@ import pytest
 
 from src import visualize as viz
 from src.audit import ANALOG_SENSORS, INCIDENTS
-from src.evaluate import align_split, load_scores, load_timeline
+from src.evaluate import align_split, extract_alert_episodes, load_scores, load_timeline
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO_ROOT / "examples"
@@ -123,3 +123,101 @@ def test_raw_incident_plot_marks_gaps(tmp_path):
 
     with pytest.raises(ValueError, match="no raw samples"):
         viz.plot_raw_incident(raw, "E01", tmp_path / "raw_E01.png")
+
+
+# --------------------------------------------------------------------------- #
+# PR #20 review cases
+# --------------------------------------------------------------------------- #
+def test_runs_split_at_missing_minutes():
+    # [10:00, 10:05] both True but 5 minutes apart: two runs, as in extract_alert_episodes.
+    ts = pd.Series(pd.to_datetime(["2020-06-10 10:00", "2020-06-10 10:05", "2020-06-10 10:06"]))
+    got = viz.runs(np.array([True, True, True]), ts, pd.Timedelta(minutes=1))
+    assert got == [
+        (pd.Timestamp("2020-06-10 10:00"), pd.Timestamp("2020-06-10 10:01")),
+        (pd.Timestamp("2020-06-10 10:05"), pd.Timestamp("2020-06-10 10:07")),
+    ]
+
+
+def test_runs_match_evaluator_episodes():
+    timeline = load_timeline(EXAMPLES / "timeline.csv")
+    aligned = align_split(load_scores(EXAMPLES / "scores.csv"), timeline, "validation")
+    alert = (aligned["is_valid"] == 1).to_numpy() & (aligned["score"] > 0.80).to_numpy()
+    spans = viz.runs(alert, aligned["timestamp"], pd.Timedelta(minutes=1))
+    episodes = extract_alert_episodes(aligned, 0.80)
+    assert [(a, b - pd.Timedelta(minutes=1)) for a, b in spans] == [
+        (pd.Timestamp(e["start"]), pd.Timestamp(e["end"])) for e in episodes
+    ]
+
+
+def make_raw(start, end, hole=None, seed=0):
+    ts = pd.date_range(start, end, freq="10s")
+    if hole is not None:
+        ts = ts[(ts < hole[0]) | (ts >= hole[1])]
+    rng = np.random.default_rng(seed)
+    raw = pd.DataFrame({"timestamp": ts})
+    for sensor in ANALOG_SENSORS:
+        raw[sensor] = rng.normal(5, 1, len(ts))
+    return raw
+
+
+def test_raw_window_handles_unsorted_rows_and_nat():
+    lo, hi = pd.Timestamp("2020-07-15 13:30"), pd.Timestamp("2020-07-15 20:00")
+    raw = make_raw(lo, hi, hole=("2020-07-15 16:00", "2020-07-15 16:30"))
+    messy = raw.sample(frac=1, random_state=0).reset_index(drop=True)
+    messy.loc[len(messy)] = [pd.NaT] + [1.0] * len(ANALOG_SENSORS)
+
+    max_gap = pd.Timedelta(seconds=120)
+    sub, gaps = viz.raw_window(messy, lo, hi, max_gap)
+    expected_sub, expected_gaps = viz.raw_window(raw, lo, hi, max_gap)
+
+    assert sub["timestamp"].is_monotonic_increasing and sub["timestamp"].notna().all()
+    pd.testing.assert_frame_equal(sub, expected_sub)
+    # Only the 30-minute hole; shuffling must not create gaps at the window edges.
+    assert gaps == expected_gaps == [(pd.Timestamp("2020-07-15 15:59:50"), pd.Timestamp("2020-07-15 16:30:00"))]
+
+
+def test_raw_window_counts_missing_edges_as_gaps():
+    lo, hi = pd.Timestamp("2020-07-15 13:00"), pd.Timestamp("2020-07-15 15:00")
+    raw = make_raw("2020-07-15 13:30", "2020-07-15 14:00")
+    _, gaps = viz.raw_window(raw, lo, hi, pd.Timedelta(seconds=120))
+    assert gaps == [
+        (lo, pd.Timestamp("2020-07-15 13:30")),
+        (pd.Timestamp("2020-07-15 14:00"), hi),
+    ]
+
+
+def compare_args(tmp_path, *extra, calibration=None):
+    cal = str(EXAMPLES / "scores.csv") if calibration is None else calibration
+    return [
+        "compare", "--detector", "A", str(EXAMPLES / "scores.csv"), cal, *extra,
+        "--timeline", str(EXAMPLES / "timeline.csv"), "--split", "validation",
+        "--out", str(tmp_path / "x.png"),
+    ]
+
+
+@pytest.mark.parametrize("bad", ["A0.5", "A=", "=0.5", "A=abc", "A=nan", "A=inf"])
+def test_compare_rejects_malformed_threshold(tmp_path, capsys, bad):
+    with pytest.raises(SystemExit):
+        viz.main(compare_args(tmp_path, "--threshold", bad))
+    assert "--threshold" in capsys.readouterr().err
+    assert not (tmp_path / "x.png").exists()
+
+
+def test_parse_thresholds_rejects_duplicates():
+    assert viz.parse_thresholds([" A = 0.5 ", "B=2"]) == {"A": 0.5, "B": 2.0}
+    with pytest.raises(ValueError, match="twice"):
+        viz.parse_thresholds(["A=1", "A=2"])
+
+
+@pytest.mark.parametrize(
+    "extra, calibration, message",
+    [
+        (["--threshold", "TYPO=0.5"], None, "TYPO"),
+        (["--log-scale", "TYPO"], None, "TYPO"),
+        ([], "-", "no --threshold A=X"),
+    ],
+)
+def test_compare_rejects_names_that_match_no_detector(tmp_path, extra, calibration, message):
+    with pytest.raises(ValueError, match=message):
+        viz.main(compare_args(tmp_path, *extra, calibration=calibration))
+    assert not (tmp_path / "x.png").exists()

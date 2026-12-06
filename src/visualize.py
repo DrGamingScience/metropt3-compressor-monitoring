@@ -79,14 +79,21 @@ DPI = 150
 # Interval helpers
 # --------------------------------------------------------------------------- #
 def runs(mask: np.ndarray, timestamps: pd.Series, step: pd.Timedelta) -> List[Tuple[pd.Timestamp, pd.Timestamp]]:
-    """Contiguous ``True`` runs of ``mask`` as ``[start, end + step)`` intervals."""
+    """Runs of ``True`` in ``mask`` as ``[start, end + step)`` intervals.
+
+    Two rows belong to the same run only if both are ``True`` and their
+    timestamps are exactly ``step`` apart, matching how
+    ``src.evaluate.extract_alert_episodes`` joins alert minutes.
+    """
     mask = np.asarray(mask, dtype=bool)
     if not mask.any():
         return []
     ts = pd.to_datetime(pd.Series(timestamps)).reset_index(drop=True)
-    edges = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))
-    starts = np.flatnonzero(edges == 1)
-    ends = np.flatnonzero(edges == -1) - 1
+    contiguous = np.zeros(len(ts), dtype=bool)
+    contiguous[1:] = mask[1:] & mask[:-1] & (ts.diff().iloc[1:] == step).to_numpy()
+    continues_next = np.append(contiguous[1:], False)
+    starts = np.flatnonzero(mask & ~contiguous)
+    ends = np.flatnonzero(mask & ~continues_next)
     return [(ts[s], ts[e] + step) for s, e in zip(starts, ends)]
 
 
@@ -147,6 +154,27 @@ def format_time_axis(ax) -> None:
 # --------------------------------------------------------------------------- #
 # Raw sensor EDA around incidents
 # --------------------------------------------------------------------------- #
+def raw_window(
+    raw: pd.DataFrame, lo: pd.Timestamp, hi: pd.Timestamp, max_gap: pd.Timedelta
+) -> Tuple[pd.DataFrame, List[Tuple[pd.Timestamp, pd.Timestamp]]]:
+    """Raw samples in ``[lo, hi]`` sorted by time, and the gaps longer than ``max_gap``.
+
+    ``load_raw_metropt`` keeps the CSV row order and coerces bad timestamps to
+    NaT, so rows are cleaned and sorted before gaps are measured. Missing data
+    at either edge of the window counts as a gap.
+    """
+    sub = raw.loc[(raw["timestamp"] >= lo) & (raw["timestamp"] <= hi), ["timestamp"] + ANALOG_SENSORS]
+    sub = sub.dropna(subset=["timestamp"]).sort_values("timestamp", kind="stable").reset_index(drop=True)
+    if sub.empty:
+        return sub, []
+    gaps = sampling_gaps(sub["timestamp"], max_gap)
+    if sub["timestamp"].iloc[0] - lo > max_gap:
+        gaps.insert(0, (lo, sub["timestamp"].iloc[0]))
+    if hi - sub["timestamp"].iloc[-1] > max_gap:
+        gaps.append((sub["timestamp"].iloc[-1], hi))
+    return sub, gaps
+
+
 def plot_raw_incident(
     raw: pd.DataFrame,
     incident_id: str,
@@ -158,16 +186,9 @@ def plot_raw_incident(
     info = INCIDENTS[incident_id]
     inc_start, inc_end = pd.Timestamp(info["start"]), pd.Timestamp(info["end"])
     lo, hi = inc_start - pad, inc_end + pad
-    sub = raw.loc[(raw["timestamp"] >= lo) & (raw["timestamp"] <= hi), ["timestamp"] + ANALOG_SENSORS]
+    sub, gaps = raw_window(raw, lo, hi, max_gap)
     if sub.empty:
         raise ValueError(f"{incident_id}: no raw samples between {lo} and {hi}")
-
-    gaps = sampling_gaps(sub["timestamp"], max_gap)
-    # Leading/trailing gaps against the plotting window are gaps too.
-    if sub["timestamp"].iloc[0] - lo > max_gap:
-        gaps.insert(0, (lo, sub["timestamp"].iloc[0]))
-    if hi - sub["timestamp"].iloc[-1] > max_gap:
-        gaps.append((sub["timestamp"].iloc[-1], hi))
     drawn = break_at_gaps(sub, gaps)
 
     fig, axes = plt.subplots(len(ANALOG_SENSORS), 1, figsize=(13, 13), sharex=True)
@@ -302,6 +323,16 @@ def plot_comparison(
     if not detectors:
         raise ValueError("need at least one detector")
     thresholds = thresholds or {}
+    names = [name for name, _, _ in detectors]
+    if len(set(names)) != len(names):
+        raise ValueError(f"detector names must be unique, got {names}")
+    for option, given in (("threshold", thresholds), ("log-scale", log_scale)):
+        unknown = sorted(set(given) - set(names))
+        if unknown:
+            raise ValueError(f"--{option} names {unknown} do not match any --detector {names}")
+    for name, _, cal_path in detectors:
+        if cal_path is None and name not in thresholds:
+            raise ValueError(f"{name}: calibration is '-' but no --threshold {name}=X was given")
     timeline = load_timeline(timeline_path)
 
     panels = []
@@ -365,6 +396,26 @@ def plot_comparison(
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
+def parse_thresholds(items: Sequence[str]) -> Dict[str, float]:
+    """Parse repeated ``NAME=VALUE`` options into ``{name: finite float}``."""
+    out: Dict[str, float] = {}
+    for item in items:
+        name, sep, raw_value = item.partition("=")
+        name, raw_value = name.strip(), raw_value.strip()
+        if not sep or not name or not raw_value:
+            raise ValueError(f"--threshold expects NAME=VALUE, got {item!r}")
+        try:
+            value = float(raw_value)
+        except ValueError:
+            raise ValueError(f"--threshold {item!r}: {raw_value!r} is not a number") from None
+        if not np.isfinite(value):
+            raise ValueError(f"--threshold {item!r}: value must be finite")
+        if name in out:
+            raise ValueError(f"--threshold given twice for {name!r}")
+        out[name] = value
+    return out
+
+
 def _add_window(p: argparse.ArgumentParser) -> None:
     p.add_argument("--start", help="first timestamp to draw, e.g. 2020-06-05T00:00:00")
     p.add_argument("--end", help="draw up to (not including) this timestamp")
@@ -426,10 +477,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         )
         print(f"saved {out}")
     else:
-        thresholds = {}
-        for item in args.threshold:
-            name, _, value = item.partition("=")
-            thresholds[name] = float(value)
+        try:
+            thresholds = parse_thresholds(args.threshold)
+        except ValueError as exc:
+            parser.error(str(exc))
         detectors = [(n, Path(s), None if c == "-" else Path(c)) for n, s, c in args.detector]
         out = plot_comparison(
             detectors, args.timeline, args.split, args.out, quantile=args.quantile,
