@@ -13,6 +13,24 @@ Các ngân sách 1/5/10 đợt ngoài sự cố/ngày hợp lệ chỉ là tình
 chưa phải yêu cầu vận hành đã thống nhất. Số đợt ngoài sự cố được đo theo nhãn
 báo cáo bảo trì hiện có, không khẳng định mọi cảnh báo đó đều là lỗi detector.
 
+## So sánh AP của cả ba branch
+
+AP dưới đây tính từ score liên tục trên cùng 21.078 phút validation hợp lệ.
+AP không phụ thuộc phân vị cảnh báo; không dùng quyết định cảnh báo nhị phân
+để thay thế score khi tính AP.
+
+| Branch | Score/model được đối chiếu | AP | Số seed |
+|---|---|---:|---:|
+| `experiment/tune-alerts` | Model và raw mean gốc; chỉ đổi ngưỡng/quy tắc cảnh báo | **0,763512** (không đổi qua 35 cấu hình) | 1 (42) |
+| `experiment/tune-score` | Raw mean vẫn tốt nhất trong 7 cách tính score | **0,763512**; biến đổi tốt nhất là tail mean: **0,693503** | 1 (42) |
+| `experiment/tune-autoencoder` | Latent 4, weight decay 0,0001 | **0,889943 +/- 0,012802** | 3 (42, 7, 123) |
+
+Nhánh cảnh báo cải thiện precision/recall/F1 nhưng không đổi thứ tự score nên
+AP giữ nguyên. Nhánh score chưa tìm được biến đổi tốt hơn raw mean. Nhánh
+mạng thay đổi score do model khác; AP theo từng seed lần lượt là 0,902348,
+0,872321 và 0,895159. Giá trị trung bình ba seed không phải một model ensemble
+và chưa chứng minh ưu thế thống kê so với baseline chỉ chạy seed 42.
+
 ## 1. Ngưỡng và cảnh báo: có cải thiện trên validation
 
 Branch `experiment/tune-alerts`. 35 cấu hình = 7 phân vị × 5 quy tắc.
@@ -20,12 +38,12 @@ Giữ model/score gốc. Quy tắc m/k chỉ dùng k phút hợp lệ liên ti�
 khứ và hiện tại, yêu cầu ít nhất m phút vượt ngưỡng và phút hiện tại cũng
 vượt ngưỡng. Ngắt lịch sử khi mất dữ liệu; không nhìn trước tương lai.
 
-| Cấu hình | Precision | Recall | F1 | Trễ E03 (phút) | Đợt ngoài sự cố/ngày |
-|---|---:|---:|---:|---:|---:|
-| Baseline Q95, 1/1 | 0,7678 | 0,7511 | 0,7594 | 0 | 26,7122 |
-| F1 lớn nhất: Q90, 5/10 | 0,9293 | 0,9927 | 0,9599 | 0 | 5,6704 |
-| Ngân sách ≤5: Q92,5, 5/10 | 0,9484 | 0,9630 | 0,9556 | 0 | 2,9377 |
-| Ngân sách ≤1: Q97,5, 3/5 | 0,8980 | 0,2768 | 0,4232 | 0 | 0,4782 |
+| Cấu hình | AP score gốc | Precision | Recall | F1 | Trễ E03 (phút) | Đợt ngoài sự cố/ngày |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline Q95, 1/1 | 0,763512 | 0,7678 | 0,7511 | 0,7594 | 0 | 26,7122 |
+| F1 lớn nhất: Q90, 5/10 | 0,763512 | 0,9293 | 0,9927 | 0,9599 | 0 | 5,6704 |
+| Ngân sách ≤5: Q92,5, 5/10 | 0,763512 | 0,9484 | 0,9630 | 0,9556 | 0 | 2,9377 |
+| Ngân sách ≤1: Q97,5, 3/5 | 0,763512 | 0,8980 | 0,2768 | 0,4232 | 0 | 0,4782 |
 
 AP từ score liên tục giữ nguyên **0,763512**; cải thiện là ở quyết định cảnh
 báo. Độ trễ bằng 0 tại một số cấu hình do trước E03 đã có các phút vượt
@@ -70,6 +88,7 @@ Giữ cố định **Q97,5** cho latent 4/decay 0,0001 ở cả ba seed:
 
 | Metric | Seed 42 | Seed 7 | Seed 123 | Trung bình +/- SD |
 |---|---:|---:|---:|---:|
+| AP score liên tục | 0,9023 | 0,8723 | 0,8952 | **0,8899 +/- 0,0128** |
 | F1 | 0,9698 | 0,9628 | 0,9661 | **0,9662 +/- 0,0029** |
 | Recall | 1,0000 | 1,0000 | 1,0000 | 1,0000 +/- 0,0000 |
 | Trễ E03 (phút) | 0 | 0 | 0 | 0 |
