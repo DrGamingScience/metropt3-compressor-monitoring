@@ -27,7 +27,7 @@
   "branches": {
     "alerts": "4602fa65b64f10caa1f75900ddb171b266e0d743",
     "scoring": "4f500f20deec64f203090fd1a19eb839e96466fa",
-    "model": "0a5d34e18b351e5dd31d2e25792e27b95350ff0b"
+    "model": "ff3be479429b6ea1e835092f3d719542c6cef6e0"
   },
   "alerts": {
     "baseline": {
@@ -363,11 +363,23 @@
           }
         ]
       }
-    ]
+    ],
+    "experiment_commit": "0a5d34e18b351e5dd31d2e25792e27b95350ff0b",
+    "post_review_inference_fix_commit": "ff3be479429b6ea1e835092f3d719542c6cef6e0",
+    "final_full_suites": {
+      "cpu": {
+        "passed": 128,
+        "skipped": 1
+      },
+      "cuda": {
+        "passed": 129,
+        "skipped": 0
+      }
+    }
   },
   "full_suite_pass_counts": {
     "alerts": 136,
     "scoring": 134,
-    "model": 128
+    "model": 129
   }
 }

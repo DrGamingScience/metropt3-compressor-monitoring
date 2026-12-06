@@ -111,11 +111,23 @@ hash của từng snapshot nguồn, commit branch, metric và số liệu theo s
 |---|---:|
 | Ngưỡng/cảnh báo | 136 passed |
 | Cách tính score | 134 passed |
-| Tham số Autoencoder | 128 passed |
+| Tham số Autoencoder, CUDA | 129 passed |
+| Tham số Autoencoder, CPU | 128 passed, 1 CUDA-only test skipped |
 
 Cả mười artifact mạng được nạp lại bằng bản PyTorch CPU: 365.470 score
 calibration/validation khớp chính xác với score đã xuất. Các branch giữ độc
 lập và lưu cục bộ; chưa merge, push hoặc chấm test.
+
+Sau review, branch mạng sửa đường gọi trực tiếp `fit(device='cuda:0')` rồi
+`score()`: tensor inference chạy trên cùng thiết bị với weights, đầu ra được
+chuyển về CPU cho NumPy. Kiểm thử hồi quy chạy thật trên CUDA; score của các
+artifact cũ vẫn khớp. Snapshot thí nghiệm giữ nguồn tại `0a5d34e`; bản sửa
+inference nằm ở `ff3be47`, không thay dữ liệu, training hoặc metric đã đo.
+
+Các góp ý nhỏ còn để cải tiến: thêm ca test current-score dưới ngưỡng riêng,
+guard chống inference thừa trên test trong kiểm thử score tuning, xuất artifact
+atomic khi chạy lại bị ngắt, và đưa phép tổng hợp theo phân vị vào runner mạng.
+Các kiểm tra đọc lại xác nhận artifact và số liệu đang lưu nhất quán.
 
 ## Giới hạn và cách dùng kết quả
 
