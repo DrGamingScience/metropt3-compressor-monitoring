@@ -94,9 +94,9 @@ chưa kết hợp persistence 5/10 của branch ngưỡng/cảnh báo.
 
 | Branch | Worktree | Tài liệu |
 |---|---|---|
-| `experiment/tune-alerts` | `outputs/tuning_worktrees/alerts` | `docs/tuning-alerts.md` |
-| `experiment/tune-score` | `outputs/tuning_worktrees/scoring` | `docs/tuning-score.md` |
-| `experiment/tune-autoencoder` | `outputs/tuning_worktrees/model` | `docs/tuning-autoencoder.md` |
+| `experiment/tune-alerts` (`4602fa6`) | `outputs/tuning_worktrees/alerts` | [Báo cáo ngưỡng/cảnh báo](../outputs/tuning_worktrees/alerts/docs/tuning-alerts.md) |
+| `experiment/tune-score` (`4f500f2`) | `outputs/tuning_worktrees/scoring` | [Báo cáo cách tính score](../outputs/tuning_worktrees/scoring/docs/tuning-score.md) |
+| `experiment/tune-autoencoder` (`ff3be47`) | `outputs/tuning_worktrees/model` | [Báo cáo tham số mạng](../outputs/tuning_worktrees/model/docs/tuning-autoencoder.md) |
 
 Mỗi tài liệu nằm trong branch/worktree của nó. Branch `experiment/tuning-summary`
 chỉ chứa kế hoạch và báo cáo tổng hợp, không gộp mã của ba thí nghiệm.
@@ -104,6 +104,13 @@ chỉ chứa kế hoạch và báo cáo tổng hợp, không gộp mã của ba 
 Snapshot tổng hợp: [tuning-summary.json](experiments/tuning-summary.json), gồm
 hash của từng snapshot nguồn, commit branch, metric và số liệu theo seed.
 Đã đối chiếu cùng vector 21.078 timestamp hợp lệ giữa cả ba thí nghiệm.
+
+Các liên kết worktree/output là đường dẫn cục bộ trong checkout này. Dữ liệu
+chi tiết: [35 cấu hình cảnh báo](../outputs/tuning_worktrees/alerts/outputs/alert_tuning_gpu_20261205/alert_tuning.json),
+[calibration score đã chọn](../outputs/tuning_worktrees/scoring/outputs/tune-score/selected_calibration_scores.csv),
+[validation score đã chọn](../outputs/tuning_worktrees/scoring/outputs/tune-score/selected_validation_scores.csv),
+[toàn bộ lượt mạng và artifact provenance](../outputs/tuning_worktrees/model/outputs/model_tuning/sweep/results.json).
+[Biểu đồ tổng hợp](../outputs/independent_tuning_20261205/comparison.png).
 
 ## Kiểm chứng
 
@@ -128,6 +135,9 @@ Các góp ý nhỏ còn để cải tiến: thêm ca test current-score dưới 
 guard chống inference thừa trên test trong kiểm thử score tuning, xuất artifact
 atomic khi chạy lại bị ngắt, và đưa phép tổng hợp theo phân vị vào runner mạng.
 Các kiểm tra đọc lại xác nhận artifact và số liệu đang lưu nhất quán.
+Review độc lập từng branch và review tổng hợp chấp thuận bàn giao thí nghiệm
+cục bộ; không còn lỗi Critical/Important. Các góp ý nhỏ bên trên được ghi lại,
+chưa dùng kết quả này để chốt cấu hình test.
 
 ## Giới hạn và cách dùng kết quả
 
