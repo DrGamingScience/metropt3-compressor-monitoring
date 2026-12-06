@@ -1,0 +1,442 @@
+"""
+src/visualize.py
+
+Shared EDA and anomaly-timeline figures for MetroPT-3 (issue #11).
+
+Three figure types, each rendered straight from the CSV tables the project
+already produces:
+
+- ``raw``: the 7 analog sensors around a reported incident, one panel per
+  sensor with its own unit. Lines break at sampling gaps longer than
+  ``--max-gap-seconds`` and the gaps are shaded, so a missing stretch is never
+  drawn as a straight ramp.
+- ``timeline``: one detector's score over a split, with the alert threshold,
+  alert minutes, reported incident intervals and ``is_valid=0`` minutes.
+- ``compare``: several detectors on the same split and time range, one panel
+  per detector (scores live on different scales, so each keeps its own axis
+  and threshold), plus an alert raster that lines them up minute by minute.
+
+Thresholds follow the evaluator (#8): ``score > threshold`` raises an alert
+and a threshold is either given or taken as a quantile of the calibration
+scores via ``src.evaluate.compute_quantile_threshold``.
+
+CLI
+---
+    python -m src.visualize raw      --raw-csv RAW.csv --out-dir DIR [--incident E03 ...]
+    python -m src.visualize timeline --scores S.csv --timeline T.csv --split validation
+                                     (--threshold X | --calibration-scores C.csv) --out F.png
+    python -m src.visualize compare  --detector NAME VAL.csv CAL.csv [...] --timeline T.csv
+                                     --split validation --out F.png
+"""
+
+import argparse
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.dates as mdates  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
+
+from src.audit import ANALOG_SENSORS, INCIDENTS, SENSOR_METADATA, load_raw_metropt  # noqa: E402
+from src.evaluate import (  # noqa: E402
+    align_split,
+    compute_quantile_threshold,
+    extract_alert_episodes,
+    load_scores,
+    load_timeline,
+)
+
+SENSOR_LABELS = {
+    "TP2": "TP2 – compressor outlet",
+    "TP3": "TP3 – pneumatic panel",
+    "H1": "H1 – cyclonic separator",
+    "DV_pressure": "DV pressure – air dryer",
+    "Reservoirs": "Reservoirs – air tanks",
+    "Oil_temperature": "Oil temperature",
+    "Motor_current": "Motor current",
+}
+UNIT_LABELS = {"bar": "bar", "celsius": "°C", "ampere": "A"}
+
+COLORS = {
+    "signal": "#1f4e79",
+    "threshold": "#d9480f",
+    "alert": "#c92a2a",
+    "incident": "#f4a3a3",
+    "gap": "#adb5bd",
+}
+HATCH_COLOR = "#6c757d"
+INCIDENT_ALPHA = 0.35
+GAP_ALPHA = 0.35
+DPI = 150
+
+
+# --------------------------------------------------------------------------- #
+# Interval helpers
+# --------------------------------------------------------------------------- #
+def runs(mask: np.ndarray, timestamps: pd.Series, step: pd.Timedelta) -> List[Tuple[pd.Timestamp, pd.Timestamp]]:
+    """Contiguous ``True`` runs of ``mask`` as ``[start, end + step)`` intervals."""
+    mask = np.asarray(mask, dtype=bool)
+    if not mask.any():
+        return []
+    ts = pd.to_datetime(pd.Series(timestamps)).reset_index(drop=True)
+    edges = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))
+    starts = np.flatnonzero(edges == 1)
+    ends = np.flatnonzero(edges == -1) - 1
+    return [(ts[s], ts[e] + step) for s, e in zip(starts, ends)]
+
+
+def event_intervals(timeline: pd.DataFrame) -> Dict[str, Tuple[pd.Timestamp, pd.Timestamp]]:
+    """Reported incident span per ``event_id`` on the timeline, as ``[first, last + 1 min)``.
+
+    Uses the timeline rather than ``INCIDENTS`` so sample tables (``examples/``)
+    with their own event ids render the same way.
+    """
+    out: Dict[str, Tuple[pd.Timestamp, pd.Timestamp]] = {}
+    labelled = timeline.loc[timeline["event_id"].astype(str) != ""]
+    for eid, rows in labelled.groupby("event_id", sort=False):
+        out[str(eid)] = (rows["timestamp"].min(), rows["timestamp"].max() + pd.Timedelta(minutes=1))
+    return out
+
+
+def sampling_gaps(timestamps: pd.Series, max_gap: pd.Timedelta) -> List[Tuple[pd.Timestamp, pd.Timestamp]]:
+    """Intervals between consecutive raw samples that are further apart than ``max_gap``."""
+    ts = pd.to_datetime(pd.Series(timestamps)).reset_index(drop=True)
+    if len(ts) < 2:
+        return []
+    delta = ts.diff()
+    idx = np.flatnonzero((delta > max_gap).to_numpy())
+    return [(ts[i - 1], ts[i]) for i in idx]
+
+
+def break_at_gaps(frame: pd.DataFrame, gaps: List[Tuple[pd.Timestamp, pd.Timestamp]]) -> pd.DataFrame:
+    """Insert one NaN row inside each gap so matplotlib does not join across it."""
+    if not gaps:
+        return frame
+    filler = pd.DataFrame({"timestamp": [a + (b - a) / 2 for a, b in gaps]})
+    return pd.concat([frame, filler], ignore_index=True).sort_values("timestamp", kind="stable")
+
+
+def shade(ax, intervals, color: str, alpha: float, hatch: Optional[str] = None) -> None:
+    # Hatching is drawn in the edge colour, so keep an edge colour but no outline.
+    edge = HATCH_COLOR if hatch else "none"
+    for start, end in intervals:
+        ax.axvspan(start, end, facecolor=color, alpha=alpha, hatch=hatch, edgecolor=edge, lw=0, zorder=0)
+
+
+def clip_window(frame: pd.DataFrame, start: Optional[str], end: Optional[str]) -> pd.DataFrame:
+    if start:
+        frame = frame.loc[frame["timestamp"] >= pd.Timestamp(start)]
+    if end:
+        frame = frame.loc[frame["timestamp"] < pd.Timestamp(end)]
+    if frame.empty:
+        raise ValueError(f"no rows between {start} and {end}")
+    return frame
+
+
+def format_time_axis(ax) -> None:
+    locator = mdates.AutoDateLocator(minticks=4, maxticks=10)
+    ax.xaxis.set_major_locator(locator)
+    ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
+
+
+# --------------------------------------------------------------------------- #
+# Raw sensor EDA around incidents
+# --------------------------------------------------------------------------- #
+def plot_raw_incident(
+    raw: pd.DataFrame,
+    incident_id: str,
+    out: Path,
+    pad: pd.Timedelta = pd.Timedelta(hours=6),
+    max_gap: pd.Timedelta = pd.Timedelta(seconds=120),
+) -> Path:
+    """7 stacked sensor panels around one reported incident."""
+    info = INCIDENTS[incident_id]
+    inc_start, inc_end = pd.Timestamp(info["start"]), pd.Timestamp(info["end"])
+    lo, hi = inc_start - pad, inc_end + pad
+    sub = raw.loc[(raw["timestamp"] >= lo) & (raw["timestamp"] <= hi), ["timestamp"] + ANALOG_SENSORS]
+    if sub.empty:
+        raise ValueError(f"{incident_id}: no raw samples between {lo} and {hi}")
+
+    gaps = sampling_gaps(sub["timestamp"], max_gap)
+    # Leading/trailing gaps against the plotting window are gaps too.
+    if sub["timestamp"].iloc[0] - lo > max_gap:
+        gaps.insert(0, (lo, sub["timestamp"].iloc[0]))
+    if hi - sub["timestamp"].iloc[-1] > max_gap:
+        gaps.append((sub["timestamp"].iloc[-1], hi))
+    drawn = break_at_gaps(sub, gaps)
+
+    fig, axes = plt.subplots(len(ANALOG_SENSORS), 1, figsize=(13, 13), sharex=True)
+    for ax, sensor in zip(axes, ANALOG_SENSORS):
+        unit = UNIT_LABELS[SENSOR_METADATA[sensor]["unit"]]
+        shade(ax, [(inc_start, inc_end)], COLORS["incident"], INCIDENT_ALPHA)
+        shade(ax, gaps, COLORS["gap"], GAP_ALPHA, hatch="//")
+        ax.plot(drawn["timestamp"], drawn[sensor], color=COLORS["signal"], lw=0.6)
+        ax.set_ylabel(unit)
+        ax.set_title(SENSOR_LABELS[sensor], loc="left", fontsize=9)
+        ax.grid(True, axis="y", ls=":", alpha=0.5)
+        ax.set_xlim(lo, hi)
+    format_time_axis(axes[-1])
+    axes[-1].set_xlabel("Time (2020, local timestamps from the UCI CSV)")
+
+    gap_minutes = sum((b - a).total_seconds() for a, b in gaps) / 60
+    handles = [
+        Patch(facecolor=COLORS["incident"], alpha=INCIDENT_ALPHA, label=f"{incident_id} reported interval"),
+        Patch(facecolor=COLORS["gap"], edgecolor=HATCH_COLOR, lw=0, alpha=GAP_ALPHA, hatch="//", label=f"no samples > {int(max_gap.total_seconds())} s"),
+    ]
+    fig.legend(handles=handles, loc="upper right", ncol=2, fontsize=9, frameon=False)
+    fig.suptitle(
+        f"{incident_id} {info['name']}: {info['start']} → {info['end']} "
+        f"(±{pad / pd.Timedelta(hours=1):g} h, {len(sub):,} samples, {gap_minutes:,.0f} min without data)",
+        x=0.01, ha="left", fontsize=11, fontweight="bold",
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=DPI)
+    plt.close(fig)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Score timelines
+# --------------------------------------------------------------------------- #
+def resolve_threshold(
+    threshold: Optional[float], calibration_path: Optional[Path], quantile: float
+) -> Tuple[float, str]:
+    if threshold is not None:
+        return float(threshold), f"threshold = {threshold:.6g}"
+    if calibration_path is None:
+        raise ValueError("give either a threshold or calibration scores")
+    value = compute_quantile_threshold(load_scores(calibration_path), quantile)
+    return value, f"calibration Q{quantile * 100:g} = {value:.6g}"
+
+
+def score_panel(ax, aligned: pd.DataFrame, threshold: float, threshold_label: str, log: bool = False) -> Dict[str, int]:
+    """Draw score, threshold, incidents, invalid minutes and alert minutes on ``ax``."""
+    one_min = pd.Timedelta(minutes=1)
+    shade(ax, event_intervals(aligned).values(), COLORS["incident"], INCIDENT_ALPHA)
+    invalid = aligned["is_valid"].to_numpy() == 0
+    shade(ax, runs(invalid, aligned["timestamp"], one_min), COLORS["gap"], GAP_ALPHA, hatch="//")
+
+    # NaN scores at invalid minutes break the line.
+    ax.plot(aligned["timestamp"], aligned["score"], color=COLORS["signal"], lw=0.6, zorder=2)
+    ax.axhline(threshold, color=COLORS["threshold"], ls="--", lw=1.1, zorder=3, label=threshold_label)
+    alert = (aligned["is_valid"].to_numpy() == 1) & (aligned["score"].to_numpy() > threshold)
+    ax.scatter(
+        aligned.loc[alert, "timestamp"], aligned.loc[alert, "score"],
+        s=4, color=COLORS["alert"], zorder=4, label="alert minute (score > threshold)",
+    )
+    if log:
+        ax.set_yscale("log")
+    ax.grid(True, axis="y", ls=":", alpha=0.5)
+    return {"alert_minutes": int(alert.sum()), "invalid_minutes": int(invalid.sum())}
+
+
+def load_aligned(scores_path: Path, timeline: pd.DataFrame, split: str, start, end) -> pd.DataFrame:
+    aligned = align_split(load_scores(scores_path), timeline, split)
+    return clip_window(aligned, start, end).reset_index(drop=True)
+
+
+def legend_handles(ax) -> list:
+    handles, _ = ax.get_legend_handles_labels()
+    return handles + [
+        Patch(facecolor=COLORS["incident"], alpha=INCIDENT_ALPHA, label="reported incident"),
+        Patch(facecolor=COLORS["gap"], edgecolor=HATCH_COLOR, lw=0, alpha=GAP_ALPHA, hatch="//", label="is_valid = 0 (no score)"),
+    ]
+
+
+def plot_score_timeline(
+    scores_path: Path,
+    timeline_path: Path,
+    split: str,
+    out: Path,
+    threshold: Optional[float] = None,
+    calibration_path: Optional[Path] = None,
+    quantile: float = 0.99,
+    label: str = "Isolation Forest",
+    start: Optional[str] = None,
+    end: Optional[str] = None,
+    log: bool = False,
+) -> Path:
+    timeline = load_timeline(timeline_path)
+    aligned = load_aligned(scores_path, timeline, split, start, end)
+    value, value_label = resolve_threshold(threshold, calibration_path, quantile)
+    episodes = extract_alert_episodes(aligned, value)
+    false_eps = sum(not e["overlaps_incident"] for e in episodes)
+
+    fig, ax = plt.subplots(figsize=(13, 4.2))
+    stats = score_panel(ax, aligned, value, value_label, log=log)
+    ax.set_ylabel("anomaly score (higher = more anomalous)")
+    ax.set_xlabel("Time (2020), 1-minute scoring grid")
+    ax.set_xlim(aligned["timestamp"].iloc[0], aligned["timestamp"].iloc[-1] + pd.Timedelta(minutes=1))
+    format_time_axis(ax)
+    ax.legend(handles=legend_handles(ax), loc="upper left", fontsize=8, ncol=2, framealpha=0.9)
+    ax.set_title(
+        f"{label} · {split} · {stats['alert_minutes']:,} alert minutes in {len(episodes)} episodes "
+        f"({false_eps} outside reported incidents) · {stats['invalid_minutes']:,} invalid minutes",
+        loc="left", fontsize=10, fontweight="bold",
+    )
+    fig.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=DPI)
+    plt.close(fig)
+    return out
+
+
+def plot_comparison(
+    detectors: Sequence[Tuple[str, Path, Optional[Path]]],
+    timeline_path: Path,
+    split: str,
+    out: Path,
+    quantile: float = 0.99,
+    thresholds: Optional[Dict[str, float]] = None,
+    log_scale: Sequence[str] = (),
+    start: Optional[str] = None,
+    end: Optional[str] = None,
+) -> Path:
+    """One score panel per detector plus a shared alert raster, all on one time axis."""
+    if not detectors:
+        raise ValueError("need at least one detector")
+    thresholds = thresholds or {}
+    timeline = load_timeline(timeline_path)
+
+    panels = []
+    for name, scores_path, cal_path in detectors:
+        aligned = load_aligned(scores_path, timeline, split, start, end)
+        value, value_label = resolve_threshold(thresholds.get(name), cal_path, quantile)
+        panels.append((name, aligned, value, value_label))
+    reference = panels[0][1]["timestamp"]
+    for name, aligned, _, _ in panels[1:]:
+        if not aligned["timestamp"].reset_index(drop=True).equals(reference.reset_index(drop=True)):
+            raise ValueError(f"{name}: timestamps differ from {panels[0][0]} on the same split/window")
+
+    n = len(panels)
+    fig, axes = plt.subplots(
+        n + 1, 1, figsize=(13, 2.4 * n + 1.6), sharex=True,
+        gridspec_kw={"height_ratios": [3] * n + [0.45 * n + 0.4]},
+    )
+    for ax, (name, aligned, value, value_label) in zip(axes, panels):
+        stats = score_panel(ax, aligned, value, value_label, log=name in log_scale)
+        episodes = extract_alert_episodes(aligned, value)
+        false_eps = sum(not e["overlaps_incident"] for e in episodes)
+        ax.set_ylabel("score" + (" (log)" if name in log_scale else ""))
+        ax.set_title(
+            f"{name} · {stats['alert_minutes']:,} alert minutes · {len(episodes)} episodes, "
+            f"{false_eps} outside incidents",
+            loc="left", fontsize=9, fontweight="bold",
+        )
+        ax.legend(loc="upper right", fontsize=7, framealpha=0.9)
+
+    raster = axes[-1]
+    one_min = pd.Timedelta(minutes=1)
+    shade(raster, event_intervals(panels[0][1]).values(), COLORS["incident"], INCIDENT_ALPHA)
+    shade(raster, runs(panels[0][1]["is_valid"].to_numpy() == 0, reference, one_min),
+          COLORS["gap"], GAP_ALPHA, hatch="//")
+    for row, (name, aligned, value, _) in enumerate(panels):
+        alert = (aligned["is_valid"].to_numpy() == 1) & (aligned["score"].to_numpy() > value)
+        raster.broken_barh(
+            [(mdates.date2num(a), (b - a) / pd.Timedelta(days=1))
+             for a, b in runs(alert, aligned["timestamp"], one_min)],
+            (n - 1 - row + 0.15, 0.7), facecolors=COLORS["alert"],
+        )
+    raster.set_yticks([n - 1 - i + 0.5 for i in range(n)], [p[0] for p in panels], fontsize=8)
+    raster.set_ylim(0, n)
+    raster.set_title("alert minutes per detector", loc="left", fontsize=9)
+    raster.set_xlabel("Time (2020), 1-minute scoring grid")
+    raster.set_xlim(reference.iloc[0], reference.iloc[-1] + one_min)
+    format_time_axis(raster)
+
+    fig.legend(handles=legend_handles(axes[0])[-2:], loc="upper right", ncol=2, fontsize=8, frameon=False)
+    window = f"{reference.iloc[0]:%Y-%m-%d %H:%M} → {reference.iloc[-1] + one_min:%Y-%m-%d %H:%M}"
+    rule = f"calibration Q{quantile * 100:g}" if any(p[0] not in thresholds for p in panels) else "fixed"
+    fig.suptitle(f"Detector comparison · {split} · {window} · thresholds: {rule}",
+                 x=0.01, ha="left", fontsize=11, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=DPI)
+    plt.close(fig)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+def _add_window(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--start", help="first timestamp to draw, e.g. 2020-06-05T00:00:00")
+    p.add_argument("--end", help="draw up to (not including) this timestamp")
+
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    parser = argparse.ArgumentParser(prog="python -m src.visualize", description="MetroPT-3 figures (#11)")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("raw", help="7 raw sensors around reported incidents, one PNG per incident")
+    p.add_argument("--raw-csv", type=Path, default=Path("data/raw/extracted/MetroPT3(AirCompressor).csv"))
+    p.add_argument("--incident", action="append", choices=sorted(INCIDENTS), help="repeatable; default all")
+    p.add_argument("--pad-hours", type=float, default=6.0)
+    p.add_argument("--max-gap-seconds", type=float, default=120.0)
+    p.add_argument("--out-dir", type=Path, required=True)
+
+    p = sub.add_parser("timeline", help="one detector's score timeline")
+    p.add_argument("--scores", type=Path, required=True)
+    p.add_argument("--timeline", type=Path, required=True)
+    p.add_argument("--split", required=True)
+    group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--threshold", type=float)
+    group.add_argument("--calibration-scores", type=Path)
+    p.add_argument("--quantile", type=float, default=0.99)
+    p.add_argument("--label", default="Isolation Forest")
+    p.add_argument("--log", action="store_true", help="log-scale score axis")
+    p.add_argument("--out", type=Path, required=True)
+    _add_window(p)
+
+    p = sub.add_parser("compare", help="several detectors on one time axis")
+    p.add_argument("--detector", nargs=3, action="append", required=True,
+                   metavar=("NAME", "SCORES", "CALIBRATION"),
+                   help="repeatable; CALIBRATION may be '-' when --threshold NAME=X is given")
+    p.add_argument("--threshold", action="append", default=[], metavar="NAME=X",
+                   help="fixed threshold for one detector instead of the calibration quantile")
+    p.add_argument("--log-scale", action="append", default=[], metavar="NAME")
+    p.add_argument("--timeline", type=Path, required=True)
+    p.add_argument("--split", required=True)
+    p.add_argument("--quantile", type=float, default=0.99)
+    p.add_argument("--out", type=Path, required=True)
+    _add_window(p)
+
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if args.command == "raw":
+        raw = load_raw_metropt(args.raw_csv)
+        for eid in args.incident or sorted(INCIDENTS):
+            out = plot_raw_incident(
+                raw, eid, args.out_dir / f"raw_sensors_{eid}.png",
+                pad=pd.Timedelta(hours=args.pad_hours),
+                max_gap=pd.Timedelta(seconds=args.max_gap_seconds),
+            )
+            print(f"saved {out}")
+    elif args.command == "timeline":
+        out = plot_score_timeline(
+            args.scores, args.timeline, args.split, args.out,
+            threshold=args.threshold, calibration_path=args.calibration_scores,
+            quantile=args.quantile, label=args.label, start=args.start, end=args.end, log=args.log,
+        )
+        print(f"saved {out}")
+    else:
+        thresholds = {}
+        for item in args.threshold:
+            name, _, value = item.partition("=")
+            thresholds[name] = float(value)
+        detectors = [(n, Path(s), None if c == "-" else Path(c)) for n, s, c in args.detector]
+        out = plot_comparison(
+            detectors, args.timeline, args.split, args.out, quantile=args.quantile,
+            thresholds=thresholds, log_scale=args.log_scale, start=args.start, end=args.end,
+        )
+        print(f"saved {out}")
+
+
+if __name__ == "__main__":
+    main()
