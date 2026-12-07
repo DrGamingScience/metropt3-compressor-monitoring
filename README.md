@@ -28,6 +28,9 @@ Quy ước lệnh và artifact của detector nằm trong [đặc tả dự án]
 Isolation Forest #5 có hướng dẫn cấu hình, chạy và bàn giao trong
 [docs/isolation_forest.md](docs/isolation_forest.md).
 
+Hình EDA và timeline bất thường #11 có lệnh tái tạo và cách đọc trong
+[docs/visualization.md](docs/visualization.md).
+
 ECOD #6 có hướng dẫn cấu hình, công thức và bàn giao trong
 [docs/ecod.md](docs/ecod.md).
 
