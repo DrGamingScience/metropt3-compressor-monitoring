@@ -50,7 +50,7 @@ import pandas as pd
 import sklearn
 from sklearn.ensemble import IsolationForest
 
-from src.audit import assign_split
+from src.audit import assign_split, read_protocol_from_summary
 from src.features import FEATURE_COLUMNS, get_reference_train_mask
 
 DETECTOR = "isolation_forest"
@@ -147,7 +147,8 @@ def read_timeline(path: Path) -> pd.DataFrame:
         frame[col] = frame[col].astype(np.int64)
     if not frame["split"].isin(VALID_SPLITS).all():
         raise ValueError(f"{path}: unknown split value")
-    if len(frame) and not frame["split"].eq(assign_split(frame["timestamp"])).all():
+    protocol = read_protocol_from_summary(path)
+    if len(frame) and not frame["split"].eq(assign_split(frame["timestamp"], protocol=protocol)).all():
         raise ValueError(f"{path}: splits disagree with the shared temporal boundaries")
     return frame
 

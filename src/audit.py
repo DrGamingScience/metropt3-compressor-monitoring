@@ -67,7 +67,7 @@ INCIDENTS = {
     },
 }
 
-# Temporal split boundaries defined in docs/project-spec.md
+# Temporal split boundaries (legacy v1 single-split, preserved for backward compatibility)
 SPLIT_BOUNDARIES = {
     "train": {
         "start": pd.Timestamp("2020-02-01 00:00:00"),
@@ -86,6 +86,69 @@ SPLIT_BOUNDARIES = {
         "end": pd.Timestamp("2021-01-01 00:00:00"),  # End of data
     },
 }
+
+# 2-Fold Expanding-Window split boundaries (Issue #22)
+FOLD_SPLIT_BOUNDARIES: Dict[str, Dict[str, Dict[str, pd.Timestamp]]] = {
+    "legacy": SPLIT_BOUNDARIES,
+    "fold1": {
+        "train": {
+            "start": pd.Timestamp("2020-02-01 00:00:00"),
+            "end": pd.Timestamp("2020-04-01 00:00:00"),
+        },
+        "calibration": {
+            "start": pd.Timestamp("2020-04-01 00:00:00"),
+            "end": pd.Timestamp("2020-04-15 00:00:00"),
+        },
+        "validation": {
+            "start": pd.Timestamp("2020-04-15 00:00:00"),
+            "end": pd.Timestamp("2020-06-01 00:00:00"),
+        },
+    },
+    "fold2": {
+        "train": {
+            "start": pd.Timestamp("2020-02-01 00:00:00"),
+            "end": pd.Timestamp("2020-05-15 00:00:00"),
+        },
+        "calibration": {
+            "start": pd.Timestamp("2020-05-15 00:00:00"),
+            "end": pd.Timestamp("2020-05-29 00:00:00"),
+        },
+        "test": {
+            "start": pd.Timestamp("2020-06-01 00:00:00"),
+            "end": pd.Timestamp("2020-08-01 00:00:00"),
+        },
+    },
+    "fold2_aug_stability": {
+        "test": {
+            "start": pd.Timestamp("2020-08-01 00:00:00"),
+            "end": pd.Timestamp("2021-01-01 00:00:00"),
+        },
+    },
+}
+
+
+def get_split_boundaries(protocol: str = "legacy") -> Dict[str, Dict[str, pd.Timestamp]]:
+    """Return temporal split boundaries for the requested protocol ('legacy', 'fold1', 'fold2', 'fold2_aug_stability')."""
+    if protocol not in FOLD_SPLIT_BOUNDARIES:
+        raise ValueError(
+            f"Unknown split protocol {protocol!r}. Expected one of {list(FOLD_SPLIT_BOUNDARIES)}."
+        )
+    return FOLD_SPLIT_BOUNDARIES[protocol]
+
+
+def read_protocol_from_summary(features_path: Path | str) -> str:
+    """Read split protocol from sibling feature_summary.json if present, else default to 'legacy'."""
+    import json
+
+    summary_path = Path(features_path).parent / "feature_summary.json"
+    if not summary_path.exists():
+        return "legacy"
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if isinstance(summary, dict):
+        proto = summary.get("protocol")
+        if isinstance(proto, str) and proto in FOLD_SPLIT_BOUNDARIES:
+            return proto
+    return "legacy"
 
 
 def load_raw_metropt(
@@ -284,14 +347,17 @@ def audit_sensor_distributions(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(stats_list)
 
 
-def assign_split(ts: pd.Series) -> pd.Series:
-    """Assign temporal split label according to docs/project-spec.md."""
+def assign_split(ts: pd.Series, protocol: str = "legacy") -> pd.Series:
+    """Assign temporal split label according to the requested protocol ('legacy', 'fold1', 'fold2', 'fold2_aug_stability')."""
+    bounds_map = get_split_boundaries(protocol)
     splits = pd.Series(index=ts.index, dtype="object")
-    splits[(ts >= "2020-02-01 00:00:00") & (ts < "2020-06-01 00:00:00")] = "train"
-    splits[(ts >= "2020-06-01 00:00:00") & (ts < "2020-06-05 00:00:00")] = "calibration"
-    splits[(ts >= "2020-06-05 00:00:00") & (ts < "2020-07-01 00:00:00")] = "validation"
-    splits[ts >= "2020-07-01 00:00:00"] = "test"
-    splits[ts < "2020-02-01 00:00:00"] = "pre_train"
+    for split_name, bounds in bounds_map.items():
+        mask = (ts >= bounds["start"]) & (ts < bounds["end"])
+        splits[mask] = split_name
+    if protocol == "legacy":
+        splits[ts < pd.Timestamp("2020-02-01 00:00:00")] = "pre_train"
+    else:
+        splits = splits.fillna("excluded")
     return splits
 
 
