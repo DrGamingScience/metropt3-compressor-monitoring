@@ -25,6 +25,9 @@ Khi #6 hoặc #7 chọn thư viện bổ sung, cập nhật dependencies và ch�
 và `examples/` chứa bảng mẫu để phát triển detector và bộ đánh giá.
 Quy ước lệnh và artifact của detector nằm trong [đặc tả dự án](docs/project-spec.md#quy-ước-cli-và-artifact).
 
+MAD #4 có hướng dẫn cấu hình, công thức và bàn giao trong
+[docs/mad.md](docs/mad.md).
+
 Isolation Forest #5 có hướng dẫn cấu hình, chạy và bàn giao trong
 [docs/isolation_forest.md](docs/isolation_forest.md).
 
