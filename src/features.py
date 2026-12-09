@@ -27,17 +27,19 @@ Conventions (aligned with Issue #1 and Issue #2):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
 from src.audit import (
     ANALOG_SENSORS,
+    FOLD_SPLIT_BOUNDARIES,
     INCIDENTS,
     SENSOR_METADATA,
     SPLIT_BOUNDARIES,
     assign_split,
+    get_split_boundaries,
 )
 
 STATS_ORDER = ["mean", "std", "min", "max", "slope"]
@@ -62,6 +64,8 @@ class FeatureConfig:
     stride_minutes: int = 1
     min_samples: int = 15
     max_gap_seconds: float = 120.0
+    flatline_min_minutes: Optional[float] = 30.0
+    protocol: str = "legacy"
 
     def __post_init__(self) -> None:
         if self.window_minutes <= 0:
@@ -72,11 +76,61 @@ class FeatureConfig:
             raise ValueError("min_samples must be at least 2 for ddof=1 std and slope.")
         if self.max_gap_seconds <= 0:
             raise ValueError("max_gap_seconds must be positive.")
+        if self.flatline_min_minutes is not None and self.flatline_min_minutes <= 0:
+            raise ValueError("flatline_min_minutes must be positive or None.")
+        if self.protocol not in FOLD_SPLIT_BOUNDARIES:
+            raise ValueError(
+                f"Unknown protocol {self.protocol!r}. Expected one of {list(FOLD_SPLIT_BOUNDARIES)}."
+            )
 
 
-def clean_raw_records(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, int]]:
+def detect_flatline_mask(
+    df: pd.DataFrame,
+    flatline_min_minutes: float = 30.0,
+    max_gap_seconds: float = 120.0,
+) -> Tuple[np.ndarray, int]:
     """
-    Apply record-level cleaning rules from Issue #2 to raw sensor DataFrame.
+    Identify records belonging to all-7-analog flatline runs (consecutive identical
+    values across all 7 analog sensors, broken whenever dt > max_gap_seconds)
+    whose duration is >= flatline_min_minutes.
+
+    Returns:
+        is_flatline: Boolean array of shape (len(df),) where True marks records to drop.
+        n_runs: Number of flatline runs meeting the duration threshold.
+    """
+    n = len(df)
+    if n < 2 or flatline_min_minutes is None:
+        return np.zeros(n, dtype=bool), 0
+
+    ts_sec = df["timestamp"].to_numpy(dtype="datetime64[ns]").astype(np.int64) / 1e9
+    vals = df[ANALOG_SENSORS].to_numpy(dtype=np.float64, copy=False)
+
+    same_vals = np.all(vals[1:] == vals[:-1], axis=1)
+    dt_ok = np.diff(ts_sec) <= max_gap_seconds
+    same_run = same_vals & dt_ok
+
+    breaks = np.flatnonzero(~same_run) + 1
+    starts = np.concatenate(([0], breaks))
+    ends = np.concatenate((breaks, [n]))
+    durations_min = (ts_sec[ends - 1] - ts_sec[starts]) / 60.0
+
+    is_flatline = np.zeros(n, dtype=bool)
+    n_runs = 0
+    for s, e, dur in zip(starts, ends, durations_min):
+        if dur >= flatline_min_minutes:
+            is_flatline[s:e] = True
+            n_runs += 1
+    return is_flatline, n_runs
+
+
+def clean_raw_records(
+    df: pd.DataFrame,
+    flatline_min_minutes: Optional[float] = 30.0,
+    flatline_max_gap_seconds: float = 120.0,
+) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """
+    Apply record-level cleaning rules from Issue #2 and flatline rule from Issue #22
+    to raw sensor DataFrame.
 
     Returns:
         cleaned_df: Cleaned DataFrame sorted ascending by `timestamp`.
@@ -122,15 +176,35 @@ def clean_raw_records(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, int]]:
     work = work.loc[valid_bounds].reset_index(drop=True)
     dropped_faults = before_bounds - len(work)
 
-    stats = {
+    # Drop all-7-analog flatline runs >= flatline_min_minutes (Issue #22)
+    dropped_flatline_records = 0
+    dropped_flatline_runs = 0
+    if flatline_min_minutes is not None and len(work) >= 2:
+        flatline_mask, dropped_flatline_runs = detect_flatline_mask(
+            work,
+            flatline_min_minutes=flatline_min_minutes,
+            max_gap_seconds=flatline_max_gap_seconds,
+        )
+        dropped_flatline_records = int(flatline_mask.sum())
+        if dropped_flatline_records > 0:
+            work = work.loc[~flatline_mask].reset_index(drop=True)
+
+    stats: Dict[str, Any] = {
         "initial_rows": initial_rows,
         "dropped_invalid_ts": dropped_invalid_ts,
         "dropped_duplicates": dropped_duplicates,
         "dropped_nan": dropped_nan,
         "dropped_physical_faults": dropped_faults,
+        "dropped_flatline_records": dropped_flatline_records,
+        "dropped_flatline_runs": dropped_flatline_runs,
+        "flatline_min_minutes": flatline_min_minutes,
         "cleaned_rows": len(work),
     }
     return work, stats
+
+
+# Alias matching Issue #22 terminology
+clean_raw_data = clean_raw_records
 
 
 def _to_ns(ts: pd.Timestamp) -> int:
@@ -272,11 +346,16 @@ def build_feature_table(
         summary: Dictionary of cleaning stats, valid counts per split, and reference train counts.
     """
     cfg = config or FeatureConfig()
-    cleaned_df, cleaning_stats = clean_raw_records(raw_df)
+    bounds_map = get_split_boundaries(cfg.protocol)
+    cleaned_df, cleaning_stats = clean_raw_records(
+        raw_df,
+        flatline_min_minutes=cfg.flatline_min_minutes,
+        flatline_max_gap_seconds=cfg.max_gap_seconds,
+    )
 
     # Derive default timeline bounds from all parseable raw timestamps BEFORE
-    # sensor-level filtering (NaN / physical bounds), so dropped leading/trailing
-    # records do not truncate the timeline or drop otherwise-valid minutes.
+    # sensor-level filtering (NaN / physical bounds / flatline), so dropped
+    # leading/trailing records do not truncate the timeline.
     if pd.api.types.is_datetime64_any_dtype(raw_df["timestamp"]):
         raw_valid_ts = raw_df["timestamp"].dropna()
     else:
@@ -299,8 +378,15 @@ def build_feature_table(
     else:
         grid_ts = pd.DatetimeIndex([])
 
-    # Assign temporal splits to each grid timestamp
-    grid_splits = assign_split(pd.Series(grid_ts)).to_numpy()
+    # Assign temporal splits for the requested protocol
+    grid_splits = assign_split(pd.Series(grid_ts), protocol=cfg.protocol).to_numpy()
+
+    # For 2-fold protocols, retain only minutes belonging to active splits in this fold
+    if cfg.protocol != "legacy" and len(grid_ts) > 0:
+        in_protocol = np.isin(grid_splits, list(bounds_map.keys()))
+        grid_ts = grid_ts[in_protocol]
+        grid_splits = grid_splits[in_protocol]
+
     labels, event_ids = build_incident_labels(grid_ts, incidents=incidents)
 
     # Extract numpy arrays in seconds for fast window indexing
@@ -320,14 +406,14 @@ def build_feature_table(
     right_idx = np.searchsorted(obs_ns, grid_end_ns, side="left")
     counts = right_idx - left_idx
 
-    # 1. Split boundary check: window_start >= split_start (and split must be known)
+    # 1. Split boundary check: window_start >= split_start and window_end < split_end
     split_start_ns_map = {
         name: _to_ns(bounds["start"])
-        for name, bounds in SPLIT_BOUNDARIES.items()
+        for name, bounds in bounds_map.items()
     }
     split_end_ns_map = {
         name: _to_ns(bounds["end"])
-        for name, bounds in SPLIT_BOUNDARIES.items()
+        for name, bounds in bounds_map.items()
     }
     in_split_bounds = np.zeros(len(grid_ts), dtype=bool)
     for split_name, s_start_ns in split_start_ns_map.items():
@@ -411,7 +497,7 @@ def build_feature_table(
         incidents=incidents,
     )
     split_counts: Dict[str, Dict[str, int]] = {}
-    for split_name in SPLIT_BOUNDARIES.keys():
+    for split_name in bounds_map.keys():
         s_mask = timeline_df["split"] == split_name
         total_m = int(s_mask.sum())
         valid_m = int((s_mask & (timeline_df["is_valid"] == 1)).sum())
@@ -424,12 +510,15 @@ def build_feature_table(
             "valid_incident_minutes": incident_valid_m,
         }
 
+    train_valid_minutes = split_counts["train"]["valid_minutes"] if "train" in split_counts else 0
     summary = {
+        "protocol": cfg.protocol,
         "config": {
             "window_minutes": cfg.window_minutes,
             "stride_minutes": cfg.stride_minutes,
             "min_samples": cfg.min_samples,
             "max_gap_seconds": cfg.max_gap_seconds,
+            "flatline_min_minutes": cfg.flatline_min_minutes,
         },
         "cleaning": cleaning_stats,
         "splits": split_counts,
@@ -437,7 +526,7 @@ def build_feature_table(
         "total_valid_minutes": len(features_df),
         "reference_train_minutes": int(ref_train_mask.sum()),
         "excluded_train_incident_overlap_minutes": int(
-            split_counts["train"]["valid_minutes"] - int(ref_train_mask.sum())
+            train_valid_minutes - int(ref_train_mask.sum())
         ),
     }
 
