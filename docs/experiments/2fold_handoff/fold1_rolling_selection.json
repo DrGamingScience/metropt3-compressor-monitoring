@@ -1,0 +1,222 @@
+{
+  "0.9": {
+    "mad": {
+      "f1": 0.3103969754253308,
+      "precision": 0.2355134825014343,
+      "recall": 0.45509977827050996,
+      "fa_per_day": 11.998267576876277,
+      "incidents_detected": 2
+    },
+    "ecod": {
+      "f1": 0.48438847679834396,
+      "precision": 0.3516153268219384,
+      "recall": 0.7782705099778271,
+      "fa_per_day": 4.781487821477922,
+      "incidents_detected": 1
+    },
+    "isolation_forest": {
+      "f1": 0.4674038620234362,
+      "precision": 0.3327849588719154,
+      "recall": 0.7849223946784922,
+      "fa_per_day": 8.0780415369068,
+      "incidents_detected": 2
+    },
+    "autoencoder": {
+      "f1": 0.5589519650655022,
+      "precision": 0.3888888888888889,
+      "recall": 0.9933481152993349,
+      "fa_per_day": 6.207024563285005,
+      "incidents_detected": 2
+    },
+    "ens_if_ecod_mean": {
+      "f1": 0.47733831268035987,
+      "precision": 0.34401761683386345,
+      "recall": 0.779379157427938,
+      "fa_per_day": 6.8900942520675645,
+      "incidents_detected": 2
+    },
+    "ens_if_ecod_max": {
+      "f1": 0.4662800331400166,
+      "precision": 0.3325454975183172,
+      "recall": 0.7799334811529933,
+      "fa_per_day": 7.810753397817972,
+      "incidents_detected": 2
+    }
+  },
+  "0.925": {
+    "mad": {
+      "f1": 0.1256650620724601,
+      "precision": 0.11572561829211386,
+      "recall": 0.13747228381374724,
+      "fa_per_day": 10.008455874770558,
+      "incidents_detected": 2
+    },
+    "ecod": {
+      "f1": 0.4960254372019078,
+      "precision": 0.3640134819808141,
+      "recall": 0.7782705099778271,
+      "fa_per_day": 2.583785344525337,
+      "incidents_detected": 1
+    },
+    "isolation_forest": {
+      "f1": 0.4822500428742926,
+      "precision": 0.3491432828408244,
+      "recall": 0.779379157427938,
+      "fa_per_day": 5.702146967228329,
+      "incidents_detected": 2
+    },
+    "autoencoder": {
+      "f1": 0.5249213445934757,
+      "precision": 0.3742621015348288,
+      "recall": 0.8786031042128604,
+      "fa_per_day": 4.217212861179285,
+      "incidents_detected": 2
+    },
+    "ens_if_ecod_mean": {
+      "f1": 0.4880083420229406,
+      "precision": 0.3554430379746835,
+      "recall": 0.7782705099778271,
+      "fa_per_day": 4.36570627178419,
+      "incidents_detected": 1
+    },
+    "ens_if_ecod_max": {
+      "f1": 0.47991796274141174,
+      "precision": 0.3469236471460341,
+      "recall": 0.7782705099778271,
+      "fa_per_day": 5.2269680532926355,
+      "incidents_detected": 1
+    }
+  },
+  "0.95": {
+    "mad": {
+      "f1": 0.023989033584647018,
+      "precision": 0.03141831238779174,
+      "recall": 0.019401330376940133,
+      "fa_per_day": 5.999133788438138,
+      "incidents_detected": 2
+    },
+    "ecod": {
+      "f1": 0.3607937462417318,
+      "precision": 0.282574568288854,
+      "recall": 0.49889135254988914,
+      "fa_per_day": 1.6334275166539485,
+      "incidents_detected": 1
+    },
+    "isolation_forest": {
+      "f1": 0.4079207920792079,
+      "precision": 0.3173136167590881,
+      "recall": 0.5709534368070953,
+      "fa_per_day": 4.722090457235961,
+      "incidents_detected": 1
+    },
+    "autoencoder": {
+      "f1": 0.5133391455972102,
+      "precision": 0.37445942508267616,
+      "recall": 0.8159645232815964,
+      "fa_per_day": 2.375894569678471,
+      "incidents_detected": 2
+    },
+    "ens_if_ecod_mean": {
+      "f1": 0.35465587044534413,
+      "precision": 0.27933673469387754,
+      "recall": 0.48558758314855877,
+      "fa_per_day": 2.34619588755749,
+      "incidents_detected": 1
+    },
+    "ens_if_ecod_max": {
+      "f1": 0.3338076844887172,
+      "precision": 0.26356340288924557,
+      "recall": 0.45509977827050996,
+      "fa_per_day": 3.237156351186916,
+      "incidents_detected": 1
+    }
+  },
+  "0.975": {
+    "mad": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "fa_per_day": 2.0789077484686618,
+      "incidents_detected": 0
+    },
+    "ecod": {
+      "f1": 0.18019905709795705,
+      "precision": 0.1708043694141013,
+      "recall": 0.19068736141906872,
+      "fa_per_day": 2.1383051127106234,
+      "incidents_detected": 1
+    },
+    "isolation_forest": {
+      "f1": 0.16459737495565804,
+      "precision": 0.22857142857142856,
+      "recall": 0.1286031042128603,
+      "fa_per_day": 1.3364406954441397,
+      "incidents_detected": 1
+    },
+    "autoencoder": {
+      "f1": 0.6789346246973366,
+      "precision": 0.6027515047291487,
+      "recall": 0.7771618625277162,
+      "fa_per_day": 1.1285499205972735,
+      "incidents_detected": 1
+    },
+    "ens_if_ecod_mean": {
+      "f1": 0.21164021164021163,
+      "precision": 0.24130589070262598,
+      "recall": 0.188470066518847,
+      "fa_per_day": 2.494689298162394,
+      "incidents_detected": 1
+    },
+    "ens_if_ecod_max": {
+      "f1": 0.06564835879103022,
+      "precision": 0.0793401413982718,
+      "recall": 0.05598669623059867,
+      "fa_per_day": 2.2274011590735663,
+      "incidents_detected": 1
+    }
+  },
+  "0.99": {
+    "mad": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "fa_per_day": 0.08909604636294265,
+      "incidents_detected": 0
+    },
+    "ecod": {
+      "f1": 0.012014134275618375,
+      "precision": 0.016569200779727095,
+      "recall": 0.009423503325942351,
+      "fa_per_day": 1.514632788170025,
+      "incidents_detected": 1
+    },
+    "isolation_forest": {
+      "f1": 0.0024271844660194173,
+      "precision": 0.004491017964071856,
+      "recall": 0.0016629711751662971,
+      "fa_per_day": 0.504877596056675,
+      "incidents_detected": 1
+    },
+    "autoencoder": {
+      "f1": 0.6946138211382114,
+      "precision": 0.6411819887429644,
+      "recall": 0.7577605321507761,
+      "fa_per_day": 0.3563841854517706,
+      "incidents_detected": 1
+    },
+    "ens_if_ecod_mean": {
+      "f1": 0.044657097288676235,
+      "precision": 0.07954545454545454,
+      "recall": 0.031042128603104215,
+      "fa_per_day": 0.3266855033307897,
+      "incidents_detected": 1
+    },
+    "ens_if_ecod_max": {
+      "f1": 0.0007254261878853826,
+      "precision": 0.001049317943336831,
+      "recall": 0.0005543237250554324,
+      "fa_per_day": 1.781920927258853,
+      "incidents_detected": 1
+    }
+  }
+}

@@ -1,0 +1,426 @@
+{
+  "fold1_ablation": {
+    "3": {
+      "window_minutes": 3,
+      "min_samples": 9,
+      "reference_train_minutes": 73585,
+      "valid_validation_minutes": 48583,
+      "valid_incident_minutes": 1805,
+      "mean_ap_4base": 0.2259613592946465,
+      "mean_f1_4base": 0.5645492313287092,
+      "mean_fa_4base": 2.986229751147521,
+      "min_incidents_4base": 2,
+      "per_model": {
+        "mad": {
+          "ap": 0.17507203074555114,
+          "f1": 0.4832554517133956,
+          "precision": 0.37256079255478836,
+          "recall": 0.6875346260387811,
+          "fa_per_day": 5.542679538110038,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 38.0,
+            "E02": 0.0
+          }
+        },
+        "ecod": {
+          "ap": 0.23376888430961112,
+          "f1": 0.5940757901704451,
+          "precision": 0.42354884379424257,
+          "recall": 0.9944598337950139,
+          "fa_per_day": 1.4819998765000102,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 35.0,
+            "E02": 0.0
+          }
+        },
+        "isolation_forest": {
+          "ap": 0.19968436464628198,
+          "f1": 0.5963104537144757,
+          "precision": 0.42592592592592593,
+          "recall": 0.9939058171745152,
+          "fa_per_day": 2.1044398246300147,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 35.0,
+            "E02": 0.0
+          }
+        },
+        "autoencoder": {
+          "ap": 0.29532015747714174,
+          "f1": 0.5845552297165201,
+          "precision": 0.41403184860373876,
+          "recall": 0.9939058171745152,
+          "fa_per_day": 2.8157997653500195,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 35.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_mean": {
+          "ap": 0.21837603546593695,
+          "f1": 0.5984330721786965,
+          "precision": 0.4279923700524559,
+          "recall": 0.9944598337950139,
+          "fa_per_day": 1.8376798468600126,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 35.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_max": {
+          "ap": 0.20551395662874927,
+          "f1": 0.5863138984158093,
+          "precision": 0.41570171375636866,
+          "recall": 0.9944598337950139,
+          "fa_per_day": 2.3711998024000165,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 35.0,
+            "E02": 0.0
+          }
+        }
+      },
+      "elapsed_sec": 13.71
+    },
+    "5": {
+      "window_minutes": 5,
+      "min_samples": 15,
+      "reference_train_minutes": 73482,
+      "valid_validation_minutes": 48487,
+      "valid_incident_minutes": 1804,
+      "mean_ap_4base": 0.23694026209711794,
+      "mean_f1_4base": 0.530913306729519,
+      "mean_fa_4base": 6.325819291768928,
+      "min_incidents_4base": 2,
+      "per_model": {
+        "mad": {
+          "ap": 0.17321737150949468,
+          "f1": 0.4121863799283154,
+          "precision": 0.3216283405842138,
+          "recall": 0.5737250554323725,
+          "fa_per_day": 9.830263782044673,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 37.0,
+            "E02": 0.0
+          }
+        },
+        "ecod": {
+          "ap": 0.2365944331953992,
+          "f1": 0.5853578998858634,
+          "precision": 0.41464541464541466,
+          "recall": 0.9950110864745011,
+          "fa_per_day": 3.296553715428878,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 36.0,
+            "E02": 0.0
+          }
+        },
+        "isolation_forest": {
+          "ap": 0.24242589754120608,
+          "f1": 0.5612883051907442,
+          "precision": 0.39089721254355403,
+          "recall": 0.9950110864745011,
+          "fa_per_day": 7.9592468084228765,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 36.0,
+            "E02": 0.0
+          }
+        },
+        "autoencoder": {
+          "ap": 0.2955233461423719,
+          "f1": 0.564820641913153,
+          "precision": 0.3943321616871705,
+          "recall": 0.9950110864745011,
+          "fa_per_day": 4.217212861179285,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 36.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_mean": {
+          "ap": 0.24610891466561893,
+          "f1": 0.573299265410412,
+          "precision": 0.4026469268730372,
+          "recall": 0.9950110864745011,
+          "fa_per_day": 5.494256192381464,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 36.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_max": {
+          "ap": 0.23079738350469897,
+          "f1": 0.5635792778649922,
+          "precision": 0.39312308366184845,
+          "recall": 0.9950110864745011,
+          "fa_per_day": 7.097985026914431,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 36.0,
+            "E02": 0.0
+          }
+        }
+      },
+      "elapsed_sec": 49.51
+    },
+    "10": {
+      "window_minutes": 10,
+      "min_samples": 30,
+      "reference_train_minutes": 73099,
+      "valid_validation_minutes": 48119,
+      "valid_incident_minutes": 1799,
+      "mean_ap_4base": 0.2764039812010454,
+      "mean_f1_4base": 0.5341615880080839,
+      "mean_fa_4base": 5.416571416696108,
+      "min_incidents_4base": 2,
+      "per_model": {
+        "mad": {
+          "ap": 0.30960634421500516,
+          "f1": 0.5456485291876239,
+          "precision": 0.375892482150357,
+          "recall": 0.9949972206781545,
+          "fa_per_day": 5.506348843492176,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 41.0,
+            "E02": 0.0
+          }
+        },
+        "ecod": {
+          "ap": 0.23666455101037118,
+          "f1": 0.5491639822058598,
+          "precision": 0.3792372881355932,
+          "recall": 0.9949972206781545,
+          "fa_per_day": 4.189613250483177,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 41.0,
+            "E02": 0.0
+          }
+        },
+        "isolation_forest": {
+          "ap": 0.26570960126395554,
+          "f1": 0.5205758324850952,
+          "precision": 0.3525009846396219,
+          "recall": 0.9949972206781545,
+          "fa_per_day": 6.045013404268584,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 41.0,
+            "E02": 0.0
+          }
+        },
+        "autoencoder": {
+          "ap": 0.29363542831484996,
+          "f1": 0.5212580081537566,
+          "precision": 0.35312684947721446,
+          "recall": 0.9949972206781545,
+          "fa_per_day": 5.925310168540493,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 41.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_mean": {
+          "ap": 0.24409520487244146,
+          "f1": 0.526548021767907,
+          "precision": 0.358,
+          "recall": 0.9949972206781545,
+          "fa_per_day": 5.835532741744426,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 41.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_max": {
+          "ap": 0.2371266670947905,
+          "f1": 0.5294291629695357,
+          "precision": 0.3606689502317147,
+          "recall": 0.9949972206781545,
+          "fa_per_day": 5.715829506016334,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 41.0,
+            "E02": 0.0
+          }
+        }
+      },
+      "elapsed_sec": 22.39
+    },
+    "15": {
+      "window_minutes": 15,
+      "min_samples": 45,
+      "reference_train_minutes": 72750,
+      "valid_validation_minutes": 47809,
+      "valid_incident_minutes": 1794,
+      "mean_ap_4base": 0.280821500932361,
+      "mean_f1_4base": 0.5172942350403843,
+      "mean_fa_4base": 4.216779267501934,
+      "min_incidents_4base": 2,
+      "per_model": {
+        "mad": {
+          "ap": 0.29846884913112137,
+          "f1": 0.5117545871559633,
+          "precision": 0.3444615978386723,
+          "recall": 0.9949832775919732,
+          "fa_per_day": 4.548097638519944,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 46.0,
+            "E02": 0.0
+          }
+        },
+        "ecod": {
+          "ap": 0.2526064909675545,
+          "f1": 0.5324384787472036,
+          "precision": 0.36346976175931583,
+          "recall": 0.9949832775919732,
+          "fa_per_day": 3.9155807483946536,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 46.0,
+            "E02": 0.0
+          }
+        },
+        "isolation_forest": {
+          "ap": 0.27301775049180604,
+          "f1": 0.5136690647482014,
+          "precision": 0.3461986035686579,
+          "recall": 0.9949832775919732,
+          "fa_per_day": 4.517977786609216,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 46.0,
+            "E02": 0.0
+          }
+        },
+        "autoencoder": {
+          "ap": 0.2991929131389621,
+          "f1": 0.511314809510169,
+          "precision": 0.34406322282189666,
+          "recall": 0.9949832775919732,
+          "fa_per_day": 3.8854608964839255,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 46.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_mean": {
+          "ap": 0.2608261456470978,
+          "f1": 0.5063111615373705,
+          "precision": 0.3395472703062583,
+          "recall": 0.9949832775919732,
+          "fa_per_day": 5.030015269091594,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 46.0,
+            "E02": 0.0
+          }
+        },
+        "ens_if_ecod_max": {
+          "ap": 0.2543214015136362,
+          "f1": 0.515970515970516,
+          "precision": 0.34829268292682924,
+          "recall": 0.9949832775919732,
+          "fa_per_day": 4.397498378966303,
+          "incidents_detected": 2,
+          "delays": {
+            "E01": 46.0,
+            "E02": 0.0
+          }
+        }
+      },
+      "elapsed_sec": 38.0
+    }
+  },
+  "winning_window_fold1": {
+    "window_minutes": 3,
+    "min_samples": 9
+  },
+  "fold2_at_winning_window": {
+    "mad": {
+      "ap": 0.3123897113862083,
+      "f1": 0.6868276841891617,
+      "precision": 0.9431438127090301,
+      "recall": 0.5400574529205234,
+      "fa_per_day": 0.613675439756646,
+      "incidents_detected": 1,
+      "delays": {
+        "E03": 5.0,
+        "E04": null
+      }
+    },
+    "ecod": {
+      "ap": 0.711450824282263,
+      "f1": 0.76,
+      "precision": 0.8938282261545102,
+      "recall": 0.6610277689115863,
+      "fa_per_day": 0.31741833090860994,
+      "incidents_detected": 2,
+      "delays": {
+        "E03": 44.0,
+        "E04": 5.0
+      }
+    },
+    "isolation_forest": {
+      "ap": 0.6124308325207396,
+      "f1": 0.7369230769230769,
+      "precision": 0.9269472665699081,
+      "recall": 0.6115544206830514,
+      "fa_per_day": 0.38090199709033196,
+      "incidents_detected": 2,
+      "delays": {
+        "E03": 20.0,
+        "E04": 172.0
+      }
+    },
+    "autoencoder": {
+      "ap": 0.33091252928638476,
+      "f1": 0.4900167941780183,
+      "precision": 0.5898472596585804,
+      "recall": 0.4190871369294606,
+      "fa_per_day": 4.6131464092051315,
+      "incidents_detected": 2,
+      "delays": {
+        "E03": 0.0,
+        "E04": 0.0
+      }
+    },
+    "ens_if_ecod_mean": {
+      "ap": 0.6921349803661524,
+      "f1": 0.7494296577946769,
+      "precision": 0.926657263751763,
+      "recall": 0.6291094797318864,
+      "fa_per_day": 0.4020632191509059,
+      "incidents_detected": 2,
+      "delays": {
+        "E03": 39.0,
+        "E04": 6.0
+      }
+    },
+    "ens_if_ecod_max": {
+      "ap": 0.642223105887948,
+      "f1": 0.714828897338403,
+      "precision": 0.8838740009402914,
+      "recall": 0.6000638365783594,
+      "fa_per_day": 0.5925142176960719,
+      "incidents_detected": 2,
+      "delays": {
+        "E03": 39.0,
+        "E04": 5.0
+      }
+    }
+  }
+}
