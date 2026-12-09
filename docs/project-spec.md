@@ -8,13 +8,41 @@
 
 - Dùng cửa sổ lùi **5 phút** và bước trượt **1 phút** cho benchmark chính. Mốc chấm `t` là điểm kết thúc của cửa sổ `[t − 5 phút, t)`. Ví dụ, mốc `10:05` dùng các phép đo từ `10:00` đến trước `10:05`.
 - Mỗi hàng có **35 đặc trưng**. Dùng thứ tự cảm biến `TP2`, `TP3`, `H1`, `DV_pressure`, `Reservoirs`, `Oil_temperature`, `Motor_current`. Với mỗi cảm biến, xuất lần lượt `mean`, `std`, `min`, `max`, `slope` theo tên cột `<sensor>_<stat>`. Tính độ lệch chuẩn mẫu (`ddof=1`) và độ dốc hồi quy tuyến tính theo thời gian đo thực tế, tính trên mỗi phút.
-- Gán tập theo mốc `t`. Một mốc hợp lệ cần có cả cửa sổ nằm trong tập tương ứng và đủ số đo để tính đặc trưng. Giữ các số đo cực đoan hợp lệ. Sau audit #2, #3 ghi số mẫu tối thiểu và điều kiện loại cửa sổ qua gap. Trong timeline, giữ hàng của mốc bị loại với `is_valid=0`.
+- Gán tập theo mốc `t`. Một mốc hợp lệ cần có cả cửa sổ nằm trong tập tương ứng và đủ số đo để tính đặc trưng. Giữ các số đo cực đoan hợp lệ. Sau audit #2 và #22, #3 áp dụng số mẫu tối thiểu (`min_samples=15`), loại cửa sổ qua gap (`max_gap_seconds=120s`), và loại chuỗi đứng giá trị (flatline) cả 7 cảm biến analog giữ nguyên liên tiếp ≥ `30 phút` (ngắt chuỗi khi `dt > 120s`). Trong timeline, giữ hàng của mốc bị loại với `is_valid=0`.
 - Nhãn sự cố tại `t` bằng `1` khi `t` thuộc khoảng báo cáo, tính cả hai đầu mút. Để lập tập train tham chiếu, chọn các mốc hợp lệ thuộc `train` có nhãn `0` và cửa sổ không giao E01 hoặc E02. Ví dụ, nếu sự cố kết thúc lúc `06:00`, mốc `06:02` có nhãn `0` nhưng vẫn bị loại vì cửa sổ `[05:57, 06:02)` chứa thời điểm sự cố.
 - Cả bốn detector và bộ tiền xử lý tương ứng đều được fit trên cùng tập train tham chiếu đã lọc. Đầu vào khi fit chỉ gồm 35 cột đặc trưng cảm biến.
 
 [Audit dữ liệu](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/2) · [Bảng đặc trưng](https://github.com/DrGamingScience/metropt3-compressor-monitoring/issues/3)
 
 ## Chia tập theo thời gian
+
+### Giao thức nâng cấp 2-Fold Expanding-Window (#22 — chuẩn chính cho #9 và #24)
+
+Mỗi fold có **14 ngày hiệu chỉnh (`calibration`) sạch** và **2 sự cố** để đánh giá:
+
+**Fold 1 (Validation — chọn hyperparameter, phân vị `q`, và quy tắc persistence `m/k`):**
+
+| Tập | Bắt đầu (gồm mốc này) | Kết thúc (đến trước mốc này) | Vai trò |
+|---|---|---|---|
+| `train` | 2020-02-01 00:00 | 2020-04-01 00:00 | Fit model và tiền xử lý (sạch tự nhiên, không chứa sự cố) |
+| `calibration` | 2020-04-01 00:00 | 2020-04-15 00:00 | 14 ngày sạch để tính ngưỡng phân vị |
+| `validation` | 2020-04-15 00:00 | 2020-06-01 00:00 | Đánh giá `E01` + `E02` và chọn cấu hình |
+
+**Fold 2 (Final Test — khóa cứng cấu hình từ Fold 1, chỉ chấm 1 lần):**
+
+| Tập | Bắt đầu (gồm mốc này) | Kết thúc (đến trước mốc này) | Vai trò |
+|---|---|---|---|
+| `train` | 2020-02-01 00:00 | 2020-05-15 00:00 | Refit mở rộng (loại `E01` và cửa sổ 5 phút giao `E01`) |
+| `calibration` | 2020-05-15 00:00 | 2020-05-29 00:00 | 14 ngày sạch liên tục trước `E02` (đoạn đệm `05-29` → `06-01` chứa `E02` bị loại khỏi Fold 2) |
+| `test` | 2020-06-01 00:00 | 2020-08-01 00:00 | Đánh giá cuối trên `E03` + `E04` bằng cấu hình đã khóa |
+| `test_aug_stability` *(phụ)* | 2020-08-01 00:00 | Hết dữ liệu | Báo cáo phụ đo tỷ lệ báo giả dài hạn trong tháng 8 |
+
+Tạo đồng bộ các bảng dữ liệu Fold 1, Fold 2 và tháng 8 bằng lệnh:
+```bash
+python scripts/build_features.py --protocol all-folds
+```
+
+### Giao thức v1 đơn tách (`legacy` — giữ tương thích ngược cho #1–#7)
 
 | Tập | Bắt đầu (gồm mốc này) | Kết thúc (đến trước mốc này) | Vai trò |
 |---|---|---|---|
