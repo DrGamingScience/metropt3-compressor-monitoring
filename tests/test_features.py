@@ -420,3 +420,107 @@ def test_cli_handles_invalid_timestamp_row(tmp_path: Path):
     assert (out_dir / "timeline.csv").exists()
     assert (out_dir / "train_reference_features.csv").exists()
     assert report_path.exists()
+
+
+def test_flatline_cleaning_rule_duration_gap_break_and_single_sensor_variation():
+    """
+    Verify Issue #22 flatline rule:
+    - All-7-analog identical run >= 30 min is dropped.
+    - Shorter run (< 30 min) is kept.
+    - A gap > 120s splits a flatline run into separate runs.
+    - Variation in even 1 of the 7 sensors prevents flatline drop.
+    """
+    # 1) 35-minute all-7-analog flatline -> dropped
+    ts_long = pd.date_range("2020-06-12 02:00:00", "2020-06-12 02:35:00", freq="10s")
+    df_long = pd.DataFrame({"timestamp": ts_long})
+    for s in ANALOG_SENSORS:
+        df_long[s] = 5.0
+    df_long["Oil_temperature"] = 55.0
+    df_long["Motor_current"] = 1.0
+
+    cleaned_long, stats_long = clean_raw_records(df_long, flatline_min_minutes=30.0)
+    assert stats_long["dropped_flatline_runs"] == 1
+    assert stats_long["dropped_flatline_records"] == len(df_long)
+    assert len(cleaned_long) == 0
+
+    # 2) Same 35-min span split at 17m by a 3-min gap (>120s) -> two runs < 30m -> kept
+    gap_mask = (df_long["timestamp"] >= "2020-06-12 02:17:00") & (
+        df_long["timestamp"] < "2020-06-12 02:20:00"
+    )
+    df_split = df_long.loc[~gap_mask].reset_index(drop=True)
+    cleaned_split, stats_split = clean_raw_records(df_split, flatline_min_minutes=30.0)
+    assert stats_split["dropped_flatline_runs"] == 0
+    assert stats_split["dropped_flatline_records"] == 0
+    assert len(cleaned_split) == len(df_split)
+
+    # 3) If 1 sensor varies across the 35-min span -> NOT a flatline -> kept
+    df_vary = df_long.copy()
+    df_vary["Oil_temperature"] = 55.0 + np.linspace(0.0, 0.5, len(df_vary))
+    cleaned_vary, stats_vary = clean_raw_records(df_vary, flatline_min_minutes=30.0)
+    assert stats_vary["dropped_flatline_runs"] == 0
+    assert len(cleaned_vary) == len(df_vary)
+
+
+def test_two_fold_expanding_window_boundaries_and_detector_compatibility(tmp_path: Path):
+    """
+    Verify Issue #22 2-Fold Expanding-Window split assignments, strict boundary
+    exclusion (no 5-min window crosses a split boundary), Fold 2 E02 buffer
+    exclusion, and compatibility with downstream detectors (e.g. src.mad).
+    """
+    from src import mad
+    from src.audit import assign_split
+
+    # Verify Fold 1 split assignments
+    ts_f1 = pd.Series(pd.to_datetime([
+        "2020-03-31 23:59:00",  # train
+        "2020-04-01 00:00:00",  # calibration start
+        "2020-04-14 23:59:00",  # calibration end
+        "2020-04-15 00:00:00",  # validation start
+        "2020-05-31 23:59:00",  # validation end
+        "2020-06-01 00:00:00",  # excluded from fold1
+    ]))
+    assert assign_split(ts_f1, protocol="fold1").tolist() == [
+        "train", "calibration", "calibration", "validation", "validation", "excluded"
+    ]
+
+    # Verify Fold 2 split assignments (05-29..06-01 buffer excluded)
+    ts_f2 = pd.Series(pd.to_datetime([
+        "2020-05-14 23:59:00",  # train
+        "2020-05-15 00:00:00",  # calibration start
+        "2020-05-28 23:59:00",  # calibration end
+        "2020-05-29 00:00:00",  # excluded (buffer containing E02)
+        "2020-05-31 23:59:00",  # excluded
+        "2020-06-01 00:00:00",  # test start
+        "2020-07-31 23:59:00",  # test end
+        "2020-08-01 00:00:00",  # excluded (belongs to fold2_aug_stability)
+    ]))
+    assert assign_split(ts_f2, protocol="fold2").tolist() == [
+        "train", "calibration", "calibration", "excluded", "excluded", "test", "test", "excluded"
+    ]
+
+    # Verify no 5-min window crosses Fold 1 train -> calibration boundary (2020-04-01 00:00)
+    raw_b = _make_dense_raw_df("2020-03-31 23:40:00", "2020-04-01 00:10:00", freq="10s")
+    cfg_f1 = FeatureConfig(protocol="fold1", flatline_min_minutes=30.0)
+    feats_f1, tl_f1, summary_f1 = build_feature_table(raw_b, config=cfg_f1)
+    row_by_ts = tl_f1.set_index("timestamp")
+    assert row_by_ts.loc["2020-03-31T23:59:00", "split"] == "train"
+    assert row_by_ts.loc["2020-03-31T23:59:00", "is_valid"] == 1
+    for m in range(5):
+        ts_str = f"2020-04-01T00:0{m}:00"
+        assert row_by_ts.loc[ts_str, "split"] == "calibration"
+        assert row_by_ts.loc[ts_str, "is_valid"] == 0
+    assert row_by_ts.loc["2020-04-01T00:05:00", "split"] == "calibration"
+    assert row_by_ts.loc["2020-04-01T00:05:00", "is_valid"] == 1
+    assert summary_f1["protocol"] == "fold1"
+
+    # Verify downstream detector (src.mad) reads Fold 1 tables via feature_summary.json
+    f_path = tmp_path / "features.csv"
+    t_path = tmp_path / "timeline.csv"
+    s_path = tmp_path / "feature_summary.json"
+    feats_f1.to_csv(f_path, index=False)
+    tl_f1.to_csv(t_path, index=False)
+    s_path.write_text(json.dumps(summary_f1), encoding="utf-8")
+
+    f_loaded, t_loaded = mad.read_tables(f_path, t_path)
+    assert len(f_loaded) == len(feats_f1)
+    assert set(t_loaded["split"]) == {"train", "calibration"}
