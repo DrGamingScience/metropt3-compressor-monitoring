@@ -18,6 +18,7 @@ import pandas as pd
 import torch
 
 from src import autoencoder as ae
+from src.audit import get_split_boundaries, read_protocol_from_summary
 from src.evaluate import TIMELINE_COLUMNS, align_split, compute_quantile_threshold, evaluate_split
 
 VALIDATION_START = pd.Timestamp("2020-06-05")
@@ -29,11 +30,25 @@ BASELINE = (8, 0., 42)
 CUDA_WORKSPACE = ":4096:8"
 
 
-def evaluate_candidate(calibration_scores, validation_scores, timeline):
+def _resolve_validation_window(features_path: Path) -> tuple[pd.Timestamp, pd.Timestamp]:
+    protocol = read_protocol_from_summary(features_path)
+    if protocol == "legacy":
+        return VALIDATION_START, VALIDATION_END
+    bounds = get_split_boundaries(protocol)["validation"]
+    return bounds["start"], bounds["end"]
+
+
+def evaluate_candidate(
+    calibration_scores,
+    validation_scores,
+    timeline,
+    validation_start: pd.Timestamp = VALIDATION_START,
+    validation_end: pd.Timestamp = VALIDATION_END,
+):
     """Validate complete split coverage, then evaluate only the fixed prefix."""
     calibration = align_split(calibration_scores, timeline, "calibration")
     validation = align_split(validation_scores, timeline, "validation")
-    included = validation.timestamp.ge(VALIDATION_START) & validation.timestamp.lt(VALIDATION_END)
+    included = validation.timestamp.ge(validation_start) & validation.timestamp.lt(validation_end)
     if (validation.label.eq(1) & ~included).any():
         raise ValueError("validation window would exclude incident minutes")
     period = validation.loc[included]
@@ -86,7 +101,9 @@ def compact_report(report):
 
 
 def run_candidate(config, reference, evaluation_rows, timeline, model_root, output_root,
-                  baseline_model, metadata):
+                  baseline_model, metadata,
+                  validation_start: pd.Timestamp = VALIDATION_START,
+                  validation_end: pd.Timestamp = VALIDATION_END):
     latent, decay, seed = config
     name = f"latent{latent}-decay{decay:g}-seed{seed}"
     model_dir = model_root / name
@@ -135,7 +152,13 @@ def run_candidate(config, reference, evaluation_rows, timeline, model_root, outp
         path = output_dir / f"{split}_scores.csv"
         scores[split].to_csv(path, index=False, date_format=ae.TIMESTAMP_FORMAT)
         score_files[split] = dict(rows=len(restored), sha256=ae._sha256(path))
-    reports = evaluate_candidate(scores["calibration"], scores["validation"], timeline)
+    reports = evaluate_candidate(
+        scores["calibration"],
+        scores["validation"],
+        timeline,
+        validation_start=validation_start,
+        validation_end=validation_end,
+    )
     write_json(output_dir / "evaluation.json", reports)
     if reused:
         q95 = reports[1]
@@ -232,16 +255,17 @@ def main(argv=None):
     for name, index in [("first_timestamp", 0), ("last_timestamp", -1),
                         ("optimization_last_timestamp", cut - 1), ("holdout_first_timestamp", cut)]:
         reference_set[name] = reference.timestamp.iloc[index].isoformat()
+    val_start, val_end = _resolve_validation_window(paths["features"])
     selected = timeline.loc[
         timeline.split.eq("validation") & timeline.is_valid.eq(1)
-        & timeline.timestamp.ge(VALIDATION_START) & timeline.timestamp.lt(VALIDATION_END)
+        & timeline.timestamp.ge(val_start) & timeline.timestamp.lt(val_end)
     ]
     metadata = dict(git_commit=base_commit, code_sha256=code, inputs=inputs, reference_set=reference_set)
     summary = dict(
         experiment="Autoencoder validation architecture and weight-decay tuning",
         **metadata, environment=environment, command=command,
-        validation_start_inclusive=VALIDATION_START.isoformat(),
-        validation_end_exclusive=VALIDATION_END.isoformat(),
+        validation_start_inclusive=val_start.isoformat(),
+        validation_end_exclusive=val_end.isoformat(),
         validation_timestamps_sha256=hashlib.sha256(
             selected.timestamp.dt.strftime(ae.TIMESTAMP_FORMAT).str.cat(sep="\n").encode("ascii")
         ).hexdigest(),
@@ -261,7 +285,8 @@ def main(argv=None):
 
     def execute(latent, decay, seed):
         run = run_candidate((latent, decay, seed), X, evaluation_rows, timeline, args.artifact_dir,
-                            args.out_dir, args.baseline_model, metadata)
+                            args.out_dir, args.baseline_model, metadata,
+                            validation_start=val_start, validation_end=val_end)
         summary["runs"].append(run)
         write_json(results_path, summary)
 
