@@ -16,7 +16,7 @@ import sklearn
 import torch
 
 from src import autoencoder
-from src.audit import ANALOG_SENSORS
+from src.audit import ANALOG_SENSORS, get_split_boundaries, read_protocol_from_summary
 from src.evaluate import (
     TIMELINE_COLUMNS, TIMESTAMP_FORMAT, align_split, compute_quantile_threshold,
     evaluate_split, load_scores,
@@ -77,11 +77,25 @@ class ResidualReference:
         return result
 
 
-def evaluate_candidate(calibration, validation, timeline):
+def _resolve_validation_window(features_path: Path) -> tuple[pd.Timestamp, pd.Timestamp]:
+    protocol = read_protocol_from_summary(features_path)
+    if protocol == 'legacy':
+        return VALIDATION_START, VALIDATION_END
+    bounds = get_split_boundaries(protocol)['validation']
+    return bounds['start'], bounds['end']
+
+
+def evaluate_candidate(
+    calibration,
+    validation,
+    timeline,
+    validation_start: pd.Timestamp = VALIDATION_START,
+    validation_end: pd.Timestamp = VALIDATION_END,
+):
     """Align full inputs, then evaluate only the fixed validation period."""
     align_split(calibration, timeline, 'calibration')
     aligned = align_split(validation, timeline, 'validation')
-    in_period = aligned.timestamp.ge(VALIDATION_START) & aligned.timestamp.lt(VALIDATION_END)
+    in_period = aligned.timestamp.ge(validation_start) & aligned.timestamp.lt(validation_end)
     if aligned.loc[~in_period, 'label'].eq(1).any():
         raise ValueError('validation crop would remove incident minutes')
     period = aligned.loc[in_period]
@@ -226,9 +240,16 @@ def main(argv=None):
         saved = load_scores(getattr(args, f'baseline_{split}_scores'))
         baseline_checks[split] = _baseline_check(frames[split]['raw_mean'], saved, timeline, split)
 
+    val_start, val_end = _resolve_validation_window(args.features)
     candidates = {}
     for candidate, calibration in frames['calibration'].items():
-        reports = evaluate_candidate(calibration, frames['validation'][candidate], timeline)
+        reports = evaluate_candidate(
+            calibration,
+            frames['validation'][candidate],
+            timeline,
+            validation_start=val_start,
+            validation_end=val_end,
+        )
         candidates[candidate] = _summarize_candidate(reports)
     selected = _select_candidate(candidates)
 
@@ -244,8 +265,8 @@ def main(argv=None):
 
     baseline_validation = frames['validation']['raw_mean']
     period_timestamps = baseline_validation.loc[
-        baseline_validation.timestamp.ge(VALIDATION_START)
-        & baseline_validation.timestamp.lt(VALIDATION_END), 'timestamp'
+        baseline_validation.timestamp.ge(val_start)
+        & baseline_validation.timestamp.lt(val_end), 'timestamp'
     ]
     repo_dir = Path(__file__).resolve().parents[1]
     code_paths = ('src/score_tuning.py', 'src/autoencoder.py', 'src/audit.py',
@@ -259,8 +280,8 @@ def main(argv=None):
         'calibration_valid_minutes': len(frames['calibration']['raw_mean']),
         'baseline_checks': baseline_checks,
         'validation': {
-            'start_inclusive': VALIDATION_START.strftime(TIMESTAMP_FORMAT),
-            'end_exclusive': VALIDATION_END.strftime(TIMESTAMP_FORMAT),
+            'start_inclusive': val_start.strftime(TIMESTAMP_FORMAT),
+            'end_exclusive': val_end.strftime(TIMESTAMP_FORMAT),
             'valid_minutes': reports[0]['valid_minutes'],
             'total_minutes': reports[0]['total_minutes'],
             'valid_days': reports[0]['valid_days'],
