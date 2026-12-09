@@ -14,6 +14,7 @@ from typing import Any
 
 import pandas as pd
 
+from src.audit import get_split_boundaries, read_protocol_from_summary
 from src.evaluate import (
     TIMELINE_COLUMNS,
     TIMESTAMP_FORMAT,
@@ -53,16 +54,26 @@ def _rank(row: dict[str, Any]) -> tuple[float, float, float]:
     return row["f1"], row["recall"], -row["false_alarm_episodes_per_day"]
 
 
+def _resolve_validation_window(timeline_path: Path) -> tuple[pd.Timestamp, pd.Timestamp]:
+    protocol = read_protocol_from_summary(timeline_path)
+    if protocol == "legacy":
+        return VALIDATION_START, VALIDATION_END
+    bounds = get_split_boundaries(protocol)["validation"]
+    return bounds["start"], bounds["end"]
+
+
 def run_grid(
     calibration_scores: pd.DataFrame,
     validation_scores: pd.DataFrame,
     timeline: pd.DataFrame,
+    validation_start: pd.Timestamp = VALIDATION_START,
+    validation_end: pd.Timestamp = VALIDATION_END,
 ) -> dict[str, Any]:
-    """Evaluate the fixed grid on the June 5 through June 21 validation prefix."""
+    """Evaluate the fixed grid on the validation window."""
     aligned_cal = align_split(calibration_scores, timeline, "calibration")
     aligned_val = align_split(validation_scores, timeline, "validation")
     in_period = aligned_val["timestamp"].between(
-        VALIDATION_START, VALIDATION_END, inclusive="left"
+        validation_start, validation_end, inclusive="left"
     )
     if (aligned_val["label"].eq(1) & ~in_period).any():
         raise ValueError("The validation period must retain all incident minutes.")
@@ -109,8 +120,8 @@ def run_grid(
     june12 = period["timestamp"].dt.normalize().eq(pd.Timestamp("2020-06-12"))
     return {
         "experiment": "exploratory GPU autoencoder alert tuning",
-        "validation_start_inclusive": VALIDATION_START.strftime(TIMESTAMP_FORMAT),
-        "validation_end_exclusive": VALIDATION_END.strftime(TIMESTAMP_FORMAT),
+        "validation_start_inclusive": validation_start.strftime(TIMESTAMP_FORMAT),
+        "validation_end_exclusive": validation_end.strftime(TIMESTAMP_FORMAT),
         "test_scored": False,
         "coverage": {
             "calibration_valid_minutes": len(cal_scores),
@@ -192,9 +203,12 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--out-dir", required=True, type=Path)
     args = parser.parse_args(argv)
+    val_start, val_end = _resolve_validation_window(args.timeline)
     report = run_grid(
         load_scores(args.calibration_scores), load_scores(args.validation_scores),
         load_timeline(args.timeline),
+        validation_start=val_start,
+        validation_end=val_end,
     )
     report["provenance"] = _provenance(args, argv)
     args.out_dir.mkdir(parents=True, exist_ok=True)
