@@ -18,7 +18,7 @@ import pandas as pd
 import scipy
 import sklearn
 
-from src.audit import ANALOG_SENSORS, assign_split
+from src.audit import ANALOG_SENSORS, assign_split, read_protocol_from_summary
 from src.features import FEATURE_COLUMNS, get_reference_train_mask
 
 
@@ -359,7 +359,9 @@ def read_tables(features_path: Path | str, timeline_path: Path | str) -> tuple[p
 
     if not timeline["split"].isin(VALID_SPLITS).all():
         raise ValueError("unknown split in timeline")
-    expected_splits = assign_split(timeline["timestamp"])
+    expected_splits = assign_split(
+        timeline["timestamp"], protocol=read_protocol_from_summary(features_path)
+    )
     if not timeline["split"].eq(expected_splits).all():
         raise ValueError("timeline splits disagree with the shared temporal boundaries")
     return features, timeline
