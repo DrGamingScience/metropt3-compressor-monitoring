@@ -19,15 +19,20 @@ import pytest
 
 from src import evaluate
 from src.evaluate import (
+    DEFAULT_GRID_PERSISTENCES,
+    DEFAULT_GRID_QUANTILES,
     TIMESTAMP_FORMAT,
     VALID_SPLITS,
     align_split,
+    compute_alert_mask,
     compute_quantile_threshold,
+    evaluate_grid,
     evaluate_incidents,
     evaluate_split,
     extract_alert_episodes,
     load_scores,
     load_timeline,
+    parse_persistence,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -1000,3 +1005,642 @@ def test_loaders_reject_leading_extra_column_absorbed_into_index(tmp_path: Path)
     )
     with pytest.raises(ValueError, match="index"):
         load_timeline(bad_timeline)
+
+
+# ---------------------------------------------------------------------------
+# Issue #23: m/k persistence alerting & fixed false-alarm budget grid search
+# ---------------------------------------------------------------------------
+
+
+def test_parse_persistence_valid_and_invalid():
+    assert parse_persistence("1/1") == (1, 1)
+    assert parse_persistence("3/5") == (3, 5)
+    assert parse_persistence("5/10") == (5, 10)
+    assert parse_persistence((3, 5)) == (3, 5)
+
+    invalid_values = [
+        "0/5",
+        "6/5",
+        "-1/5",
+        "3/0",
+        "3/5/1",
+        " 3/5",
+        "3/5 ",
+        "3/5\n",
+        "a/b",
+        "",
+        (0, 5),
+        (6, 5),
+        (True, 5),
+        (3, True),
+        (3.0, 5),
+        (3,),
+        None,
+        3,
+    ]
+    for bad in invalid_values:
+        with pytest.raises(ValueError):
+            parse_persistence(bad)  # type: ignore[arg-type]
+
+
+def test_persistence_rule_exact_behavior_and_strict_threshold():
+    # Scores relative to threshold=0.50:
+    # 00: 0.9 (T), 01: 0.5 (F, strict >), 02: 0.8 (T), 03: 0.7 (T),
+    # 04: 0.2 (F), 05: 0.9 (T), 06: 0.1 (F), 07: 0.1 (F), 08: 0.1 (F), 09: 0.9 (T)
+    rows = [
+        ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:01:00", "validation", 1, 0, "", 0.50),
+        ("2020-06-10T10:02:00", "validation", 1, 0, "", 0.80),
+        ("2020-06-10T10:03:00", "validation", 1, 0, "", 0.70),
+        ("2020-06-10T10:04:00", "validation", 1, 0, "", 0.20),
+        ("2020-06-10T10:05:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:06:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:07:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:08:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:09:00", "validation", 1, 0, "", 0.90),
+    ]
+    scores_df, timeline_df = _build_timeline_and_scores(rows)
+    aligned = align_split(scores_df, timeline_df, split="validation")
+
+    mask_1_1 = compute_alert_mask(aligned, threshold=0.50, persistence="1/1")
+    assert mask_1_1.tolist() == [
+        True,
+        False,
+        True,
+        True,
+        False,
+        True,
+        False,
+        False,
+        False,
+        True,
+    ]
+
+    # Under 3/5:
+    # 00: [T] -> 1/1 -> F
+    # 01: [T, F] -> current F -> F
+    # 02: [T, F, T] -> 2/3 -> F
+    # 03: [T, F, T, T] -> 3/4 and current T -> T
+    # 04: [T, F, T, T, F] -> current F -> F (must not fire when current minute <= thresh)
+    # 05: [F, T, T, F, T] -> 3/5 and current T -> T
+    # 06..08: current F -> F
+    # 09: [T, F, F, F, T] -> 2/5 -> F
+    mask_3_5 = compute_alert_mask(aligned, threshold=0.50, persistence="3/5")
+    assert mask_3_5.tolist() == [
+        False,
+        False,
+        False,
+        True,
+        False,
+        True,
+        False,
+        False,
+        False,
+        False,
+    ]
+
+
+def test_persistence_resets_across_invalid_rows_and_timestamp_gaps():
+    # Case A: gap via is_valid == 0 at 10:02 resets history.
+    rows_invalid_gap = [
+        ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:01:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:02:00", "validation", 0, 0, "", None),
+        ("2020-06-10T10:03:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:04:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:05:00", "validation", 1, 0, "", 0.90),
+    ]
+    scores_a, tl_a = _build_timeline_and_scores(rows_invalid_gap)
+    aligned_a = align_split(scores_a, tl_a, split="validation")
+    mask_a = compute_alert_mask(aligned_a, threshold=0.50, persistence="3/5")
+    # 10:03 and 10:04 must NOT fire (count is 1 and 2 after reset); 10:05 fires (count=3).
+    assert mask_a.tolist() == [False, False, False, False, False, True]
+
+    # Case B: gap via missing timestamp (10:02 omitted -> dt = 2 min > 1 min) resets history.
+    rows_missing_ts = [
+        ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:01:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:03:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:04:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:05:00", "validation", 1, 0, "", 0.90),
+    ]
+    scores_b, tl_b = _build_timeline_and_scores(rows_missing_ts)
+    aligned_b = align_split(scores_b, tl_b, split="validation")
+    mask_b = compute_alert_mask(aligned_b, threshold=0.50, persistence="3/5")
+    assert mask_b.tolist() == [False, False, False, False, True]
+
+
+def test_persistence_has_no_lookahead():
+    rng = np.random.default_rng(42)
+    base_scores = rng.uniform(0.0, 1.0, size=25)
+    rows = [
+        (
+            f"2020-06-10T10:{minute:02d}:00",
+            "validation",
+            0 if minute in (7, 16) else 1,
+            0,
+            "",
+            None if minute in (7, 16) else float(base_scores[minute]),
+        )
+        for minute in range(25)
+    ]
+    scores_df, timeline_df = _build_timeline_and_scores(rows)
+    aligned = align_split(scores_df, timeline_df, split="validation")
+
+    for rule in ("1/1", "3/5", "5/10"):
+        baseline = compute_alert_mask(aligned, threshold=0.50, persistence=rule)
+        for cutoff in range(len(aligned)):
+            for future_val in (1e6, -1e6):
+                mutated = aligned.copy()
+                future_valid = (mutated.index > cutoff) & (mutated["is_valid"] == 1)
+                mutated.loc[future_valid, "score"] = future_val
+                mutated_mask = compute_alert_mask(
+                    mutated, threshold=0.50, persistence=rule
+                )
+                assert np.array_equal(
+                    mutated_mask[: cutoff + 1], baseline[: cutoff + 1]
+                ), f"Lookahead detected at cutoff={cutoff} for rule={rule}"
+
+
+def test_ap_remains_invariant_under_persistence_while_alerts_change():
+    # Two isolated normal spikes (suppressed by 3/5) + quiet gap before sustained incident.
+    rows = [
+        ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.95),  # isolated FP spike
+        ("2020-06-10T10:01:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:02:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:03:00", "validation", 1, 0, "", 0.92),  # isolated FP spike
+        ("2020-06-10T10:04:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:05:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:06:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:07:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:08:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:09:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:10:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:11:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:12:00", "validation", 1, 0, "", 0.10),
+        ("2020-06-10T10:13:00", "validation", 1, 1, "E01", 0.85),
+        ("2020-06-10T10:14:00", "validation", 1, 1, "E01", 0.88),
+        ("2020-06-10T10:15:00", "validation", 1, 1, "E01", 0.91),
+        ("2020-06-10T10:16:00", "validation", 1, 1, "E01", 0.94),
+        ("2020-06-10T10:17:00", "validation", 1, 1, "E01", 0.96),
+    ]
+    scores_df, timeline_df = _build_timeline_and_scores(rows)
+
+    rep_1_1 = evaluate_split(
+        scores_df, timeline_df, split="validation", threshold=0.80, persistence="1/1"
+    )
+    rep_3_5 = evaluate_split(
+        scores_df, timeline_df, split="validation", threshold=0.80, persistence="3/5"
+    )
+    rep_5_10 = evaluate_split(
+        scores_df, timeline_df, split="validation", threshold=0.80, persistence="5/10"
+    )
+
+    # Continuous-score AP MUST be identical regardless of persistence rule.
+    assert rep_1_1["ap"] == pytest.approx(rep_3_5["ap"], abs=1e-12)
+    assert rep_1_1["ap"] == pytest.approx(rep_5_10["ap"], abs=1e-12)
+
+    # Persistence suppresses isolated false alarms and shifts incident delay.
+    assert rep_1_1["false_alarm_episodes"] == 2
+    assert rep_3_5["false_alarm_episodes"] == 0
+    assert rep_5_10["false_alarm_episodes"] == 0
+
+    assert rep_1_1["incidents"][0]["delay_minutes"] == pytest.approx(0.0)
+    assert rep_3_5["incidents"][0]["delay_minutes"] == pytest.approx(2.0)
+    assert rep_5_10["incidents"][0]["delay_minutes"] == pytest.approx(4.0)
+
+    assert rep_3_5["persistence"] == "3/5"
+    assert rep_3_5["tp"] == 3
+    assert rep_3_5["fp"] == 0
+    assert rep_3_5["fn"] == 2
+    assert rep_3_5["tn"] == 13
+
+
+def test_persistence_incident_boundary_carryover_vs_gap_reset():
+    # Pre-incident exceedances at 10:00, 10:01 carry over into E01 at 10:02 -> delay = 0.0m
+    rows_contiguous = [
+        ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:01:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:02:00", "validation", 1, 1, "E01", 0.90),
+        ("2020-06-10T10:03:00", "validation", 1, 1, "E01", 0.90),
+        ("2020-06-10T10:04:00", "validation", 1, 1, "E01", 0.90),
+    ]
+    s1, t1 = _build_timeline_and_scores(rows_contiguous)
+    r1 = evaluate_split(s1, t1, split="validation", threshold=0.80, persistence="3/5")
+    assert r1["incidents"][0]["delay_minutes"] == pytest.approx(0.0)
+
+    # Insert invalid minute right before E01 -> history resets -> delay = 2.0m
+    rows_with_gap = [
+        ("2020-06-10T10:00:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:01:00", "validation", 1, 0, "", 0.90),
+        ("2020-06-10T10:02:00", "validation", 0, 0, "", None),
+        ("2020-06-10T10:03:00", "validation", 1, 1, "E01", 0.90),
+        ("2020-06-10T10:04:00", "validation", 1, 1, "E01", 0.90),
+        ("2020-06-10T10:05:00", "validation", 1, 1, "E01", 0.90),
+    ]
+    s2, t2 = _build_timeline_and_scores(rows_with_gap)
+    r2 = evaluate_split(s2, t2, split="validation", threshold=0.80, persistence="3/5")
+    assert r2["incidents"][0]["delay_minutes"] == pytest.approx(2.0)
+
+
+def _build_two_incident_grid_fixture():
+    """Build a synthetic 2-day validation split with 2 incidents (E01, E02) and calibration split."""
+    cal_ts = pd.date_range("2020-04-01T00:00:00", periods=100, freq="min")
+    # Uniformly spaced calibration scores in [0.01, 1.00]:
+    # q=0.90 -> ~0.901, q=0.95 -> ~0.9505, q=0.975 -> ~0.97525, q=0.99 -> ~0.9901
+    cal_scores = np.linspace(0.01, 1.00, 100)
+
+    val_minutes = 2880  # exactly 2.0 valid days
+    val_ts = pd.date_range("2020-04-15T00:00:00", periods=val_minutes, freq="min")
+    val_scores = np.full(val_minutes, 0.20, dtype=np.float64)
+    val_labels = np.zeros(val_minutes, dtype=np.int64)
+    val_events = np.full(val_minutes, "", dtype=object)
+
+    # Inject 16 isolated 1-minute spikes at 0.96 (exceeds q=0.90 and q=0.95):
+    # Under 1/1 -> 16/2 = 8.0 FA/day (> 5.0 budget!).
+    # Under 3/5 -> 0 FA/day (all suppressed!).
+    for idx in range(100, 1700, 100):
+        val_scores[idx] = 0.96
+
+    # Incident E01 (10 minutes): strong sustained anomaly (0.985 > q=0.975, < q=0.99)
+    val_labels[1800:1810] = 1
+    val_events[1800:1810] = "E01"
+    val_scores[1800:1810] = 0.985
+
+    # Incident E02 (6 minutes): moderate sustained anomaly (0.96 > q=0.95, < q=0.975)
+    # Only detected by q <= 0.95; missed by q=0.975 and q=0.99.
+    val_labels[2400:2406] = 1
+    val_events[2400:2406] = "E02"
+    val_scores[2400:2406] = 0.96
+
+    timeline_df = pd.DataFrame(
+        {
+            "timestamp": list(cal_ts) + list(val_ts),
+            "split": ["calibration"] * len(cal_ts) + ["validation"] * val_minutes,
+            "is_valid": [1] * (len(cal_ts) + val_minutes),
+            "label": [0] * len(cal_ts) + val_labels.tolist(),
+            "event_id": [""] * len(cal_ts) + val_events.tolist(),
+        }
+    )
+    cal_scores_df = pd.DataFrame({"timestamp": cal_ts, "score": cal_scores})
+    val_scores_df = pd.DataFrame({"timestamp": val_ts, "score": val_scores})
+    return val_scores_df, cal_scores_df, timeline_df
+
+
+def test_evaluate_grid_selects_best_config_under_false_alarm_budget():
+    val_scores_df, cal_scores_df, timeline_df = _build_two_incident_grid_fixture()
+
+    grid_df = evaluate_grid(
+        scores_df=val_scores_df,
+        calibration_scores_df=cal_scores_df,
+        timeline_df=timeline_df,
+        split="validation",
+        quantiles=DEFAULT_GRID_QUANTILES,
+        persistences=DEFAULT_GRID_PERSISTENCES,
+        max_false_alarm_rate=5.0,
+        require_all_incidents=True,
+    )
+
+    assert len(grid_df) == len(DEFAULT_GRID_QUANTILES) * len(DEFAULT_GRID_PERSISTENCES)
+    # AP is continuous-score and must be identical across all 12 grid rows.
+    assert grid_df["ap"].nunique() == 1
+
+    # (q=0.90, 1/1) and (q=0.95, 1/1) have 8.0 FA/day > 5.0 -> fail budget.
+    for q in (0.90, 0.95):
+        row_1_1 = grid_df[(grid_df["quantile"] == q) & (grid_df["persistence"] == "1/1")].iloc[0]
+        assert row_1_1["false_alarm_episodes_per_day"] == pytest.approx(8.0)
+        assert bool(row_1_1["meets_budget"]) is False
+
+    # q=0.975 and q=0.99 miss E02 -> incidents_detected < 2 -> fail budget.
+    for q in (0.975, 0.99):
+        sub = grid_df[grid_df["quantile"] == q]
+        assert (sub["incidents_detected"] < 2).all()
+        assert (~sub["meets_budget"]).all()
+
+    # Best config must be selected from (q in {0.90, 0.95}, persistence in {"3/5", "5/10"}).
+    # 3/5 has higher F1 (and lower delay: 2.0m vs 4.0m) than 5/10; tie between q=0.90 and q=0.95
+    # breaks in favor of higher quantile (0.95).
+    best_rows = grid_df[grid_df["is_best"]]
+    assert len(best_rows) == 1
+    best = best_rows.iloc[0]
+    assert best["quantile"] == pytest.approx(0.95)
+    assert best["persistence"] == "3/5"
+    assert best["incidents_detected"] == 2
+    assert best["incidents_total"] == 2
+    assert best["false_alarm_episodes_per_day"] == pytest.approx(0.0)
+    assert best["mean_delay_minutes"] == pytest.approx(2.0)
+
+
+def test_evaluate_grid_no_best_when_budget_unmet_and_validation():
+    val_scores_df, cal_scores_df, timeline_df = _build_two_incident_grid_fixture()
+
+    # Restrict to 1/1 only where q<=0.95 has 8.0 FA/day and q>=0.975 misses E02.
+    grid_none = evaluate_grid(
+        scores_df=val_scores_df,
+        calibration_scores_df=cal_scores_df,
+        timeline_df=timeline_df,
+        split="validation",
+        quantiles=DEFAULT_GRID_QUANTILES,
+        persistences=("1/1",),
+        max_false_alarm_rate=5.0,
+        require_all_incidents=True,
+    )
+    assert not grid_none["meets_budget"].any()
+    assert not grid_none["is_best"].any()
+
+    # Validation errors on bad arguments
+    with pytest.raises(ValueError, match="quantiles"):
+        evaluate_grid(val_scores_df, cal_scores_df, timeline_df, quantiles=[])
+    with pytest.raises(ValueError, match="quantile"):
+        evaluate_grid(val_scores_df, cal_scores_df, timeline_df, quantiles=[None])  # type: ignore[list-item]
+    with pytest.raises(ValueError, match="quantile"):
+        evaluate_grid(val_scores_df, cal_scores_df, timeline_df, quantiles=[0.5 + 0j])  # type: ignore[list-item]
+    with pytest.raises(ValueError, match="persistences"):
+        evaluate_grid(val_scores_df, cal_scores_df, timeline_df, persistences=[])
+    with pytest.raises(ValueError, match="max_false_alarm_rate"):
+        evaluate_grid(
+            val_scores_df, cal_scores_df, timeline_df, max_false_alarm_rate=-1.0
+        )
+
+
+def test_evaluate_grid_allow_missed_incidents_prefers_more_detected_on_f1_tie():
+    # Construct two configs with identical F1 (2 TP, 0 FP, 8 FN -> F1 = 1/3) where:
+    # - q=0.90 detects 2/2 incidents (1 min in E01 at delay 0m, 1 min in E02 at delay 4m -> mean delay 2.0m)
+    # - q=0.95 detects 1/2 incidents (2 mins in E01 at delay 0m -> mean delay 0.0m, misses E02)
+    # With require_all_incidents=False, q=0.90 MUST win because it detects 2/2 vs 1/2.
+    cal_ts = pd.date_range("2020-04-01T00:00:00", periods=100, freq="min")
+    cal_scores = np.linspace(0.01, 1.00, 100)
+
+    val_ts = pd.date_range("2020-04-15T00:00:00", periods=1440, freq="min")
+    val_scores = np.full(1440, 0.10, dtype=np.float64)
+    val_labels = np.zeros(1440, dtype=np.int64)
+    val_events = np.full(1440, "", dtype=object)
+
+    # E01: 5 minutes; minute 0 is 0.99 (> q95), minute 1 is 0.96 (> q95), others 0.10
+    val_labels[100:105] = 1
+    val_events[100:105] = "E01"
+    val_scores[100] = 0.99
+    val_scores[101] = 0.96
+
+    # E02: 5 minutes; minute 4 (delay=4m) is 0.92 (> q90, < q95)
+    val_labels[500:505] = 1
+    val_events[500:505] = "E02"
+    val_scores[504] = 0.92
+
+    # Make q=0.90 have 1 extra FP so TP=3, FP=1? Simpler: match exact TP=2, FP=0 for both!
+    # At q=0.90: E01[100]=0.99, E01[101]=0.96, E02[504]=0.92 -> TP=3 (higher F1).
+    # Instead: E01[100]=0.99, E01[101]=0.96 (2 hits for q95), and add 1 FP=0.92 so:
+    # Wait: if E01[100]=0.99 (1 hit), E01[101]=0.96 (1 hit), E02[504]=0.92 (1 hit):
+    # To tie F1 exactly: at q=0.90 -> TP=3, FP=3 (F1 = 6/(6+3+7) = 6/16 = 0.375? No, 10 pos -> FN=7, 2*3/(6+3+7)=6/16=0.375)
+    # At q=0.95 -> TP=2, FP=0 -> FN=8 -> F1 = 4/(4+0+8) = 4/12 = 1/3.
+    # Let's make TP=3, FP=5 at q=0.90 -> F1 = 6/(6+5+7) = 6/18 = 1/3! Exact tie!
+    # Put 5 consecutive FP minutes at 0.92 (1 false alarm episode = 1.0 FA/day <= 5.0).
+    val_scores[200:205] = 0.92
+
+    timeline_df = pd.DataFrame(
+        {
+            "timestamp": list(cal_ts) + list(val_ts),
+            "split": ["calibration"] * len(cal_ts) + ["validation"] * len(val_ts),
+            "is_valid": [1] * (len(cal_ts) + len(val_ts)),
+            "label": [0] * len(cal_ts) + val_labels.tolist(),
+            "event_id": [""] * len(cal_ts) + val_events.tolist(),
+        }
+    )
+    cal_df = pd.DataFrame({"timestamp": cal_ts, "score": cal_scores})
+    val_df = pd.DataFrame({"timestamp": val_ts, "score": val_scores})
+
+    grid_df = evaluate_grid(
+        scores_df=val_df,
+        calibration_scores_df=cal_df,
+        timeline_df=timeline_df,
+        split="validation",
+        quantiles=(0.90, 0.95),
+        persistences=("1/1",),
+        max_false_alarm_rate=5.0,
+        require_all_incidents=False,
+    )
+    assert grid_df.loc[0, "f1"] == pytest.approx(grid_df.loc[1, "f1"], abs=1e-12)
+    assert grid_df.loc[0, "incidents_detected"] == 2
+    assert grid_df.loc[1, "incidents_detected"] == 1
+    assert bool(grid_df.loc[0, "is_best"]) is True
+    assert bool(grid_df.loc[1, "is_best"]) is False
+
+
+def test_evaluate_grid_zero_incident_and_empty_valid_splits():
+    cal_ts = pd.date_range("2020-04-01T00:00:00", periods=100, freq="min")
+    cal_scores = np.linspace(0.01, 1.00, 100)
+    cal_df = pd.DataFrame({"timestamp": cal_ts, "score": cal_scores})
+
+    # 1. Zero-incident split (like fold2_aug_stability)
+    test_ts = pd.date_range("2020-08-01T00:00:00", periods=1440, freq="min")
+    test_scores = np.full(1440, 0.20, dtype=np.float64)
+    test_scores[100] = 0.92  # 1 FA under q=0.90, 0 FA under q=0.95
+    tl_zero_inc = pd.DataFrame(
+        {
+            "timestamp": list(cal_ts) + list(test_ts),
+            "split": ["calibration"] * len(cal_ts) + ["test"] * len(test_ts),
+            "is_valid": [1] * (len(cal_ts) + len(test_ts)),
+            "label": [0] * (len(cal_ts) + len(test_ts)),
+            "event_id": [""] * (len(cal_ts) + len(test_ts)),
+        }
+    )
+    test_df = pd.DataFrame({"timestamp": test_ts, "score": test_scores})
+    grid_zero = evaluate_grid(
+        scores_df=test_df,
+        calibration_scores_df=cal_df,
+        timeline_df=tl_zero_inc,
+        split="test",
+        quantiles=(0.90, 0.95),
+        persistences=("1/1", "3/5"),
+        max_false_alarm_rate=5.0,
+    )
+    assert grid_zero["ap"].isna().all()
+    assert grid_zero["mean_delay_minutes"].isna().all()
+    assert int(grid_zero["is_best"].sum()) == 1
+    best_zero = grid_zero[grid_zero["is_best"]].iloc[0]
+    assert best_zero["false_alarm_episodes_per_day"] == pytest.approx(0.0)
+    assert best_zero["quantile"] == pytest.approx(0.95)
+    assert best_zero["persistence"] == "1/1"
+
+    # 2. Empty valid split (all test rows is_valid=0)
+    tl_empty = pd.DataFrame(
+        {
+            "timestamp": list(cal_ts) + list(test_ts[:5]),
+            "split": ["calibration"] * len(cal_ts) + ["test"] * 5,
+            "is_valid": [1] * len(cal_ts) + [0] * 5,
+            "label": [0] * (len(cal_ts) + 5),
+            "event_id": [""] * (len(cal_ts) + 5),
+        }
+    )
+    empty_scores = pd.DataFrame(
+        {
+            "timestamp": pd.Series(dtype="datetime64[ns]"),
+            "score": pd.Series(dtype="float64"),
+        }
+    )
+    grid_empty = evaluate_grid(
+        scores_df=empty_scores,
+        calibration_scores_df=cal_df,
+        timeline_df=tl_empty,
+        split="test",
+        quantiles=(0.95,),
+        persistences=("1/1",),
+        max_false_alarm_rate=5.0,
+    )
+    assert not grid_empty["meets_budget"].any()
+    assert not grid_empty["is_best"].any()
+
+
+def test_cli_persistence_and_grid_modes(tmp_path: Path, capsys):
+    val_scores_df, cal_scores_df, timeline_df = _build_two_incident_grid_fixture()
+
+    tl_path = tmp_path / "timeline.csv"
+    cal_path = tmp_path / "calibration_scores.csv"
+    val_path = tmp_path / "validation_scores.csv"
+
+    tl_out = timeline_df.copy()
+    tl_out["timestamp"] = tl_out["timestamp"].dt.strftime(TIMESTAMP_FORMAT)
+    tl_out.to_csv(tl_path, index=False)
+
+    for df, path in ((cal_scores_df, cal_path), (val_scores_df, val_path)):
+        out = df.copy()
+        out["timestamp"] = out["timestamp"].dt.strftime(TIMESTAMP_FORMAT)
+        out.to_csv(path, index=False)
+
+    # 1. Single mode with --persistence 3/5
+    single_out = tmp_path / "single_report.json"
+    rep = evaluate.main(
+        [
+            "--scores",
+            str(val_path),
+            "--timeline",
+            str(tl_path),
+            "--split",
+            "validation",
+            "--calibration-scores",
+            str(cal_path),
+            "--quantile",
+            "0.95",
+            "--persistence",
+            "3/5",
+            "--out",
+            str(single_out),
+        ]
+    )
+    stdout_single = capsys.readouterr().out
+    assert "Persistence: 3/5" in stdout_single
+    assert rep["persistence"] == "3/5"
+    loaded_single = json.loads(single_out.read_text(encoding="utf-8"))
+    assert loaded_single["persistence"] == "3/5"
+    assert loaded_single["incidents_detected"] == 2
+    assert loaded_single["false_alarm_episodes"] == 0
+
+    # 2. Grid mode outputting CSV
+    grid_csv = tmp_path / "grid.csv"
+    grid_rep = evaluate.main(
+        [
+            "--scores",
+            str(val_path),
+            "--timeline",
+            str(tl_path),
+            "--split",
+            "validation",
+            "--calibration-scores",
+            str(cal_path),
+            "--grid",
+            "--max-false-alarm-rate",
+            "5.0",
+            "--out",
+            str(grid_csv),
+        ]
+    )
+    stdout_grid = capsys.readouterr().out
+    assert "BEST" in stdout_grid
+    assert grid_rep["best_config"]["quantile"] == pytest.approx(0.95)
+    assert grid_rep["best_config"]["persistence"] == "3/5"
+
+    loaded_csv = pd.read_csv(grid_csv)
+    assert len(loaded_csv) == 12
+    assert int(loaded_csv["is_best"].sum()) == 1
+
+    # 3. Grid mode outputting JSON (including q=0.99 where 0 incidents detected -> NaN -> null)
+    grid_json = tmp_path / "grid.json"
+    evaluate.main(
+        [
+            "--scores",
+            str(val_path),
+            "--timeline",
+            str(tl_path),
+            "--split",
+            "validation",
+            "--calibration-scores",
+            str(cal_path),
+            "--grid",
+            "--grid-quantiles",
+            "0.95",
+            "0.99",
+            "--grid-persistences",
+            "1/1",
+            "3/5",
+            "--out",
+            str(grid_json),
+        ]
+    )
+    capsys.readouterr()
+    loaded_json = json.loads(grid_json.read_text(encoding="utf-8"))
+    assert loaded_json["mode"] == "grid"
+    assert len(loaded_json["rows"]) == 4
+    assert loaded_json["best_config"]["persistence"] == "3/5"
+    q99_rows = [r for r in loaded_json["rows"] if r["quantile"] == pytest.approx(0.99)]
+    assert all(r["mean_delay_minutes"] is None for r in q99_rows)
+    assert all(r["max_delay_minutes"] is None for r in q99_rows)
+
+    # 4. Conflicting CLI flag combinations must fail cleanly
+    for bad_argv in (
+        [
+            "--scores", str(val_path),
+            "--timeline", str(tl_path),
+            "--split", "validation",
+            "--threshold", "0.5",
+            "--grid",
+        ],
+        [
+            "--scores", str(val_path),
+            "--timeline", str(tl_path),
+            "--split", "validation",
+            "--calibration-scores", str(cal_path),
+            "--quantile", "0.95",
+            "--grid",
+        ],
+        [
+            "--scores", str(val_path),
+            "--timeline", str(tl_path),
+            "--split", "validation",
+            "--calibration-scores", str(cal_path),
+            "--persistence", "3/5",
+            "--grid",
+        ],
+        [
+            "--scores", str(val_path),
+            "--timeline", str(tl_path),
+            "--split", "validation",
+            "--calibration-scores", str(cal_path),
+            "--grid-quantiles", "0.95",
+        ],
+        [
+            "--scores", str(val_path),
+            "--timeline", str(tl_path),
+            "--split", "validation",
+            "--calibration-scores", str(cal_path),
+            "--max-false-alarm-rate", "5.0",
+        ],
+        [
+            "--scores", str(val_path),
+            "--timeline", str(tl_path),
+            "--split", "validation",
+            "--calibration-scores", str(cal_path),
+            "--allow-missed-incidents",
+        ],
+    ):
+        with pytest.raises(SystemExit):
+            evaluate.main(bad_argv)
