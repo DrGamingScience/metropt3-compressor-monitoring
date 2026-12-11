@@ -28,7 +28,7 @@ Decisions
 
 CLI
 ---
-    python -m src.isolation_forest fit    --features F --timeline T --model-dir D
+    python -m src.isolation_forest fit    --features F --timeline T --model-dir D [--seed 42]
     python -m src.isolation_forest export --features F --timeline T --model-dir D --out-dir O
     python -m src.isolation_forest score  --features F --model-dir D --out S.csv
 """
@@ -326,7 +326,7 @@ def cmd_fit(args: argparse.Namespace) -> None:
         raise SystemExit("reference training set is empty; check the timeline splits")
     ref_path = check_reference_file(train, args.features)
 
-    model = fit(train[FEATURE_COLUMNS].to_numpy(dtype=np.float64))
+    model = fit(train[FEATURE_COLUMNS].to_numpy(dtype=np.float64), {"random_state": args.seed})
     source = {
         "features": str(args.features),
         "features_sha256": _sha256(args.features),
@@ -378,6 +378,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     p.add_argument("--features", type=Path, required=True)
     p.add_argument("--timeline", type=Path, required=True)
     p.add_argument("--model-dir", type=Path, required=True)
+    p.add_argument(
+        "--seed", type=int, default=DEFAULT_PARAMS["random_state"],
+        help="random_state for IsolationForest (default: %(default)s)",
+    )
     p.set_defaults(func=cmd_fit)
 
     p = sub.add_parser("export", help="write calibration_scores.csv and validation_scores.csv")
