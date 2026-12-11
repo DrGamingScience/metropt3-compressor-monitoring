@@ -142,3 +142,45 @@ Gói ZIP gồm 7 tệp theo đường dẫn tương đối từ gốc repo:
 File feature và timeline đầy đủ được tái tạo bằng lệnh build ở trên; checksum
 được ghi trong `config.json` và `outputs/ecod/verification.json`. #9 chọn ngưỡng
 từ `calibration` và khóa cấu hình cho cả bốn detector trước khi chấm `test`.
+
+---
+
+## Bàn giao giao thức 2-Fold Expanding-Window (#24, 2026-12-10)
+
+Refit và export ECOD (model tất định, chạy 1 lần, không đổi thuật toán cốt lõi) trên bộ feature/timeline 2-fold từ #22 (PR #25) để phục vụ #9.
+
+### Lệnh tái lập
+
+```bash
+.venv/bin/python scripts/build_features.py --protocol all-folds
+.venv/bin/python -m src.ecod fit --features data/processed/fold1/features.csv --timeline data/processed/fold1/timeline.csv --model-dir artifacts/ecod/fold1
+.venv/bin/python -m src.ecod export --features data/processed/fold1/features.csv --timeline data/processed/fold1/timeline.csv --model-dir artifacts/ecod/fold1 --out-dir outputs/ecod/fold1
+.venv/bin/python -m src.ecod fit --features data/processed/fold2/features.csv --timeline data/processed/fold2/timeline.csv --model-dir artifacts/ecod/fold2
+.venv/bin/python -m src.ecod export --features data/processed/fold2/features.csv --timeline data/processed/fold2/timeline.csv --model-dir artifacts/ecod/fold2 --out-dir outputs/ecod/fold2
+```
+
+- **Git commit mã huấn luyện**: `abffb5d63470f8784908795022c5d5e773b95818`
+- **Fold 1**:
+  - Train tham chiếu: `73,482` dòng (`2020-02-01T00:05:00` → `2020-03-31T23:59:00`), khớp 100% `data/processed/fold1/train_reference_features.csv`.
+  - `calibration_scores.csv`: `15,533` dòng hợp lệ (min `24.908888`, median `42.520690`, q95 `84.114955`, q99 `90.138945`, max `123.582371`).
+  - `validation_scores.csv`: `48,487` dòng hợp lệ (min `24.467117`, median `42.349248`, q95 `95.105713`, q99 `115.105792`, max `146.704427`).
+  - Kiểm chứng nhanh trên Fold 1 `validation` ở `q=0.99`, `1/1` (`threshold=90.138945`): `AP=0.236603`, `Precision=0.1463`, `Recall=0.2306`, `F1=0.1790`, `125` đợt báo giả (`3.7123` đợt/ngày), phát hiện `2/2` sự cố (`E01` delay `27.0m`, `E02` delay `2.0m`).
+- **Fold 2**:
+  - Train tham chiếu: `118,854` dòng (`2020-02-01T00:05:00` → `2020-05-14T23:47:00`), khớp 100% `data/processed/fold2/train_reference_features.csv`.
+  - `calibration_scores.csv`: `13,378` dòng hợp lệ (min `25.097035`, median `46.610965`, q95 `95.463482`, q99 `99.028830`, max `135.549701`). *(Lệnh `ecod export` tạo thêm `validation_scores.csv` rỗng 0 dòng cục bộ do Fold 2 không có tập `validation`; tệp rỗng này không đưa vào gói ZIP.)*
+  - Tập Fold 2 `test` (`2020-06-01` → `<2020-08-01`) **chưa** được chấm theo quy ước của #24 (chỉ chấm 1 lần sau khi #9 khóa `(q, m/k)` trên Fold 1).
+
+### Gói bàn giao và Checksum SHA256
+
+- Gói ZIP cục bộ: `outputs/ecod/ecod-issue-24-2fold-v1.zip` (`12,692,915` bytes)
+- `outputs/ecod/ecod-issue-24-2fold-v1.zip.sha256`: `de23d60d6a605f870831115c9aa5afb69c2c1d16c6aeda230276d84ce8e4bf6b`
+
+| Tệp | SHA256 |
+|---|---|
+| `artifacts/ecod/fold1/config.json` | `8197ac7f4924e6722bab72d30d095b56def6c32556a0748cc5547f0e5c9b08fb` |
+| `artifacts/ecod/fold1/reference-f720a284c8d141ad98d1b489598a98d1.npz` | `fc122770f246d001c5ffbfe91f862d89b7d48d0c08de35977f856bfefa12109e` |
+| `outputs/ecod/fold1/calibration_scores.csv` | `98670171c3d9b71cb8401e43a8f0b57c71ae5749c4d95658e1bdbfa2d014c47d` |
+| `outputs/ecod/fold1/validation_scores.csv` | `b876680efbb3446be26241e9cc9c00416326fe7b75bf4686116380b21de56915` |
+| `artifacts/ecod/fold2/config.json` | `bdc11d84a7bc40f2d6bc6cc6078802ad04b0db5e556462c6ecaf01dceaf95b03` |
+| `artifacts/ecod/fold2/reference-e83ab138df3d41dea8d129293c426abc.npz` | `c082aa93794f295bd3abad2264ed749e32ba55fc0279ec3d2741e79e7c129139` |
+| `outputs/ecod/fold2/calibration_scores.csv` | `e36dad32e6066808b65ee0fb723e5fe01ea0a54fc77d477467037b43ed48249b` |
