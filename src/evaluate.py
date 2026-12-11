@@ -5,9 +5,11 @@ MetroPT-3 shared evaluator:
 - Layer 1: strict CSV loading and schema/timestamp/value validation (load_scores,
   load_timeline), split alignment (align_split), and calibration quantile
   thresholding (compute_quantile_threshold).
-- Layer 2: pointwise metrics, alert episode extraction, and incident
+- Layer 2: causal m/k persistence alerting (parse_persistence,
+  compute_alert_mask), pointwise metrics, alert episode extraction, incident
   detection/delay evaluation (extract_alert_episodes, evaluate_incidents,
-  evaluate_split).
+  evaluate_split), and quantile x persistence grid comparison under a fixed
+  false-alarm budget (evaluate_grid).
 - Layer 3: CLI interface (`main`, `python -m src.evaluate`).
 """
 
@@ -17,6 +19,7 @@ import argparse
 from collections.abc import Sequence
 import json
 from pathlib import Path
+import re
 from typing import Any, Tuple
 
 import numpy as np
@@ -27,6 +30,13 @@ TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S"
 VALID_SPLITS: Tuple[str, ...] = ("train", "calibration", "validation", "test")
 SCORES_COLUMNS = ["timestamp", "score"]
 TIMELINE_COLUMNS = ["timestamp", "split", "is_valid", "label", "event_id"]
+
+DEFAULT_PERSISTENCE: Tuple[int, int] = (1, 1)
+DEFAULT_GRID_QUANTILES: Tuple[float, ...] = (0.90, 0.95, 0.975, 0.99)
+DEFAULT_GRID_PERSISTENCES: Tuple[str, ...] = ("1/1", "3/5", "5/10")
+DEFAULT_MAX_FALSE_ALARM_RATE: float = 5.0
+_PERSISTENCE_RE = re.compile(r"\A([1-9]\d*)/([1-9]\d*)\Z")
+_ONE_MINUTE_NS = np.int64(60_000_000_000)
 
 
 def _coerce_and_validate_timestamps(
@@ -320,6 +330,57 @@ def _validate_threshold(threshold: float) -> float:
     return value
 
 
+def _validate_max_false_alarm_rate(max_false_alarm_rate: float) -> float:
+    """Validate that `max_false_alarm_rate` is a finite non-negative real number."""
+    if isinstance(max_false_alarm_rate, bool) or not isinstance(
+        max_false_alarm_rate, (int, float, np.integer, np.floating)
+    ):
+        raise ValueError(
+            "max_false_alarm_rate must be a finite non-negative real number, "
+            f"got {max_false_alarm_rate!r}."
+        )
+    value = float(max_false_alarm_rate)
+    if not np.isfinite(value) or value < 0.0:
+        raise ValueError(
+            "max_false_alarm_rate must be finite and >= 0, "
+            f"got {max_false_alarm_rate!r}."
+        )
+    return value
+
+
+def parse_persistence(persistence: str | tuple[int, int]) -> tuple[int, int]:
+    """Parse and validate an `m/k` persistence rule with `1 <= m <= k`."""
+    if isinstance(persistence, str):
+        match = _PERSISTENCE_RE.match(persistence)
+        if not match:
+            raise ValueError(
+                f"persistence must have format 'm/k' with positive integers, got {persistence!r}."
+            )
+        m, k = int(match.group(1)), int(match.group(2))
+    elif isinstance(persistence, tuple) and len(persistence) == 2:
+        raw_m, raw_k = persistence
+        if (
+            isinstance(raw_m, bool)
+            or isinstance(raw_k, bool)
+            or not isinstance(raw_m, (int, np.integer))
+            or not isinstance(raw_k, (int, np.integer))
+        ):
+            raise ValueError(
+                f"persistence tuple must contain two integers, got {persistence!r}."
+            )
+        m, k = int(raw_m), int(raw_k)
+    else:
+        raise ValueError(
+            f"persistence must be a 'm/k' string or (m, k) tuple, got {persistence!r}."
+        )
+
+    if m < 1 or k < 1 or m > k:
+        raise ValueError(
+            f"persistence must satisfy 1 <= m <= k, got m={m}, k={k}."
+        )
+    return (m, k)
+
+
 def _validate_aligned_df(aligned_df: pd.DataFrame) -> pd.DataFrame:
     """Validate and normalize an aligned DataFrame for Layer-2 metric functions."""
     required = ["timestamp", "is_valid", "label", "event_id", "score"]
@@ -347,14 +408,73 @@ def _validate_aligned_df(aligned_df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def extract_alert_episodes(
-    aligned_df: pd.DataFrame, threshold: float
-) -> list[dict[str, Any]]:
-    """Group consecutive valid alert minutes (`score > threshold`) into episodes."""
-    threshold_val = _validate_threshold(threshold)
-    df = _validate_aligned_df(aligned_df)
+def _compute_alert_mask_validated(
+    df: pd.DataFrame, threshold_val: float, m: int, k: int
+) -> np.ndarray:
+    """Compute causal `m/k` persistence alert mask on a pre-validated aligned DataFrame.
 
-    alert_mask = (df["is_valid"] == 1) & (df["score"] > threshold_val)
+    Triggers an alert at valid minute `t` iff:
+    - `score[t] > threshold_val`, AND
+    - at least `m` of the most recent `k` consecutive valid 1-minute steps
+      (ending at `t`, with zero lookahead) exceed `threshold_val`.
+
+    History resets immediately whenever `is_valid == 0` or the timestamp gap
+    between consecutive rows exceeds 1 minute.
+    """
+    n = len(df)
+    alerts = np.zeros(n, dtype=bool)
+    if n == 0:
+        return alerts
+
+    is_valid = df["is_valid"].to_numpy(dtype=np.int64) == 1
+    scores = df["score"].to_numpy(dtype=np.float64)
+    exceeded = np.zeros(n, dtype=np.int64)
+    exceeded[is_valid] = (scores[is_valid] > threshold_val).astype(np.int64)
+
+    if m == 1 and k == 1:
+        return exceeded == 1
+
+    ts_ns = df["timestamp"].to_numpy(dtype="datetime64[ns]").astype(np.int64)
+
+    # Identify contiguous valid 1-minute runs; any is_valid == 0 or gap > 1 min
+    # starts a fresh run so persistence history is strictly reset across gaps.
+    i = 0
+    while i < n:
+        if not is_valid[i]:
+            i += 1
+            continue
+        start = i
+        i += 1
+        while i < n and is_valid[i] and (ts_ns[i] - ts_ns[i - 1] == _ONE_MINUTE_NS):
+            i += 1
+        end = i
+
+        seg_exceeded = exceeded[start:end]
+        csum = np.cumsum(seg_exceeded, dtype=np.int64)
+        window_sum = csum.copy()
+        if (end - start) > k:
+            window_sum[k:] -= csum[:-k]
+        alerts[start:end] = (seg_exceeded == 1) & (window_sum >= m)
+
+    return alerts
+
+
+def compute_alert_mask(
+    aligned_df: pd.DataFrame,
+    threshold: float,
+    persistence: str | tuple[int, int] = DEFAULT_PERSISTENCE,
+) -> np.ndarray:
+    """Compute causal `m/k` persistence boolean alert mask for `aligned_df`."""
+    threshold_val = _validate_threshold(threshold)
+    m, k = parse_persistence(persistence)
+    df = _validate_aligned_df(aligned_df)
+    return _compute_alert_mask_validated(df, threshold_val, m, k)
+
+
+def _extract_alert_episodes_from_mask(
+    df: pd.DataFrame, alert_mask: np.ndarray
+) -> list[dict[str, Any]]:
+    """Group consecutive alerted valid minutes into episodes."""
     alert_rows = df.loc[alert_mask]
     if alert_rows.empty:
         return []
@@ -400,27 +520,39 @@ def extract_alert_episodes(
     return episodes
 
 
-def evaluate_incidents(
-    aligned_df: pd.DataFrame, threshold: float
+def extract_alert_episodes(
+    aligned_df: pd.DataFrame,
+    threshold: float,
+    persistence: str | tuple[int, int] = DEFAULT_PERSISTENCE,
 ) -> list[dict[str, Any]]:
-    """Evaluate detection and delay for each incident (`event_id != ''`) in `aligned_df`."""
+    """Group consecutive valid alert minutes (under `m/k` persistence) into episodes."""
     threshold_val = _validate_threshold(threshold)
+    m, k = parse_persistence(persistence)
     df = _validate_aligned_df(aligned_df)
+    alert_mask = _compute_alert_mask_validated(df, threshold_val, m, k)
+    return _extract_alert_episodes_from_mask(df, alert_mask)
 
-    incident_rows = df.loc[df["event_id"] != ""]
-    if incident_rows.empty:
+
+def _evaluate_incidents_from_mask(
+    df: pd.DataFrame, alert_mask: np.ndarray
+) -> list[dict[str, Any]]:
+    """Evaluate detection and delay for each incident using a precomputed alert mask."""
+    incident_mask = (df["event_id"] != "").to_numpy()
+    if not incident_mask.any():
         return []
 
+    work_df = df.loc[incident_mask, ["timestamp", "is_valid", "event_id"]].copy()
+    work_df["_alert"] = alert_mask[incident_mask]
+
     records: list[tuple[pd.Timestamp, str, dict[str, Any]]] = []
-    for raw_event_id, grp in incident_rows.groupby("event_id", sort=False):
+    for raw_event_id, grp in work_df.groupby("event_id", sort=False):
         event_id = str(raw_event_id)
         start_ts = grp["timestamp"].min()
         end_ts = grp["timestamp"].max()
         total_minutes = int(len(grp))
-        valid_mask = grp["is_valid"] == 1
-        valid_minutes = int(valid_mask.sum())
+        valid_minutes = int((grp["is_valid"] == 1).sum())
 
-        alert_grp = grp.loc[valid_mask & (grp["score"] > threshold_val)]
+        alert_grp = grp.loc[grp["_alert"]]
         if alert_grp.empty:
             detected = False
             first_alert_timestamp: str | None = None
@@ -452,29 +584,49 @@ def evaluate_incidents(
     return [item[2] for item in records]
 
 
-def evaluate_split(
-    scores_df: pd.DataFrame, timeline_df: pd.DataFrame, split: str, threshold: float
-) -> dict[str, Any]:
-    """Align `scores_df` to `split` and compute pointwise, episode, and incident metrics."""
+def evaluate_incidents(
+    aligned_df: pd.DataFrame,
+    threshold: float,
+    persistence: str | tuple[int, int] = DEFAULT_PERSISTENCE,
+) -> list[dict[str, Any]]:
+    """Evaluate detection and delay for each incident (`event_id != ''`) in `aligned_df`."""
     threshold_val = _validate_threshold(threshold)
-    aligned_df = align_split(scores_df, timeline_df, split=split)
+    m, k = parse_persistence(persistence)
+    df = _validate_aligned_df(aligned_df)
+    alert_mask = _compute_alert_mask_validated(df, threshold_val, m, k)
+    return _evaluate_incidents_from_mask(df, alert_mask)
 
+
+def _evaluate_aligned(
+    aligned_df: pd.DataFrame,
+    split: str,
+    threshold_val: float,
+    m: int,
+    k: int,
+    ap_precomputed: tuple[bool, float | None] = (False, None),
+) -> dict[str, Any]:
+    """Compute pointwise, episode, and incident metrics on a pre-validated aligned DataFrame."""
     total_minutes = int(len(aligned_df))
-    valid_df = aligned_df.loc[aligned_df["is_valid"] == 1]
-    valid_minutes = int(len(valid_df))
+    valid_mask = (aligned_df["is_valid"] == 1).to_numpy()
+    valid_minutes = int(valid_mask.sum())
     valid_days = float(valid_minutes / 1440.0)
 
-    y_true = valid_df["label"].to_numpy(dtype=np.int64)
-    y_score = valid_df["score"].to_numpy(dtype=np.float64)
-    y_pred = y_score > threshold_val
+    y_true = aligned_df.loc[valid_mask, "label"].to_numpy(dtype=np.int64)
+    y_score = aligned_df.loc[valid_mask, "score"].to_numpy(dtype=np.float64)
+
+    alert_mask = _compute_alert_mask_validated(aligned_df, threshold_val, m, k)
+    y_pred = alert_mask[valid_mask]
 
     tp = int(np.sum((y_true == 1) & y_pred))
     fp = int(np.sum((y_true == 0) & y_pred))
     fn = int(np.sum((y_true == 1) & (~y_pred)))
     tn = int(np.sum((y_true == 0) & (~y_pred)))
 
-    if valid_minutes > 0 and bool((y_true == 1).any()):
-        ap: float | None = float(average_precision_score(y_true, y_score))
+    has_ap, cached_ap = ap_precomputed
+    if has_ap:
+        ap = cached_ap
+    elif valid_minutes > 0 and bool((y_true == 1).any()):
+        ap = float(average_precision_score(y_true, y_score))
     else:
         ap = None
 
@@ -483,7 +635,7 @@ def evaluate_split(
     f1_denom = 2 * tp + fp + fn
     f1 = float((2 * tp) / f1_denom) if f1_denom > 0 else 0.0
 
-    episodes = extract_alert_episodes(aligned_df, threshold_val)
+    episodes = _extract_alert_episodes_from_mask(aligned_df, alert_mask)
     total_episodes = int(len(episodes))
     false_alarm_episodes = int(
         sum(1 for ep in episodes if not ep["overlaps_incident"])
@@ -492,13 +644,14 @@ def evaluate_split(
         float(false_alarm_episodes / valid_days) if valid_minutes > 0 else None
     )
 
-    incidents = evaluate_incidents(aligned_df, threshold_val)
+    incidents = _evaluate_incidents_from_mask(aligned_df, alert_mask)
     incidents_total = int(len(incidents))
     incidents_detected = int(sum(1 for inc in incidents if inc["detected"]))
 
     return {
         "split": str(split),
         "threshold": threshold_val,
+        "persistence": f"{m}/{k}",
         "total_minutes": total_minutes,
         "valid_minutes": valid_minutes,
         "valid_days": valid_days,
@@ -518,6 +671,156 @@ def evaluate_split(
         "incidents": incidents,
         "episodes": episodes,
     }
+
+
+def evaluate_split(
+    scores_df: pd.DataFrame,
+    timeline_df: pd.DataFrame,
+    split: str,
+    threshold: float,
+    persistence: str | tuple[int, int] = DEFAULT_PERSISTENCE,
+) -> dict[str, Any]:
+    """Align `scores_df` to `split` and compute pointwise, episode, and incident metrics."""
+    threshold_val = _validate_threshold(threshold)
+    m, k = parse_persistence(persistence)
+    aligned_df = align_split(scores_df, timeline_df, split=split)
+    return _evaluate_aligned(aligned_df, split=split, threshold_val=threshold_val, m=m, k=k)
+
+
+def evaluate_grid(
+    scores_df: pd.DataFrame,
+    calibration_scores_df: pd.DataFrame,
+    timeline_df: pd.DataFrame,
+    split: str = "validation",
+    quantiles: Sequence[float] = DEFAULT_GRID_QUANTILES,
+    persistences: Sequence[str | tuple[int, int]] = DEFAULT_GRID_PERSISTENCES,
+    max_false_alarm_rate: float = DEFAULT_MAX_FALSE_ALARM_RATE,
+    require_all_incidents: bool = True,
+) -> pd.DataFrame:
+    """Evaluate a `(quantile x persistence)` grid and flag the best config within budget.
+
+    Budget criteria:
+    - `false_alarm_episodes_per_day` is not None and `<= max_false_alarm_rate`
+    - if `require_all_incidents` is True: `incidents_detected == incidents_total`
+
+    Among configs meeting the budget, the single best config (`is_best=True`) is
+    selected by: highest `f1`, then highest `incidents_detected`, then lowest
+    `mean_delay_minutes`, then lowest `max_delay_minutes`, then lowest
+    `false_alarm_episodes_per_day`, then highest `quantile`, then smallest `(k, m)`.
+    """
+    quantile_list = list(quantiles)
+    persistence_list = list(persistences)
+    if not quantile_list:
+        raise ValueError("quantiles must be non-empty.")
+    if not persistence_list:
+        raise ValueError("persistences must be non-empty.")
+
+    max_fa = _validate_max_false_alarm_rate(max_false_alarm_rate)
+    parsed_persistences = [parse_persistence(p) for p in persistence_list]
+
+    # Validate calibration alignment once and precompute thresholds.
+    align_split(calibration_scores_df, timeline_df, split="calibration")
+    thresholds_by_q: list[tuple[float, float]] = []
+    for q in quantile_list:
+        thr = compute_quantile_threshold(calibration_scores_df, quantile=q)
+        thresholds_by_q.append((float(q), thr))
+
+    # Align target split once and compute continuous-score AP once.
+    aligned_df = align_split(scores_df, timeline_df, split=split)
+    valid_mask = (aligned_df["is_valid"] == 1).to_numpy()
+    if valid_mask.any():
+        y_true = aligned_df.loc[valid_mask, "label"].to_numpy(dtype=np.int64)
+        y_score = aligned_df.loc[valid_mask, "score"].to_numpy(dtype=np.float64)
+        ap_val: float | None = (
+            float(average_precision_score(y_true, y_score))
+            if bool((y_true == 1).any())
+            else None
+        )
+    else:
+        ap_val = None
+
+    rows: list[dict[str, Any]] = []
+    sort_keys: list[tuple[int, tuple[float, int, float, float, float, float, int, int]]] = []
+
+    for q, threshold_val in thresholds_by_q:
+        for m, k in parsed_persistences:
+            rep = _evaluate_aligned(
+                aligned_df,
+                split=split,
+                threshold_val=threshold_val,
+                m=m,
+                k=k,
+                ap_precomputed=(True, ap_val),
+            )
+            detected_delays = [
+                inc["delay_minutes"]
+                for inc in rep["incidents"]
+                if inc["delay_minutes"] is not None
+            ]
+            mean_delay: float | None = (
+                float(np.mean(detected_delays)) if detected_delays else None
+            )
+            max_delay: float | None = (
+                float(np.max(detected_delays)) if detected_delays else None
+            )
+
+            fa_rate = rep["false_alarm_episodes_per_day"]
+            fa_ok = fa_rate is not None and fa_rate <= max_fa
+            inc_ok = (
+                rep["incidents_detected"] == rep["incidents_total"]
+                if require_all_incidents
+                else True
+            )
+            meets_budget = bool(fa_ok and inc_ok)
+
+            row_idx = len(rows)
+            rows.append(
+                {
+                    "split": rep["split"],
+                    "quantile": q,
+                    "persistence": rep["persistence"],
+                    "threshold": rep["threshold"],
+                    "ap": rep["ap"],
+                    "precision": rep["precision"],
+                    "recall": rep["recall"],
+                    "f1": rep["f1"],
+                    "tp": rep["tp"],
+                    "fp": rep["fp"],
+                    "fn": rep["fn"],
+                    "tn": rep["tn"],
+                    "total_episodes": rep["total_episodes"],
+                    "false_alarm_episodes": rep["false_alarm_episodes"],
+                    "false_alarm_episodes_per_day": fa_rate,
+                    "incidents_detected": rep["incidents_detected"],
+                    "incidents_total": rep["incidents_total"],
+                    "mean_delay_minutes": mean_delay,
+                    "max_delay_minutes": max_delay,
+                    "meets_budget": meets_budget,
+                    "is_best": False,
+                }
+            )
+            if meets_budget:
+                sort_keys.append(
+                    (
+                        row_idx,
+                        (
+                            -rep["f1"],
+                            -rep["incidents_detected"],
+                            mean_delay if mean_delay is not None else float("inf"),
+                            max_delay if max_delay is not None else float("inf"),
+                            fa_rate if fa_rate is not None else float("inf"),
+                            -q,
+                            k,
+                            m,
+                        ),
+                    )
+                )
+
+    if sort_keys:
+        best_idx = min(sort_keys, key=lambda item: item[1])[0]
+        rows[best_idx]["is_best"] = True
+
+    return pd.DataFrame(rows)
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
@@ -566,10 +869,46 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Quantile in (0, 1) when --calibration-scores is used (default: 0.99).",
     )
     parser.add_argument(
+        "--persistence",
+        type=str,
+        default=None,
+        help="Causal m/k persistence alerting rule (e.g. 1/1, 3/5, 5/10; default: 1/1).",
+    )
+    parser.add_argument(
+        "--grid",
+        action="store_true",
+        help="Run a quantile x persistence grid comparison under a fixed false-alarm budget.",
+    )
+    parser.add_argument(
+        "--grid-quantiles",
+        type=float,
+        nargs="+",
+        default=None,
+        help="Quantiles for --grid mode (default: 0.90 0.95 0.975 0.99).",
+    )
+    parser.add_argument(
+        "--grid-persistences",
+        type=str,
+        nargs="+",
+        default=None,
+        help="Persistence rules for --grid mode (default: 1/1 3/5 5/10).",
+    )
+    parser.add_argument(
+        "--max-false-alarm-rate",
+        type=float,
+        default=None,
+        help="Maximum false_alarm_episodes_per_day budget in --grid mode (default: 5.0).",
+    )
+    parser.add_argument(
+        "--allow-missed-incidents",
+        action="store_true",
+        help="Allow configs that miss incidents to qualify for best selection in --grid mode.",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=None,
-        help="Optional output path for the JSON evaluation report.",
+        help="Optional output path (.json for single/grid report, .csv for --grid table).",
     )
     return parser
 
@@ -587,7 +926,10 @@ def _format_summary(report: dict[str, Any]) -> str:
         source_str = "fixed"
 
     lines = [
-        f"Split: {report['split']} | Threshold: {report['threshold']:.6f} ({source_str})",
+        (
+            f"Split: {report['split']} | Threshold: {report['threshold']:.6f} "
+            f"({source_str}) | Persistence: {report['persistence']}"
+        ),
         (
             f"Minutes: valid={report['valid_minutes']}/{report['total_minutes']} "
             f"({report['valid_days']:.4f} valid days)"
@@ -625,12 +967,158 @@ def _format_summary(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _format_grid_summary(
+    grid_df: pd.DataFrame, max_false_alarm_rate: float, require_all_incidents: bool
+) -> str:
+    """Format a human-readable quantile x persistence comparison table."""
+    split_name = str(grid_df["split"].iloc[0]) if not grid_df.empty else "N/A"
+    ap_val = grid_df["ap"].iloc[0] if not grid_df.empty else None
+    ap_str = f"{ap_val:.6f}" if ap_val is not None and pd.notna(ap_val) else "N/A"
+
+    lines = [
+        (
+            f"Grid Evaluation | Split: {split_name} | AP: {ap_str} | "
+            f"Budget: FA/day <= {max_false_alarm_rate:.2f}, "
+            f"require_all_incidents={require_all_incidents}"
+        ),
+        (
+            f"{'q':>6} {'m/k':>5} {'Thresh':>10} {'Prec':>6} {'Rec':>6} "
+            f"{'F1':>6} {'FA/d':>7} {'Inc':>5} {'MeanDel':>8} {'Flag':>6}"
+        ),
+    ]
+    for row in grid_df.itertuples(index=False):
+        fa_str = (
+            f"{row.false_alarm_episodes_per_day:.2f}"
+            if row.false_alarm_episodes_per_day is not None
+            and pd.notna(row.false_alarm_episodes_per_day)
+            else "N/A"
+        )
+        delay_str = (
+            f"{row.mean_delay_minutes:.1f}m"
+            if row.mean_delay_minutes is not None and pd.notna(row.mean_delay_minutes)
+            else "N/A"
+        )
+        flag = "BEST" if row.is_best else ("OK" if row.meets_budget else "-")
+        lines.append(
+            f"{row.quantile:6.3f} {row.persistence:>5} {row.threshold:10.4f} "
+            f"{row.precision:6.4f} {row.recall:6.4f} {row.f1:6.4f} "
+            f"{fa_str:>7} {row.incidents_detected:>2}/{row.incidents_total:<2} "
+            f"{delay_str:>8} {flag:>6}"
+        )
+    if not grid_df["is_best"].any():
+        lines.append("Best config: None (no configuration met the budget).")
+    return "\n".join(lines)
+
+
+def _grid_df_to_json_records(grid_df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Convert grid DataFrame rows into strict JSON-serializable dicts (NaN -> None)."""
+    records: list[dict[str, Any]] = []
+    for raw_row in grid_df.to_dict(orient="records"):
+        clean_row: dict[str, Any] = {}
+        for key, val in raw_row.items():
+            if isinstance(val, (float, np.floating)) and np.isnan(val):
+                clean_row[key] = None
+            elif isinstance(val, np.bool_):
+                clean_row[key] = bool(val)
+            elif isinstance(val, np.integer):
+                clean_row[key] = int(val)
+            elif isinstance(val, np.floating):
+                clean_row[key] = float(val)
+            else:
+                clean_row[key] = val
+        records.append(clean_row)
+    return records
+
+
 def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
     """CLI entrypoint for evaluating MetroPT-3 scores on a timeline split."""
     parser = _build_arg_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if args.grid:
+        if args.calibration_scores is None:
+            parser.error("--grid requires --calibration-scores.")
+        if args.quantile is not None:
+            parser.error("--quantile cannot be used with --grid; use --grid-quantiles.")
+        if args.persistence is not None:
+            parser.error(
+                "--persistence cannot be used with --grid; use --grid-persistences."
+            )
+
+        scores_df = load_scores(args.scores)
+        cal_df = load_scores(args.calibration_scores)
+        timeline_df = load_timeline(args.timeline)
+
+        quantiles = (
+            tuple(args.grid_quantiles)
+            if args.grid_quantiles is not None
+            else DEFAULT_GRID_QUANTILES
+        )
+        persistences = (
+            tuple(args.grid_persistences)
+            if args.grid_persistences is not None
+            else DEFAULT_GRID_PERSISTENCES
+        )
+        require_all = not args.allow_missed_incidents
+        max_fa = (
+            DEFAULT_MAX_FALSE_ALARM_RATE
+            if args.max_false_alarm_rate is None
+            else args.max_false_alarm_rate
+        )
+
+        grid_df = evaluate_grid(
+            scores_df=scores_df,
+            calibration_scores_df=cal_df,
+            timeline_df=timeline_df,
+            split=args.split,
+            quantiles=quantiles,
+            persistences=persistences,
+            max_false_alarm_rate=max_fa,
+            require_all_incidents=require_all,
+        )
+        records = _grid_df_to_json_records(grid_df)
+        best_rows = [r for r in records if r["is_best"]]
+        report: dict[str, Any] = {
+            "mode": "grid",
+            "split": str(args.split),
+            "calibration_scores": str(args.calibration_scores),
+            "max_false_alarm_rate": float(max_fa),
+            "require_all_incidents": require_all,
+            "best_config": best_rows[0] if best_rows else None,
+            "rows": records,
+        }
+
+        if args.out is not None:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            if args.out.suffix.lower() == ".csv":
+                grid_df.to_csv(args.out, index=False)
+            else:
+                args.out.write_text(
+                    json.dumps(report, indent=2, allow_nan=False) + "\n",
+                    encoding="utf-8",
+                )
+
+        print(_format_grid_summary(grid_df, max_fa, require_all))
+        return report
+
+    if (
+        args.grid_quantiles is not None
+        or args.grid_persistences is not None
+        or args.max_false_alarm_rate is not None
+        or args.allow_missed_incidents
+    ):
+        parser.error(
+            "--grid-quantiles/--grid-persistences/--max-false-alarm-rate/"
+            "--allow-missed-incidents require --grid."
+        )
     if args.threshold is not None and args.quantile is not None:
         parser.error("--quantile cannot be used with --threshold.")
+
+    persistence = (
+        DEFAULT_PERSISTENCE
+        if args.persistence is None
+        else parse_persistence(args.persistence)
+    )
 
     scores_df = load_scores(args.scores)
     timeline_df = load_timeline(args.timeline)
@@ -650,7 +1138,11 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
         threshold_source = {"type": "fixed"}
 
     report = evaluate_split(
-        scores_df, timeline_df, split=args.split, threshold=threshold
+        scores_df,
+        timeline_df,
+        split=args.split,
+        threshold=threshold,
+        persistence=persistence,
     )
     report["threshold_source"] = threshold_source
 
