@@ -196,6 +196,26 @@ def test_save_reload_is_deterministic(tables, tmp_path):
     assert not list(model_dir.glob("*.tmp"))
 
 
+def test_fit_cli_seed_sets_random_state(tables, tmp_path):
+    f_path, t_path = tables
+    X = iforest.read_features(f_path)[FEATURE_COLUMNS].to_numpy()
+    scores = {}
+    for seed in (7, 123):
+        model_dir = tmp_path / f"seed{seed}"
+        iforest.main([
+            "fit", "--features", str(f_path), "--timeline", str(t_path),
+            "--model-dir", str(model_dir), "--seed", str(seed),
+        ])
+        config = json.loads((model_dir / "config.json").read_text())
+        assert config["seed"] == seed and config["params"]["random_state"] == seed
+        model = iforest.load(model_dir)
+        scores[seed] = iforest.score(model, X)
+        train = iforest.reference_rows(*iforest.read_tables(f_path, t_path))
+        reference = iforest.fit(train[FEATURE_COLUMNS].to_numpy(), {"random_state": seed})
+        np.testing.assert_array_equal(scores[seed], iforest.score(reference, X))
+    assert not np.array_equal(scores[7], scores[123])
+
+
 def test_load_rejects_tampered_model(tables, tmp_path):
     f_path, t_path = tables
     model_dir = tmp_path / "model"
