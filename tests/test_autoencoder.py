@@ -123,7 +123,7 @@ def test_cli_exports_valid_timestamps_and_scores_examples(tables, tmp_path):
     ae = detector()
     f, t = tables
     args = ['--features', str(f), '--timeline', str(t), '--model-dir', str(tmp_path / 'model')]
-    ae.main(['fit', *args, '--max-epochs', '4'])
+    ae.main(['fit', *args, '--max-epochs', '4', '--seed', '7'])
     ae.main(['export', *args, '--out-dir', str(tmp_path / 'out')])
     timeline = pd.read_csv(t)
     for split in ['calibration', 'validation']:
@@ -136,6 +136,13 @@ def test_cli_exports_valid_timestamps_and_scores_examples(tables, tmp_path):
     assert np.abs(bundle['scaler'].mean_).max() < 1
     meta = json.loads((tmp_path / 'model' / 'config.json').read_text())
     assert meta['reference_set']['n_rows'] == 205
+    assert meta['training']['seed'] == 7
+    calibration_only = tmp_path / 'calibration-only'
+    ae.main(['export', *args, '--out-dir', str(calibration_only), '--split', 'calibration'])
+    assert sorted(p.name for p in calibration_only.iterdir()) == ['calibration_scores.csv']
+    assert (calibration_only / 'calibration_scores.csv').read_bytes() == (
+        tmp_path / 'out' / 'calibration_scores.csv'
+    ).read_bytes()
     examples = Path(__file__).resolve().parents[1] / 'examples' / 'features.csv'
     ae.main(['score', '--features', str(examples), '--model-dir', str(tmp_path / 'model'),
              '--out', str(tmp_path / 'sample.csv')])
