@@ -167,3 +167,40 @@ Ba đoạn đầu (4.623 dòng) nằm trong tập train tham chiếu dùng để
 detector. Audit #2 chỉ kiểm tra cảm biến hằng trên toàn chuỗi nên không bắt
 các đoạn này. Có xử lý chúng hay không là quyết định của #3/#9; hình vẽ chỉ
 ghi nhận hiện tượng.
+
+## Hình so sánh 4 detector trên Fold 1 (2-Fold, #24)
+
+Score lấy từ các gói bàn giao #24: `mad-issue-24-2fold-v1`,
+`ecod-issue-24-2fold-v1`, `isolation-forest-issue-24-2fold-v1` và
+`autoencoder-issue-24-2fold-v1`, dùng seed 42 cho Isolation Forest và
+Autoencoder. Ngưỡng là Q99 calibration với `1/1`, **chưa phải cấu hình khóa của
+#9**. Khi #9 khóa `(q, m/k)`, chạy lại cùng lệnh với `--quantile`/`--threshold`
+và `--persistence` đã khóa.
+
+```bash
+D=(--detector MAD outputs/mad/fold1/validation_scores.csv outputs/mad/fold1/calibration_scores.csv
+   --detector ECOD outputs/ecod/fold1/validation_scores.csv outputs/ecod/fold1/calibration_scores.csv
+   --detector "Isolation Forest" outputs/isolation_forest/fold1/seed42/validation_scores.csv outputs/isolation_forest/fold1/seed42/calibration_scores.csv
+   --detector Autoencoder outputs/autoencoder/fold1/seed42/validation_scores.csv outputs/autoencoder/fold1/seed42/calibration_scores.csv
+   --log-scale Autoencoder --timeline data/processed/fold1/timeline.csv --split validation)
+python -m src.visualize compare "${D[@]}" --out docs/figures/timelines/fold1_compare_validation.png
+python -m src.visualize compare "${D[@]}" --start 2020-04-17T18:00:00 --end 2020-04-19T06:00:00 --out docs/figures/timelines/fold1_compare_E01.png
+python -m src.visualize compare "${D[@]}" --start 2020-05-29T12:00:00 --end 2020-05-30T12:00:00 --out docs/figures/timelines/fold1_compare_E02.png
+```
+
+![Fold 1 validation](figures/timelines/fold1_compare_validation.png)
+![Fold 1 quanh E01](figures/timelines/fold1_compare_E01.png)
+![Fold 1 quanh E02](figures/timelines/fold1_compare_E02.png)
+
+Những điểm đọc được từ hình (ở Q99, `1/1`; số phút và số đợt khớp
+`python -m src.evaluate`):
+
+- **MAD gần như không thấy sự cố ở ngưỡng này.** Score MAD trong E01 nằm ngay
+  dưới ngưỡng, nên MAD bỏ lỡ E01. Với E02, MAD chỉ cảnh báo ở phút cuối
+  (trễ 388 phút). Gần như toàn bộ 371 phút cảnh báo của MAD là các đỉnh ngắn
+  ngoài sự cố.
+- **Autoencoder phủ gần trọn cả hai sự cố** (recall 0,98; E02 trễ 0 phút) với
+  ít đợt cảnh báo nhất (22).
+- **ECOD, Isolation Forest và Autoencoder cùng báo hai đoạn dài ngoài sự cố có
+  nhãn,** khoảng 13–14/05 và 19–21/05. Ba detector khác nhau cùng thấy hai đoạn
+  này, nên #9 nên kiểm tra dữ liệu thô ở đó trước khi coi chúng là báo giả.
