@@ -1,0 +1,437 @@
+{
+  "protocol": "2-fold expanding window, #22/#24",
+  "evaluator_commit": "a9384d70e7b0aebc09f67cc7f8e7eff82a79e232",
+  "release_sha256": {
+    "mad": "a97227bc9ec00575e44e117e39b3bdc2438ed7293d1687114131b85d75f41b3f",
+    "ecod": "de23d60d6a605f870831115c9aa5afb69c2c1d16c6aeda230276d84ce8e4bf6b",
+    "isolation_forest": "b8880db2a12f18a18bde1b4626c49f0ed815aa1511a0b822e1d5f9998c242b2d",
+    "autoencoder": "9d6f552349b85a3f43a0a27b4c8b96a981a75fe2d9b50f5651cd748cd62cb83c"
+  },
+  "feature_parameters": {
+    "window_minutes": 5,
+    "stride_minutes": 1,
+    "min_samples": 15,
+    "max_gap_seconds": 120.0,
+    "flatline_min_minutes": 30.0
+  },
+  "selection": "Fold 1: require 2/2 each, maximize mean F1 across four detectors (seed 42 where applicable), then lower worst FA/day, higher q, lexical persistence",
+  "quantile": 0.9,
+  "persistence": "5/10",
+  "threshold_method": "numpy.quantile linear, strict >",
+  "secondary_budget": {
+    "max_fa_per_valid_day": 5.0,
+    "require_all_incidents": true,
+    "feasible_shared_rules": 0
+  },
+  "grid_quantiles": [
+    0.9,
+    0.95,
+    0.975,
+    0.99
+  ],
+  "grid_persistence": [
+    "1/1",
+    "3/5",
+    "5/10"
+  ],
+  "fold1": {
+    "inputs": {
+      "timeline": "9545c0ca05f917bba1523268056710eb038dd09c5befd38b6d06249ce0a5f679",
+      "features": "67f7e78e42a0a6d19e55d62147183ef81e84d8a063242978e596cd8bc612e91e"
+    },
+    "runs": [
+      {
+        "detector": "mad",
+        "seed": null,
+        "config": "outputs/issue9/artifacts/mad/fold1/config.json",
+        "config_sha256": "63db5a6130f6c43e0fe888259132a5cc6470e35b4ca2b5c7b231e69fe977f408",
+        "fit_commit": "ebdbfb6e33abb5c0c33f8092ec8a445e3fd27935",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/mad/fold1/calibration_scores.csv",
+            "sha256": "6dffa8ebe7dd8ac41ee630f1fed47a028c0e54a1816f9ee7bc5d2ccc88c106e6",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/mad/fold1/validation_scores.csv",
+            "sha256": "60c305dc06adaeea9ab7fcc239e70aef2056b9bc042df91e595c842a7f583c30",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "parameters": {
+            "scaling_constant": 1.4826,
+            "zero_mad_policy": "drop_constant_columns",
+            "aggregation": "log1p_mean_active",
+            "n_samples": 73482,
+            "n_features": 35,
+            "n_active_features": 35,
+            "constant_features": []
+          },
+          "preprocessing": "none (per-feature median and scaled MAD computed directly on reference train)",
+          "artifact": {
+            "filename": "stats-61147b6b47f24262a05f5314d9e0de9a.npz",
+            "sha256": "9166521ef9f27ff88412d7519f2987638370cddd10198e8a2013d07d873898d3"
+          }
+        },
+        "threshold": 2.7027331925882203
+      },
+      {
+        "detector": "ecod",
+        "seed": null,
+        "config": "outputs/issue9/artifacts/ecod/fold1/config.json",
+        "config_sha256": "8197ac7f4924e6722bab72d30d095b56def6c32556a0748cc5547f0e5c9b08fb",
+        "fit_commit": "abffb5d63470f8784908795022c5d5e773b95818",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/ecod/fold1/calibration_scores.csv",
+            "sha256": "98670171c3d9b71cb8401e43a8f0b57c71ae5749c4d95658e1bdbfa2d014c47d",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/ecod/fold1/validation_scores.csv",
+            "sha256": "b876680efbb3446be26241e9cc9c00416326fe7b75bf4686116380b21de56915",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "parameters": {
+            "n_samples": 73482,
+            "n_features": 35,
+            "zero_prob_floor": 1.3608589741845052e-05,
+            "tie_handling": "inclusive_both_tails",
+            "skewness_method": "sample_skewness_ddof1_const_zero"
+          },
+          "preprocessing": "none (univariate ECDFs are invariant to strictly increasing feature transformations)",
+          "artifact": {
+            "filename": "reference-f720a284c8d141ad98d1b489598a98d1.npz",
+            "sha256": "fc122770f246d001c5ffbfe91f862d89b7d48d0c08de35977f856bfefa12109e"
+          }
+        },
+        "threshold": 71.47789196401989
+      },
+      {
+        "detector": "isolation_forest",
+        "seed": 42,
+        "config": "outputs/issue9/artifacts/isolation_forest/fold1/seed42/config.json",
+        "config_sha256": "01669555d32b2b52dffa48d9ca17181eaca58309d787a0fec388b6b66fac56bd",
+        "fit_commit": "a707f76a97cf0fcd3ad1b6ff438ce565d7851f2a",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/isolation_forest/fold1/seed42/calibration_scores.csv",
+            "sha256": "902d07390c59c2bc8b46234d3e60be35a647f782db65c18debf647f23fa98468",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/isolation_forest/fold1/seed42/validation_scores.csv",
+            "sha256": "a7044e6d55c861dac198aec8e0047c423d3ab69d287a20bf120eaeda1399a560",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "preprocessing": "none (tree splits are invariant to per-feature affine rescaling)",
+          "artifact": {
+            "filename": "model-831a8a1c355a49fc9b1e90a3f5ea23ee.joblib",
+            "sha256": "3a5a3c7ef9ac86aa7052e5f11646f0b8c5657ab2a916815c13f7a4f5e8ad2a7b"
+          }
+        },
+        "threshold": 0.5483885512449428
+      },
+      {
+        "detector": "isolation_forest",
+        "seed": 7,
+        "config": "outputs/issue9/artifacts/isolation_forest/fold1/seed7/config.json",
+        "config_sha256": "24028c6da3fcf9cca58b982e0f2d58d4ec1d82b2a8057ea21de57bc0c636aef5",
+        "fit_commit": "a707f76a97cf0fcd3ad1b6ff438ce565d7851f2a",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/isolation_forest/fold1/seed7/calibration_scores.csv",
+            "sha256": "2d9bd95cd0cd47e4a905d9a086e35a575c999b40edf637a7457b82cb0faff930",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/isolation_forest/fold1/seed7/validation_scores.csv",
+            "sha256": "d167a0ec703bda6336c062653a39230427a3aac27eb6d71e77e84c3e44cb3682",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "preprocessing": "none (tree splits are invariant to per-feature affine rescaling)",
+          "artifact": {
+            "filename": "model-2ea730b317df4e9698ece6eb309c942d.joblib",
+            "sha256": "2d14b659ce4ed5ee20d777597ec454d14658a0ef3d36e51bda1e042f792b5b64"
+          }
+        },
+        "threshold": 0.551613927933663
+      },
+      {
+        "detector": "isolation_forest",
+        "seed": 123,
+        "config": "outputs/issue9/artifacts/isolation_forest/fold1/seed123/config.json",
+        "config_sha256": "f79e72bba01e90d07a52a314886ba016b37d0ef4f00f90420be8627a29862465",
+        "fit_commit": "a707f76a97cf0fcd3ad1b6ff438ce565d7851f2a",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/isolation_forest/fold1/seed123/calibration_scores.csv",
+            "sha256": "59740729379af0593271a158b26690ddc856b1cd0ba7d00658ba13214d5f0955",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/isolation_forest/fold1/seed123/validation_scores.csv",
+            "sha256": "dc914cb12e86159f1f83858a4d5e6443db8b0eb5818bca360baac69f5fe9354a",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "preprocessing": "none (tree splits are invariant to per-feature affine rescaling)",
+          "artifact": {
+            "filename": "model-22e701e7b9ba4630b6203f9d3046f20a.joblib",
+            "sha256": "bb97e97218f0d5d6c26e05a41f089a595d6421300dba339cbc2dd137cda0d538"
+          }
+        },
+        "threshold": 0.5537313576224638
+      },
+      {
+        "detector": "autoencoder",
+        "seed": 42,
+        "config": "outputs/issue9/artifacts/autoencoder/fold1/seed42/config.json",
+        "config_sha256": "711a251fd38dd3d8998754d8fb8c3c042248bc607b502ae5d7792b48ff76c919",
+        "fit_commit": "97dcf5477de624b74147f86dcf0565abd4cd221e",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/autoencoder/fold1/seed42/calibration_scores.csv",
+            "sha256": "13837a0f077e6d5520b32e248cfe514d7d1a057816584584a1381a9c1626fcf9",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/autoencoder/fold1/seed42/validation_scores.csv",
+            "sha256": "91111b2e3923bce0d7091aa34162341873cabb01b32c9290c054694c2d893120",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "architecture": [
+            35,
+            24,
+            8,
+            24,
+            35
+          ],
+          "preprocessing": "StandardScaler fitted on the first 80% of clean reference train",
+          "artifact": {
+            "filename": "weights-ec0630096da34fa598561bd8b7c7b80a.pt",
+            "sha256": "e44378c0723fb603653491906ea8d76dc50dc9bc424008d9abcbdc502835759a"
+          },
+          "scaler_artifact": {
+            "filename": "scaler-ec0630096da34fa598561bd8b7c7b80a.json",
+            "sha256": "9557e2d75bbb7483f588a6a6a193fd6f721f4cd6935ec549e05ea096c530b531"
+          }
+        },
+        "threshold": 0.026969327432336095
+      },
+      {
+        "detector": "autoencoder",
+        "seed": 7,
+        "config": "outputs/issue9/artifacts/autoencoder/fold1/seed7/config.json",
+        "config_sha256": "0723c393c62c28396d959621536e55d53f4918633ef4ea09359fc57fcdd678df",
+        "fit_commit": "97dcf5477de624b74147f86dcf0565abd4cd221e",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/autoencoder/fold1/seed7/calibration_scores.csv",
+            "sha256": "86f1052a721058d8c8aeada20f54e1a5ff67eafad2d9a69f9ad10aafd471c387",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/autoencoder/fold1/seed7/validation_scores.csv",
+            "sha256": "c697ae2b75e16766f92eef2671fb873e19f912c060cc7dedac07c7b555e903fb",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "architecture": [
+            35,
+            24,
+            8,
+            24,
+            35
+          ],
+          "preprocessing": "StandardScaler fitted on the first 80% of clean reference train",
+          "artifact": {
+            "filename": "weights-9cf14a7be6974c188b98c0dbcce08a79.pt",
+            "sha256": "008bb22258227bc7a7fda6ee52ecad4c14d0408d5aa05b69b37b532148f32949"
+          },
+          "scaler_artifact": {
+            "filename": "scaler-9cf14a7be6974c188b98c0dbcce08a79.json",
+            "sha256": "9557e2d75bbb7483f588a6a6a193fd6f721f4cd6935ec549e05ea096c530b531"
+          }
+        },
+        "threshold": 0.02290089995331419
+      },
+      {
+        "detector": "autoencoder",
+        "seed": 123,
+        "config": "outputs/issue9/artifacts/autoencoder/fold1/seed123/config.json",
+        "config_sha256": "e11b9bf647c0e77ed995c290585b468dc4de786bb3f98147b028669675da1c46",
+        "fit_commit": "97dcf5477de624b74147f86dcf0565abd4cd221e",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/autoencoder/fold1/seed123/calibration_scores.csv",
+            "sha256": "ff791c410f8e5dd2edc46408e714ec55e33cf092f5f29fa7fa459ad26cc7ab0a",
+            "rows": 15533
+          },
+          "validation": {
+            "path": "outputs/issue9/outputs/autoencoder/fold1/seed123/validation_scores.csv",
+            "sha256": "813756b20b98969455eb3edcde556bc8247e77695532d20e1c69e920b9e7b462",
+            "rows": 48487
+          }
+        },
+        "model_settings": {
+          "architecture": [
+            35,
+            24,
+            8,
+            24,
+            35
+          ],
+          "preprocessing": "StandardScaler fitted on the first 80% of clean reference train",
+          "artifact": {
+            "filename": "weights-a0460d9f757e42d496a50312f859bc7f.pt",
+            "sha256": "564060e51a8037bfa581c5844c04143f80b4f78a1889a8cc47c4a2cff960e216"
+          },
+          "scaler_artifact": {
+            "filename": "scaler-a0460d9f757e42d496a50312f859bc7f.json",
+            "sha256": "9557e2d75bbb7483f588a6a6a193fd6f721f4cd6935ec549e05ea096c530b531"
+          }
+        },
+        "threshold": 0.022610915173471784
+      }
+    ]
+  },
+  "fold2": {
+    "inputs": {
+      "timeline": "23072d78c9806ae3dc20e4f513440515848c692c59355fc5ec9aa61675c416eb",
+      "features": "5ba2564d5f070070233c3e7f25e68d78f803252403e3a9bdfa30f47f73d631a5"
+    },
+    "runs": [
+      {
+        "detector": "mad",
+        "seed": null,
+        "config": "outputs/issue9/artifacts/mad/fold2/config.json",
+        "config_sha256": "870dbf6ea359beed1c3f3cefc66db897fa3b2e32662f31f4a2be94b4ea025c87",
+        "fit_commit": "ebdbfb6e33abb5c0c33f8092ec8a445e3fd27935",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/mad/fold2/calibration_scores.csv",
+            "sha256": "4936977e375b036a34761eb8954f6adc72a609dc3a5b6aa34cbd44fef23b9103",
+            "rows": 13378
+          }
+        },
+        "model_settings": {
+          "parameters": {
+            "scaling_constant": 1.4826,
+            "zero_mad_policy": "drop_constant_columns",
+            "aggregation": "log1p_mean_active",
+            "n_samples": 118854,
+            "n_features": 35,
+            "n_active_features": 35,
+            "constant_features": []
+          },
+          "preprocessing": "none (per-feature median and scaled MAD computed directly on reference train)",
+          "artifact": {
+            "filename": "stats-ebfe7a0e7fc944dc9c4dc1d6097b6965.npz",
+            "sha256": "013779aa6ddd461a532d95e257bfb53a94e5791472843b13df1f670153a8d401"
+          }
+        },
+        "threshold": 2.8619218497342125,
+        "score_command": "python -m src.mad score --features outputs/issue9/test_features.csv --model-dir outputs/issue9/artifacts/mad/fold2 --out outputs/issue9/mad/test_scores.csv"
+      },
+      {
+        "detector": "ecod",
+        "seed": null,
+        "config": "outputs/issue9/artifacts/ecod/fold2/config.json",
+        "config_sha256": "bdc11d84a7bc40f2d6bc6cc6078802ad04b0db5e556462c6ecaf01dceaf95b03",
+        "fit_commit": "abffb5d63470f8784908795022c5d5e773b95818",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/ecod/fold2/calibration_scores.csv",
+            "sha256": "e36dad32e6066808b65ee0fb723e5fe01ea0a54fc77d477467037b43ed48249b",
+            "rows": 13378
+          }
+        },
+        "model_settings": {
+          "parameters": {
+            "n_samples": 118854,
+            "n_features": 35,
+            "zero_prob_floor": 8.413613226199992e-06,
+            "tie_handling": "inclusive_both_tails",
+            "skewness_method": "sample_skewness_ddof1_const_zero"
+          },
+          "preprocessing": "none (univariate ECDFs are invariant to strictly increasing feature transformations)",
+          "artifact": {
+            "filename": "reference-e83ab138df3d41dea8d129293c426abc.npz",
+            "sha256": "c082aa93794f295bd3abad2264ed749e32ba55fc0279ec3d2741e79e7c129139"
+          }
+        },
+        "threshold": 91.34420620381897,
+        "score_command": "python -m src.ecod score --features outputs/issue9/test_features.csv --model-dir outputs/issue9/artifacts/ecod/fold2 --out outputs/issue9/ecod/test_scores.csv"
+      },
+      {
+        "detector": "isolation_forest",
+        "seed": 42,
+        "config": "outputs/issue9/artifacts/isolation_forest/fold2/seed42/config.json",
+        "config_sha256": "7da25094886652e79f4f9a4b3b3cd2f1a5c0d6baf8396a0bdd18a205f533cb8e",
+        "fit_commit": "a707f76a97cf0fcd3ad1b6ff438ce565d7851f2a",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/isolation_forest/fold2/seed42/calibration_scores.csv",
+            "sha256": "5f92346560fd013f21b52bf64c6c5e497e56651b9bbe93ff1c64d83a83b0e2c9",
+            "rows": 13378
+          }
+        },
+        "model_settings": {
+          "preprocessing": "none (tree splits are invariant to per-feature affine rescaling)",
+          "artifact": {
+            "filename": "model-9b2959317f3a44ff86d2a4c23b2d4925.joblib",
+            "sha256": "e86ea4aeed03841d6c028a4c393536da4ce09e973a06b3e50a0b8dd795e3d012"
+          }
+        },
+        "threshold": 0.6332415242288275,
+        "score_command": "python -m src.isolation_forest score --features outputs/issue9/test_features.csv --model-dir outputs/issue9/artifacts/isolation_forest/fold2/seed42 --out outputs/issue9/isolation_forest/test_scores.csv"
+      },
+      {
+        "detector": "autoencoder",
+        "seed": 42,
+        "config": "outputs/issue9/artifacts/autoencoder/fold2/seed42/config.json",
+        "config_sha256": "a4885e3dca63894a16372373db25fb1f4552a9d0469c7ecd07d38079d74e667f",
+        "fit_commit": "97dcf5477de624b74147f86dcf0565abd4cd221e",
+        "score_files": {
+          "calibration": {
+            "path": "outputs/issue9/outputs/autoencoder/fold2/seed42/calibration_scores.csv",
+            "sha256": "8c0ec78d69d98247f07649cb260d5948e4f21268229f6cda9f5077c9871becfa",
+            "rows": 13378
+          }
+        },
+        "model_settings": {
+          "architecture": [
+            35,
+            24,
+            8,
+            24,
+            35
+          ],
+          "preprocessing": "StandardScaler fitted on the first 80% of clean reference train",
+          "artifact": {
+            "filename": "weights-b29bb09e48a5413eab8cd66ce50034a2.pt",
+            "sha256": "067230255d7414d4fb593049f59d04ee73d97dc4d3b2513d9a21e748bb5c0afe"
+          },
+          "scaler_artifact": {
+            "filename": "scaler-b29bb09e48a5413eab8cd66ce50034a2.json",
+            "sha256": "5d69c2a26d596379fcbd46d51222eadea95a6dc28c41ee0bad99bb10035a7fa9"
+          }
+        },
+        "threshold": 0.06005716175950984,
+        "score_command": "python -m src.autoencoder score --features outputs/issue9/test_features.csv --model-dir outputs/issue9/artifacts/autoencoder/fold2/seed42 --out outputs/issue9/autoencoder/test_scores.csv"
+      }
+    ]
+  }
+}
