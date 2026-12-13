@@ -269,10 +269,6 @@ def score_panel(
     return {"alert_minutes": int(alert.sum()), "invalid_minutes": int(invalid.sum())}
 
 
-def load_aligned(scores_path: Path, timeline: pd.DataFrame, split: str) -> pd.DataFrame:
-    return align_split(load_scores(scores_path), timeline, split)
-
-
 def alert_window(
     aligned: pd.DataFrame, threshold: float, persistence: Tuple[int, int], start, end,
 ) -> Tuple[pd.DataFrame, list]:
@@ -320,7 +316,7 @@ def plot_score_timeline(
     rule = parse_persistence(persistence)
     timeline = load_timeline(timeline_path)
     value, value_label = resolve_threshold(threshold, calibration_path, quantile)
-    aligned, episodes = alert_window(load_aligned(scores_path, timeline, split), value, rule, start, end)
+    aligned, episodes = alert_window(align_split(load_scores(scores_path), timeline, split), value, rule, start, end)
     false_eps = sum(not e["overlaps_incident"] for e in episodes)
 
     fig, ax = plt.subplots(figsize=(13, 4.2))
@@ -374,7 +370,7 @@ def plot_comparison(
     panels = []
     for name, scores_path, cal_path in detectors:
         value, value_label = resolve_threshold(thresholds.get(name), cal_path, quantile)
-        aligned, episodes = alert_window(load_aligned(scores_path, timeline, split), value, rule, start, end)
+        aligned, episodes = alert_window(align_split(load_scores(scores_path), timeline, split), value, rule, start, end)
         panels.append((name, aligned, value, value_label, episodes))
     reference = panels[0][1]["timestamp"]
     for name, aligned, *_ in panels[1:]:
