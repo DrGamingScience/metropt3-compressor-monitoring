@@ -94,3 +94,42 @@ python -m src.mad explain \
   - Ngưỡng `calibration` (`q=0.99`): `3.0012088191954405`
   - Theo phút: `TP = 23`, `FP = 130`, `FN = 2,838`, `TN = 28,551`; `AP = 0.5886`, `Precision = 0.1503`, `Recall = 0.0080`, `F1 = 0.0153`.
   - Sự cố & cảnh báo: phát hiện `1/1` sự cố (`E03`, cảnh báo đầu lúc `2020-06-06T19:46:00`, độ trễ `2,026.0` phút); tổng `117` đợt cảnh báo, trong đó `115` đợt báo giả trên `21.9042` ngày hợp lệ (`5.25` đợt/ngày).
+
+## Bàn giao 2-fold cho #24
+
+MAD chạy tất định một lần mỗi fold với thuật toán và CLI hiện có tại commit
+`ebdbfb6` (Python 3.13.9, NumPy 2.3.5, pandas 2.3.3). SHA-256 của feature
+và timeline trùng với các gói ECOD, Isolation Forest và Autoencoder. Ba file
+score khớp từng timestamp với timeline và các gói còn lại.
+
+| Fold | Train tham chiếu | Calibration | Validation |
+|---|---:|---:|---:|
+| Fold 1 | 73.482 | 15.533 | 48.487 |
+| Fold 2 | 118.854 | 13.378 | — |
+
+Cả hai artifact đã nạp lại thành công với 35/35 đặc trưng hoạt động.
+Gói ZIP gồm hai artifact, ba CSV score và `verification.json` ghi checksum
+cho đầu vào và các tệp bàn giao.
+
+```powershell
+foreach ($fold in 'fold1', 'fold2') {
+    $data = "data/processed/$fold"
+    $model = "artifacts/mad/$fold"
+    python -m src.mad fit --features "$data/features.csv" --timeline "$data/timeline.csv" --model-dir $model
+    if ($LASTEXITCODE -ne 0) { throw "MAD fit failed for $fold" }
+    python -m src.mad export --features "$data/features.csv" --timeline "$data/timeline.csv" --model-dir $model --out-dir "outputs/mad/$fold"
+    if ($LASTEXITCODE -ne 0) { throw "MAD export failed for $fold" }
+}
+```
+
+Lệnh export tạo một CSV validation rỗng ở Fold 2 vì fold này không có split
+validation. Gói bàn giao bỏ CSV rỗng đó. Fold 2 test dành cho #9 sau khi khóa
+cấu hình.
+
+**Kiểm tra nhanh trên Fold 1 validation** với `q=0.90`, `m/k=5/10`: AP
+0,1732, F1 0,4112, precision 0,3196, recall 0,5765 và 10,10 đợt báo giả
+mỗi ngày hợp lệ. Phát hiện 2/2 sự cố, trễ E01 31 phút và E02 0 phút.
+Đây là một cấu hình minh họa cho bước kiểm tra đầu ra của #24.
+
+- [Pre-release MAD #24](https://github.com/DrGamingScience/metropt3-compressor-monitoring/releases/tag/mad-issue-24-2fold-v1)
+- SHA-256 của ZIP là `a97227bc9ec00575e44e117e39b3bdc2438ed7293d1687114131b85d75f41b3f`.
