@@ -110,3 +110,52 @@ training log, feature summary, verification và danh sách phiên bản thư vi�
 File feature/timeline đầy đủ được tái tạo bằng lệnh build ở trên; checksum
 được ghi trong config. Sau khi giải nén, dùng lệnh `export` ở trên để kiểm tra
 lại score. #9 chọn ngưỡng từ calibration và khóa cấu hình trước khi chấm test.
+
+## Bàn giao 2-fold cho #24
+
+Dùng các bảng của giao thức 2-fold expanding-window (#22). Cấu hình feature
+dùng cửa sổ 5 phút, stride 1 phút, ít nhất 15 mẫu, khoảng cách tối đa 120 giây
+giữa mẫu và lọc flatline từ 30 phút. Các lần fit giữ nguyên kiến trúc và tham số
+huấn luyện baseline. Fold 2 dùng seed 42 theo quy ước của #24.
+
+Chạy từ thư mục gốc bằng PowerShell với môi trường Python 3.13 và PyTorch
+2.10.0 đã kích hoạt. Nếu cần tạo lại bảng, chạy
+`python scripts/build_features.py --protocol all-folds` với CSV thô ở đường dẫn
+mặc định hoặc truyền `--csv-path`.
+
+```powershell
+foreach ($seed in 42, 7, 123) {
+    $model = "artifacts/autoencoder/fold1/seed$seed"
+    $out = "outputs/autoencoder/fold1/seed$seed"
+    python -m src.autoencoder fit --features data/processed/fold1/features.csv --timeline data/processed/fold1/timeline.csv --model-dir $model --seed $seed
+    if ($LASTEXITCODE -ne 0) { throw "Fit Fold 1 seed $seed failed" }
+    python -m src.autoencoder export --features data/processed/fold1/features.csv --timeline data/processed/fold1/timeline.csv --model-dir $model --out-dir $out
+    if ($LASTEXITCODE -ne 0) { throw "Export Fold 1 seed $seed failed" }
+}
+
+$model = "artifacts/autoencoder/fold2/seed42"
+$out = "outputs/autoencoder/fold2/seed42"
+python -m src.autoencoder fit --features data/processed/fold2/features.csv --timeline data/processed/fold2/timeline.csv --model-dir $model --seed 42
+if ($LASTEXITCODE -ne 0) { throw "Fit Fold 2 failed" }
+python -m src.autoencoder export --features data/processed/fold2/features.csv --timeline data/processed/fold2/timeline.csv --model-dir $model --out-dir $out --split calibration
+if ($LASTEXITCODE -ne 0) { throw "Export Fold 2 failed" }
+```
+
+CSV bàn giao có hai cột `timestamp,score`. Mỗi thư mục model chứa
+`config.json`, weights và scaler của lần fit tương ứng. Fold 2 test được
+dành cho bước đánh giá sau khi #9 khóa cấu hình trên Fold 1.
+
+| Fold | Seed | Train tham chiếu | Calibration | Validation | Epoch tốt nhất |
+|---|---:|---:|---:|---:|---:|
+| Fold 1 | 42 | 73.482 | 15.533 | 48.487 | 138 |
+| Fold 1 | 7 | 73.482 | 15.533 | 48.487 | 142 |
+| Fold 1 | 123 | 73.482 | 15.533 | 48.487 | 199 |
+| Fold 2 | 42 | 118.854 | 13.378 | — | 35 |
+
+Các CSV khớp từng timestamp hợp lệ theo timeline và mọi score đều hữu hạn.
+Cả bốn model đã được nạp lại với kiểm tra checksum. Lần fit dùng Python 3.13.9,
+PyTorch 2.10.0 CPU và commit `97dcf54`. Gói ZIP chứa `verification.json` ghi
+phiên bản thư viện, SHA-256 đầu vào và SHA-256 của từng tệp bàn giao.
+
+- [Pre-release Autoencoder #24](https://github.com/DrGamingScience/metropt3-compressor-monitoring/releases/tag/autoencoder-issue-24-2fold-v1)
+- SHA-256 của `autoencoder-issue-24-2fold-v1.zip` là `9d6f552349b85a3f43a0a27b4c8b96a981a75fe2d9b50f5651cd748cd62cb83c`.

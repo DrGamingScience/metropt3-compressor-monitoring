@@ -295,8 +295,10 @@ def main(argv=None):
         if name == 'fit':
             command.add_argument('--max-epochs', type=int, default=DEFAULTS['max_epochs'])
             command.add_argument('--patience', type=int, default=DEFAULTS['patience'])
+            command.add_argument('--seed', type=int, default=DEFAULTS['seed'])
         elif name == 'export':
             command.add_argument('--out-dir', type=Path, required=True)
+            command.add_argument('--split', choices=['calibration', 'validation'])
         else:
             command.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
@@ -307,7 +309,7 @@ def main(argv=None):
     if args.command == 'fit':
         train = reference_rows(features, timeline)
         bundle = fit(train[FEATURE_COLUMNS].to_numpy(), max_epochs=args.max_epochs,
-                     patience=args.patience, verbose=True)
+                     patience=args.patience, seed=args.seed, verbose=True)
         git = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=Path(__file__).resolve().parents[1],
                              capture_output=True, text=True, check=True)
         meta = {'git_commit': git.stdout.strip(), 'source': {
@@ -325,7 +327,8 @@ def main(argv=None):
         return
     bundle = load(args.model_dir)
     if args.command == 'export':
-        for split in ['calibration', 'validation']:
+        splits = [args.split] if args.split else ['calibration', 'validation']
+        for split in splits:
             rows = _selected_rows(features, timeline, timeline.split.eq(split) & timeline.is_valid.eq(1))
             _write_scores(bundle, rows, args.out_dir / f'{split}_scores.csv')
             print(f'{split}: {len(rows)} rows')
