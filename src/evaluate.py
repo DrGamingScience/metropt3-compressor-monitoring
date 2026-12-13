@@ -381,7 +381,7 @@ def parse_persistence(persistence: str | tuple[int, int]) -> tuple[int, int]:
     return (m, k)
 
 
-def _validate_aligned_df(aligned_df: pd.DataFrame) -> pd.DataFrame:
+def validate_aligned_df(aligned_df: pd.DataFrame) -> pd.DataFrame:
     """Validate and normalize an aligned DataFrame for Layer-2 metric functions."""
     required = ["timestamp", "is_valid", "label", "event_id", "score"]
     missing = [col for col in required if col not in aligned_df.columns]
@@ -467,7 +467,7 @@ def compute_alert_mask(
     """Compute causal `m/k` persistence boolean alert mask for `aligned_df`."""
     threshold_val = _validate_threshold(threshold)
     m, k = parse_persistence(persistence)
-    df = _validate_aligned_df(aligned_df)
+    df = validate_aligned_df(aligned_df)
     return _compute_alert_mask_validated(df, threshold_val, m, k)
 
 
@@ -520,6 +520,19 @@ def _extract_alert_episodes_from_mask(
     return episodes
 
 
+def extract_alert_episodes_from_mask(
+    aligned_df: pd.DataFrame, alert_mask: np.ndarray
+) -> list[dict[str, Any]]:
+    """Group alerts from a positional boolean mask, preserving prior alert history."""
+    df = validate_aligned_df(aligned_df)
+    mask = np.asarray(alert_mask)
+    if mask.shape != (len(df),) or mask.dtype != np.dtype(bool):
+        raise ValueError("alert_mask must contain one boolean per aligned row.")
+    if np.any(mask & (df["is_valid"].to_numpy() == 0)):
+        raise ValueError("alert_mask cannot flag invalid rows.")
+    return _extract_alert_episodes_from_mask(df, mask)
+
+
 def extract_alert_episodes(
     aligned_df: pd.DataFrame,
     threshold: float,
@@ -528,7 +541,7 @@ def extract_alert_episodes(
     """Group consecutive valid alert minutes (under `m/k` persistence) into episodes."""
     threshold_val = _validate_threshold(threshold)
     m, k = parse_persistence(persistence)
-    df = _validate_aligned_df(aligned_df)
+    df = validate_aligned_df(aligned_df)
     alert_mask = _compute_alert_mask_validated(df, threshold_val, m, k)
     return _extract_alert_episodes_from_mask(df, alert_mask)
 
@@ -592,7 +605,7 @@ def evaluate_incidents(
     """Evaluate detection and delay for each incident (`event_id != ''`) in `aligned_df`."""
     threshold_val = _validate_threshold(threshold)
     m, k = parse_persistence(persistence)
-    df = _validate_aligned_df(aligned_df)
+    df = validate_aligned_df(aligned_df)
     alert_mask = _compute_alert_mask_validated(df, threshold_val, m, k)
     return _evaluate_incidents_from_mask(df, alert_mask)
 

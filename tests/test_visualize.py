@@ -13,7 +13,7 @@ import pytest
 
 from src import visualize as viz
 from src.audit import ANALOG_SENSORS, INCIDENTS
-from src.evaluate import align_split, extract_alert_episodes, load_scores, load_timeline
+from src.evaluate import align_split, compute_alert_mask, extract_alert_episodes, load_scores, load_timeline
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO_ROOT / "examples"
@@ -56,10 +56,12 @@ def test_example_timeline_matches_spec_expectations():
     assert viz.event_intervals(aligned) == {
         "DEMO-1": (pd.Timestamp("2020-06-10 10:07"), pd.Timestamp("2020-06-10 10:12"))
     }
+    window, episodes = viz.alert_window(aligned, 0.80, (1, 1), None, None)
     fig, ax = plt.subplots()
-    stats = viz.score_panel(ax, aligned, 0.80, "threshold = 0.8")
+    stats = viz.score_panel(ax, window, 0.80, "threshold = 0.8")
     plt.close(fig)
     assert stats == {"alert_minutes": 4, "invalid_minutes": 1}
+    assert episodes == extract_alert_episodes(aligned, 0.80)
 
 
 def test_timeline_cli_renders_png(tmp_path):
@@ -220,4 +222,101 @@ def test_parse_thresholds_rejects_duplicates():
 def test_compare_rejects_names_that_match_no_detector(tmp_path, extra, calibration, message):
     with pytest.raises(ValueError, match=message):
         viz.main(compare_args(tmp_path, *extra, calibration=calibration))
+    assert not (tmp_path / "x.png").exists()
+
+
+def _persistence_tables(tmp_path):
+    """One validation day: is_valid=0 at 00:40, incident INC-1 at 01:00-01:09."""
+    ts = pd.date_range("2020-06-10 00:00", periods=120, freq="1min")
+    rng = np.random.default_rng(3)
+    score = rng.uniform(0.0, 1.0, len(ts))
+    timeline = pd.DataFrame({
+        "timestamp": ts.strftime("%Y-%m-%dT%H:%M:%S"), "split": "validation",
+        "is_valid": 1, "label": 0, "event_id": "",
+    })
+    timeline.loc[40, "is_valid"] = 0
+    timeline.loc[60:69, ["label", "event_id"]] = [1, "INC-1"]
+    valid = timeline["is_valid"] == 1
+    scores = pd.DataFrame({"timestamp": timeline.loc[valid, "timestamp"], "score": score[valid.to_numpy()]})
+    t_path, s_path = tmp_path / "timeline.csv", tmp_path / "scores.csv"
+    timeline.to_csv(t_path, index=False)
+    scores.to_csv(s_path, index=False)
+    return s_path, t_path
+
+
+@pytest.mark.parametrize("rule", [(1, 1), (3, 5), (5, 10)])
+def test_alert_window_matches_evaluator_mask_and_episodes(tmp_path, rule):
+    s_path, t_path = _persistence_tables(tmp_path)
+    aligned = align_split(load_scores(s_path), load_timeline(t_path), "validation")
+    window, episodes = viz.alert_window(aligned, 0.6, rule, None, None)
+    np.testing.assert_array_equal(window["alert"].to_numpy(), compute_alert_mask(aligned, 0.6, rule))
+    assert episodes == extract_alert_episodes(aligned, 0.6, rule)
+
+
+def test_zoomed_window_keeps_persistence_history(tmp_path):
+    s_path, t_path = _persistence_tables(tmp_path)
+    aligned = align_split(load_scores(s_path), load_timeline(t_path), "validation")
+    full = compute_alert_mask(aligned, 0.5, (3, 5))
+    for start in range(1, 100):
+        stamp = aligned["timestamp"].iloc[start].strftime("%Y-%m-%dT%H:%M:%S")
+        window, _ = viz.alert_window(aligned, 0.5, (3, 5), stamp, None)
+        np.testing.assert_array_equal(window["alert"].to_numpy(), full[start:])
+    # Cutting before computing the mask would lose history at some window start.
+    assert any(
+        compute_alert_mask(aligned.iloc[start:].reset_index(drop=True), 0.5, (3, 5))[0] != full[start]
+        for start in range(1, 100)
+    )
+
+
+def test_alert_window_normalizes_timestamps_and_missing_event_ids(tmp_path):
+    s_path, t_path = _persistence_tables(tmp_path)
+    aligned = align_split(load_scores(s_path), load_timeline(t_path), "validation")
+    start = "2020-06-10T00:30:00"
+    expected_window, expected_episodes = viz.alert_window(aligned, 0.6, (3, 5), start, None)
+    aligned["timestamp"] = aligned["timestamp"].dt.strftime("%Y-%m-%dT%H:%M:%S")
+    aligned.loc[aligned["label"] == 0, "event_id"] = np.nan
+
+    window, episodes = viz.alert_window(aligned, 0.6, (3, 5), start, None)
+
+    pd.testing.assert_frame_equal(window, expected_window)
+    assert episodes == expected_episodes
+
+
+def test_cli_persistence_reduces_alerts_and_renders(tmp_path, monkeypatch):
+    s_path, t_path = _persistence_tables(tmp_path)
+    common = ["--timeline", str(t_path), "--split", "validation"]
+    drawn_counts = []
+    score_panel = viz.score_panel
+
+    def record_panel(*args, **kwargs):
+        stats = score_panel(*args, **kwargs)
+        drawn_counts.append(int(args[1]["alert"].sum()))
+        return stats
+
+    monkeypatch.setattr(viz, "score_panel", record_panel)
+    viz.main(["timeline", "--scores", str(s_path), "--threshold", "0.6", "--persistence", "5/10",
+              "--out", str(tmp_path / "t.png"), *common])
+    viz.main(["compare", "--detector", "A", str(s_path), "-", "--detector", "B", str(s_path), "-",
+              "--threshold", "A=0.6", "--threshold", "B=0.6", "--persistence", "3/5",
+              "--out", str(tmp_path / "c.png"), *common])
+
+    assert is_png(tmp_path / "t.png") and is_png(tmp_path / "c.png")
+    aligned = align_split(load_scores(s_path), load_timeline(t_path), "validation")
+    baseline = compute_alert_mask(aligned, 0.6, (1, 1)).sum()
+    timeline_count = compute_alert_mask(aligned, 0.6, (5, 10)).sum()
+    comparison_count = compute_alert_mask(aligned, 0.6, (3, 5)).sum()
+    assert timeline_count < comparison_count < baseline
+    assert drawn_counts == [timeline_count, comparison_count, comparison_count]
+
+
+@pytest.mark.parametrize("bad", ["0/5", "3/2", "abc", "3-5"])
+@pytest.mark.parametrize("command", ["timeline", "compare"])
+def test_cli_rejects_bad_persistence(tmp_path, capsys, command, bad):
+    s_path, t_path = _persistence_tables(tmp_path)
+    args = (["timeline", "--scores", str(s_path), "--threshold", "0.6"] if command == "timeline"
+            else ["compare", "--detector", "A", str(s_path), "-", "--threshold", "A=0.6"])
+    with pytest.raises(SystemExit):
+        viz.main([*args, "--timeline", str(t_path), "--split", "validation",
+                  "--persistence", bad, "--out", str(tmp_path / "x.png")])
+    assert "--persistence" in capsys.readouterr().err
     assert not (tmp_path / "x.png").exists()

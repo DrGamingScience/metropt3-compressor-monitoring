@@ -56,6 +56,29 @@ Tùy chọn chung: `--start`/`--end` cắt khung thời gian (đầu mút phải
 CALIBRATION của detector đó có thể là `-`. Khi #9 khóa ngưỡng, truyền ngưỡng
 khóa bằng các tùy chọn này và đổi `--split test`.
 
+`--persistence m/k` (cho `timeline` và `compare`, mặc định `1/1`) vẽ phút cảnh
+báo theo đúng quy tắc của bộ chấm #23: phút `t` cảnh báo khi score vượt ngưỡng
+và có ít nhất `m` trong `k` phút hợp lệ liên tiếp gần nhất vượt ngưỡng. Lịch sử
+reset ở phút `is_valid=0` hoặc khi timeline thiếu phút. Mặt nạ được tính trên
+cả split rồi mới cắt theo `--start`/`--end`, nên các phút đầu khung phóng to
+vẫn giữ lịch sử như trong `python -m src.evaluate`. Số phút cảnh báo và số đợt
+trên tiêu đề vì vậy khớp với báo cáo của bộ chấm trên cùng khung thời gian.
+Với `1/1`, phút cảnh báo và số đợt giống hệt bản trước.
+
+Ví dụ trên giao thức 2-Fold: Fold 1 `validation`, phóng to quanh `E01`, với
+cấu hình `q=0.95`, `5/10` (cấu hình `BEST` của `--grid` cho Isolation Forest
+trên Fold 1, chưa phải cấu hình khóa của #9):
+
+```bash
+python -m src.visualize compare \
+  --detector "Isolation Forest" outputs/isolation_forest/fold1/seed42/validation_scores.csv outputs/isolation_forest/fold1/seed42/calibration_scores.csv \
+  --detector ECOD outputs/ecod/fold1/validation_scores.csv outputs/ecod/fold1/calibration_scores.csv \
+  --timeline data/processed/fold1/timeline.csv --split validation \
+  --quantile 0.95 --persistence 5/10 \
+  --start 2020-04-17T18:00:00 --end 2020-04-19T06:00:00 \
+  --out docs/figures/timelines/fold1_compare_E01.png
+```
+
 ## Cách đọc từng hình
 
 Quy ước chung: vùng **hồng** là khoảng sự cố được báo cáo, vùng **xám gạch
@@ -83,7 +106,8 @@ CSV gốc của UCI.
 - Đường xanh: score theo phút, càng cao càng bất thường. Đường bị ngắt ở các
   phút `is_valid=0` (không có score), các phút này được tô xám.
 - Đường cam nét đứt: ngưỡng, ghi rõ nguồn (ví dụ `calibration Q99 = 0.627327`).
-- Chấm đỏ: phút cảnh báo, tức `score > threshold` tại phút hợp lệ.
+- Chấm đỏ: phút cảnh báo, tức `score > threshold` tại phút hợp lệ (thêm điều
+  kiện `m/k` khi có `--persistence`; chú thích và tiêu đề ghi quy tắc đang dùng).
 - Tiêu đề: số phút cảnh báo, số đợt cảnh báo (các phút cảnh báo liền nhau;
   một phút mất dữ liệu ngắt đợt) và số đợt nằm hoàn toàn ngoài khoảng sự cố,
   tính trong khung thời gian đang vẽ.

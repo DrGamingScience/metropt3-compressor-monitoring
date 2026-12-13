@@ -16,17 +16,22 @@ already produces:
   per detector (scores live on different scales, so each keeps its own axis
   and threshold), plus an alert raster that lines them up minute by minute.
 
-Thresholds follow the evaluator (#8): ``score > threshold`` raises an alert
-and a threshold is either given or taken as a quantile of the calibration
-scores via ``src.evaluate.compute_quantile_threshold``.
+Thresholds and alerts follow the evaluator (#8, #23): a threshold is either
+given or taken as a quantile of the calibration scores via
+``src.evaluate.compute_quantile_threshold``, and alert minutes come from
+``src.evaluate.compute_alert_mask`` with the ``--persistence m/k`` rule
+(default ``1/1``, i.e. ``score > threshold``). The mask is computed on the
+whole split before ``--start``/``--end`` cut the window, so the first minutes
+of a zoomed figure keep their persistence history, as in the evaluator.
 
 CLI
 ---
     python -m src.visualize raw      --raw-csv RAW.csv --out-dir DIR [--incident E03 ...]
     python -m src.visualize timeline --scores S.csv --timeline T.csv --split validation
-                                     (--threshold X | --calibration-scores C.csv) --out F.png
+                                     (--threshold X | --calibration-scores C.csv)
+                                     [--persistence m/k] --out F.png
     python -m src.visualize compare  --detector NAME VAL.csv CAL.csv [...] --timeline T.csv
-                                     --split validation --out F.png
+                                     --split validation [--persistence m/k] --out F.png
 """
 
 import argparse
@@ -44,11 +49,15 @@ from matplotlib.patches import Patch  # noqa: E402
 
 from src.audit import ANALOG_SENSORS, INCIDENTS, SENSOR_METADATA, load_raw_metropt  # noqa: E402
 from src.evaluate import (  # noqa: E402
+    DEFAULT_PERSISTENCE,
     align_split,
+    compute_alert_mask,
     compute_quantile_threshold,
-    extract_alert_episodes,
     load_scores,
     load_timeline,
+    extract_alert_episodes_from_mask,
+    parse_persistence,
+    validate_aligned_df,
 )
 
 SENSOR_LABELS = {
@@ -236,8 +245,11 @@ def resolve_threshold(
     return value, f"calibration Q{quantile * 100:g} = {value:.6g}"
 
 
-def score_panel(ax, aligned: pd.DataFrame, threshold: float, threshold_label: str, log: bool = False) -> Dict[str, int]:
-    """Draw score, threshold, incidents, invalid minutes and alert minutes on ``ax``."""
+def score_panel(
+    ax, aligned: pd.DataFrame, threshold: float, threshold_label: str, log: bool = False,
+    alert_label: str = "alert minute (score > threshold)",
+) -> Dict[str, int]:
+    """Draw score, threshold, incidents, invalid minutes and the ``alert`` column on ``ax``."""
     one_min = pd.Timedelta(minutes=1)
     shade(ax, event_intervals(aligned).values(), COLORS["incident"], INCIDENT_ALPHA)
     invalid = aligned["is_valid"].to_numpy() == 0
@@ -246,10 +258,10 @@ def score_panel(ax, aligned: pd.DataFrame, threshold: float, threshold_label: st
     # NaN scores at invalid minutes break the line.
     ax.plot(aligned["timestamp"], aligned["score"], color=COLORS["signal"], lw=0.6, zorder=2)
     ax.axhline(threshold, color=COLORS["threshold"], ls="--", lw=1.1, zorder=3, label=threshold_label)
-    alert = (aligned["is_valid"].to_numpy() == 1) & (aligned["score"].to_numpy() > threshold)
+    alert = aligned["alert"].to_numpy(dtype=bool)
     ax.scatter(
         aligned.loc[alert, "timestamp"], aligned.loc[alert, "score"],
-        s=4, color=COLORS["alert"], zorder=4, label="alert minute (score > threshold)",
+        s=4, color=COLORS["alert"], zorder=4, label=alert_label,
     )
     if log:
         ax.set_yscale("log")
@@ -257,9 +269,30 @@ def score_panel(ax, aligned: pd.DataFrame, threshold: float, threshold_label: st
     return {"alert_minutes": int(alert.sum()), "invalid_minutes": int(invalid.sum())}
 
 
-def load_aligned(scores_path: Path, timeline: pd.DataFrame, split: str, start, end) -> pd.DataFrame:
-    aligned = align_split(load_scores(scores_path), timeline, split)
-    return clip_window(aligned, start, end).reset_index(drop=True)
+def load_aligned(scores_path: Path, timeline: pd.DataFrame, split: str) -> pd.DataFrame:
+    return align_split(load_scores(scores_path), timeline, split)
+
+
+def alert_window(
+    aligned: pd.DataFrame, threshold: float, persistence: Tuple[int, int], start, end,
+) -> Tuple[pd.DataFrame, list]:
+    """Add the evaluator's ``alert`` column on the whole split, then cut the window.
+
+    Returns the window and its alert episodes (``src.evaluate`` grouping), so the
+    counts in a figure title match ``python -m src.evaluate`` on the same rows.
+    """
+    full = validate_aligned_df(aligned)
+    full["alert"] = compute_alert_mask(full, threshold, persistence)
+    window = clip_window(full, start, end).reset_index(drop=True)
+    episodes = extract_alert_episodes_from_mask(window, window["alert"].to_numpy(dtype=bool))
+    return window, episodes
+
+
+def alert_label(persistence: Tuple[int, int]) -> str:
+    if tuple(persistence) == (1, 1):
+        return "alert minute (score > threshold)"
+    m, k = persistence
+    return f"alert minute (score > threshold, ≥{m} of last {k} valid minutes)"
 
 
 def legend_handles(ax) -> list:
@@ -282,22 +315,23 @@ def plot_score_timeline(
     start: Optional[str] = None,
     end: Optional[str] = None,
     log: bool = False,
+    persistence: str | Tuple[int, int] = DEFAULT_PERSISTENCE,
 ) -> Path:
+    rule = parse_persistence(persistence)
     timeline = load_timeline(timeline_path)
-    aligned = load_aligned(scores_path, timeline, split, start, end)
     value, value_label = resolve_threshold(threshold, calibration_path, quantile)
-    episodes = extract_alert_episodes(aligned, value)
+    aligned, episodes = alert_window(load_aligned(scores_path, timeline, split), value, rule, start, end)
     false_eps = sum(not e["overlaps_incident"] for e in episodes)
 
     fig, ax = plt.subplots(figsize=(13, 4.2))
-    stats = score_panel(ax, aligned, value, value_label, log=log)
+    stats = score_panel(ax, aligned, value, value_label, log=log, alert_label=alert_label(rule))
     ax.set_ylabel("anomaly score (higher = more anomalous)")
     ax.set_xlabel("Time (2020), 1-minute scoring grid")
     ax.set_xlim(aligned["timestamp"].iloc[0], aligned["timestamp"].iloc[-1] + pd.Timedelta(minutes=1))
     format_time_axis(ax)
     ax.legend(handles=legend_handles(ax), loc="upper left", fontsize=8, ncol=2, framealpha=0.9)
     ax.set_title(
-        f"{label} · {split} · {stats['alert_minutes']:,} alert minutes in {len(episodes)} episodes "
+        f"{label} · {split} · {rule[0]}/{rule[1]} · {stats['alert_minutes']:,} alert minutes in {len(episodes)} episodes "
         f"({false_eps} outside reported incidents) · {stats['invalid_minutes']:,} invalid minutes",
         loc="left", fontsize=10, fontweight="bold",
     )
@@ -318,8 +352,10 @@ def plot_comparison(
     log_scale: Sequence[str] = (),
     start: Optional[str] = None,
     end: Optional[str] = None,
+    persistence: str | Tuple[int, int] = DEFAULT_PERSISTENCE,
 ) -> Path:
     """One score panel per detector plus a shared alert raster, all on one time axis."""
+    rule = parse_persistence(persistence)
     if not detectors:
         raise ValueError("need at least one detector")
     thresholds = thresholds or {}
@@ -337,11 +373,11 @@ def plot_comparison(
 
     panels = []
     for name, scores_path, cal_path in detectors:
-        aligned = load_aligned(scores_path, timeline, split, start, end)
         value, value_label = resolve_threshold(thresholds.get(name), cal_path, quantile)
-        panels.append((name, aligned, value, value_label))
+        aligned, episodes = alert_window(load_aligned(scores_path, timeline, split), value, rule, start, end)
+        panels.append((name, aligned, value, value_label, episodes))
     reference = panels[0][1]["timestamp"]
-    for name, aligned, _, _ in panels[1:]:
+    for name, aligned, *_ in panels[1:]:
         if not aligned["timestamp"].reset_index(drop=True).equals(reference.reset_index(drop=True)):
             raise ValueError(f"{name}: timestamps differ from {panels[0][0]} on the same split/window")
 
@@ -350,9 +386,8 @@ def plot_comparison(
         n + 1, 1, figsize=(13, 2.4 * n + 1.6), sharex=True,
         gridspec_kw={"height_ratios": [3] * n + [0.45 * n + 0.4]},
     )
-    for ax, (name, aligned, value, value_label) in zip(axes, panels):
-        stats = score_panel(ax, aligned, value, value_label, log=name in log_scale)
-        episodes = extract_alert_episodes(aligned, value)
+    for ax, (name, aligned, value, value_label, episodes) in zip(axes, panels):
+        stats = score_panel(ax, aligned, value, value_label, log=name in log_scale, alert_label=alert_label(rule))
         false_eps = sum(not e["overlaps_incident"] for e in episodes)
         ax.set_ylabel("score" + (" (log)" if name in log_scale else ""))
         ax.set_title(
@@ -367,8 +402,8 @@ def plot_comparison(
     shade(raster, event_intervals(panels[0][1]).values(), COLORS["incident"], INCIDENT_ALPHA)
     shade(raster, runs(panels[0][1]["is_valid"].to_numpy() == 0, reference, one_min),
           COLORS["gap"], GAP_ALPHA, hatch="//")
-    for row, (name, aligned, value, _) in enumerate(panels):
-        alert = (aligned["is_valid"].to_numpy() == 1) & (aligned["score"].to_numpy() > value)
+    for row, (name, aligned, *_) in enumerate(panels):
+        alert = aligned["alert"].to_numpy(dtype=bool)
         raster.broken_barh(
             [(mdates.date2num(a), (b - a) / pd.Timedelta(days=1))
              for a, b in runs(alert, aligned["timestamp"], one_min)],
@@ -376,17 +411,20 @@ def plot_comparison(
         )
     raster.set_yticks([n - 1 - i + 0.5 for i in range(n)], [p[0] for p in panels], fontsize=8)
     raster.set_ylim(0, n)
-    raster.set_title("alert minutes per detector", loc="left", fontsize=9)
+    raster.set_title(f"alert minutes per detector ({rule[0]}/{rule[1]} persistence)", loc="left", fontsize=9)
     raster.set_xlabel("Time (2020), 1-minute scoring grid")
     raster.set_xlim(reference.iloc[0], reference.iloc[-1] + one_min)
     format_time_axis(raster)
 
-    fig.legend(handles=legend_handles(axes[0])[-2:], loc="upper right", ncol=2, fontsize=8, frameon=False)
+    # Title on the first line, shared legend on its own line below it (heights in inches).
+    height = fig.get_figheight()
     window = f"{reference.iloc[0]:%Y-%m-%d %H:%M} → {reference.iloc[-1] + one_min:%Y-%m-%d %H:%M}"
-    rule = f"calibration Q{quantile * 100:g}" if any(p[0] not in thresholds for p in panels) else "fixed"
-    fig.suptitle(f"Detector comparison · {split} · {window} · thresholds: {rule}",
-                 x=0.01, ha="left", fontsize=11, fontweight="bold")
-    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    source = f"calibration Q{quantile * 100:g}" if any(p[0] not in thresholds for p in panels) else "fixed"
+    fig.suptitle(f"Detector comparison · {split} · {window} · thresholds: {source} · persistence {rule[0]}/{rule[1]}",
+                 x=0.01, y=1 - 0.08 / height, ha="left", va="top", fontsize=11, fontweight="bold")
+    fig.legend(handles=legend_handles(axes[0])[-2:], loc="upper left", bbox_to_anchor=(0.005, 1 - 0.36 / height),
+               ncol=2, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0, 1, 1 - 0.62 / height))
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=DPI)
     plt.close(fig)
@@ -421,6 +459,12 @@ def _add_window(p: argparse.ArgumentParser) -> None:
     p.add_argument("--end", help="draw up to (not including) this timestamp")
 
 
+def _add_persistence(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--persistence", default="1/1", metavar="m/k",
+                   help="alert rule of src.evaluate: alert at t if score > threshold and "
+                        ">= m of the last k valid minutes exceed it (default: 1/1)")
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m src.visualize", description="MetroPT-3 figures (#11)")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -442,6 +486,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     p.add_argument("--quantile", type=float, default=0.99)
     p.add_argument("--label", default="Isolation Forest")
     p.add_argument("--log", action="store_true", help="log-scale score axis")
+    _add_persistence(p)
     p.add_argument("--out", type=Path, required=True)
     _add_window(p)
 
@@ -455,10 +500,16 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     p.add_argument("--timeline", type=Path, required=True)
     p.add_argument("--split", required=True)
     p.add_argument("--quantile", type=float, default=0.99)
+    _add_persistence(p)
     p.add_argument("--out", type=Path, required=True)
     _add_window(p)
 
     args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.command in ("timeline", "compare"):
+        try:
+            args.persistence = parse_persistence(args.persistence)
+        except ValueError as exc:
+            parser.error(f"--persistence: {exc}")
 
     if args.command == "raw":
         raw = load_raw_metropt(args.raw_csv)
@@ -474,6 +525,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             args.scores, args.timeline, args.split, args.out,
             threshold=args.threshold, calibration_path=args.calibration_scores,
             quantile=args.quantile, label=args.label, start=args.start, end=args.end, log=args.log,
+            persistence=args.persistence,
         )
         print(f"saved {out}")
     else:
@@ -485,6 +537,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         out = plot_comparison(
             detectors, args.timeline, args.split, args.out, quantile=args.quantile,
             thresholds=thresholds, log_scale=args.log_scale, start=args.start, end=args.end,
+            persistence=args.persistence,
         )
         print(f"saved {out}")
 
