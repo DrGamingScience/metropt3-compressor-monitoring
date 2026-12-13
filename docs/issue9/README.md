@@ -15,16 +15,20 @@ Theo tiêu chí của báo cáo thử nghiệm, chọn cặp phát hiện đủ 
 
 Cả bốn phát hiện E01 sau 31 phút và E02 sau 0 phút. E01 có phút hợp lệ đầu tiên ở 00:27 và phút thứ năm ở 00:31. Độ trễ tính từ đầu sự cố bao gồm thời gian thiếu dữ liệu.
 
-## Phân tích phụ theo ngân sách của evaluator
+## Chọn riêng theo ngân sách báo giả
 
-Không có cặp chung nào trong lưới đạt cả 2/2 sự cố và tối đa 5 đợt báo giả/ngày hợp lệ cho cả bốn model. Cột is_best trong grid.csv chọn riêng từng lượt chạy theo evaluate_grid. Các dòng này chỉ dùng phân tích độ nhạy. Nếu ngân sách là yêu cầu bắt buộc cho mọi detector, kết luận là chưa có cấu hình chung khả thi.
+Với từng detector, evaluator chọn F1 cao nhất trong các cấu hình phát hiện đủ E01 và E02 và có tối đa 5 đợt báo giả mỗi ngày hợp lệ. Trong 12 cặp đã thử, không có cặp chung nào thỏa cả hai điều kiện cho cả bốn detector.
 
-| Detector | q | m/k | F1 | FA/ngày |
-|---|---:|---|---:|---:|
-| MAD | — | — | — | — |
-| ECOD | 0,90 | 5/10 | 0,5804 | 3,83 |
-| Isolation Forest | 0,95 | 5/10 | 0,5432 | 1,69 |
-| Autoencoder | 0,975 | 5/10 | 0,6309 | 0,24 |
+| Detector | q | m/k | Precision | Recall | F1 | FA/ngày | Đạt ngân sách |
+|---|---:|---|---:|---:|---:|---:|---|
+| MAD | 0,900 | 5/10 | 31,96% | 57,65% | 0,4112 | 10,10 | **Không đạt** |
+| ECOD | 0,900 | 5/10 | 40,92% | 99,78% | 0,5804 | 3,83 | Đạt |
+| Isolation Forest | 0,950 | 5/10 | 40,05% | 84,42% | 0,5432 | 1,69 | Đạt |
+| Autoencoder | 0,975 | 5/10 | 46,19% | 99,50% | 0,6309 | 0,24 | Đạt |
+
+**MAD** vượt ngân sách ở mọi cấu hình phát hiện đủ hai sự cố. Bảng hiển thị cấu hình có F1 cao nhất trong nhóm phát hiện đủ để người đọc đối chiếu. Trong [CSV theo ngân sách](budget.csv), dòng này giữ cả `meets_budget=False` và `is_best=False`.
+
+Bảng này là phân tích phụ trên validation. Cấu hình khóa cho bước đánh giá Fold 2 dùng quy tắc chung q = 0,90 và 5/10 ở bảng đầu.
 
 ## Tái lập và bàn giao
 

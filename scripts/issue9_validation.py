@@ -109,7 +109,11 @@ def main():
     rule = ranked.iloc[0]
     q, persistence = float(rule["quantile"]), rule["persistence"]
     print(shared.to_string(index=False), flush=True)
-    print(primary[primary.is_best][["detector","quantile","persistence","f1",FA]], flush=True)
+    # For display only, retain a full-detection row even if the budget is infeasible.
+    budget = (primary[primary.incidents_detected == 2]
+              .sort_values(["is_best", "f1", FA], ascending=[False, False, True])
+              .drop_duplicates("detector"))
+    print(budget[["detector", "quantile", "persistence", "f1", FA, "meets_budget"]], flush=True)
     lock = {
         "protocol": "2-fold expanding window, #22/#24",
         "evaluator_commit": "a9384d70e7b0aebc09f67cc7f8e7eff82a79e232",
@@ -149,7 +153,8 @@ def main():
                                  f"--model-dir {model_dir} --out outputs/issue9/{name}/test_scores.csv")
         lock["fold2"]["runs"].append(info)
     REPORT.mkdir(parents=True, exist_ok=True)
-    for filename, table in [("validation", pd.DataFrame(metrics)), ("grid", grid), ("shared", shared)]:
+    for filename, table in [("validation", pd.DataFrame(metrics)), ("grid", grid), ("shared", shared),
+                            ("budget", budget)]:
         table.to_csv(REPORT / f"{filename}.csv", index=False, float_format="%.12g", lineterminator="\n")
     (REPORT / "locked_config.json").write_text(json.dumps(lock, indent=2, allow_nan=False) + "\n",
                                                 encoding="utf-8", newline="\n")
