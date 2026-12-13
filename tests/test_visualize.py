@@ -268,17 +268,45 @@ def test_zoomed_window_keeps_persistence_history(tmp_path):
     )
 
 
-def test_cli_persistence_reduces_alerts_and_renders(tmp_path):
+def test_alert_window_normalizes_timestamps_and_missing_event_ids(tmp_path):
+    s_path, t_path = _persistence_tables(tmp_path)
+    aligned = align_split(load_scores(s_path), load_timeline(t_path), "validation")
+    start = "2020-06-10T00:30:00"
+    expected_window, expected_episodes = viz.alert_window(aligned, 0.6, (3, 5), start, None)
+    aligned["timestamp"] = aligned["timestamp"].dt.strftime("%Y-%m-%dT%H:%M:%S")
+    aligned.loc[aligned["label"] == 0, "event_id"] = np.nan
+
+    window, episodes = viz.alert_window(aligned, 0.6, (3, 5), start, None)
+
+    pd.testing.assert_frame_equal(window, expected_window)
+    assert episodes == expected_episodes
+
+
+def test_cli_persistence_reduces_alerts_and_renders(tmp_path, monkeypatch):
     s_path, t_path = _persistence_tables(tmp_path)
     common = ["--timeline", str(t_path), "--split", "validation"]
+    drawn_counts = []
+    score_panel = viz.score_panel
+
+    def record_panel(*args, **kwargs):
+        stats = score_panel(*args, **kwargs)
+        drawn_counts.append(int(args[1]["alert"].sum()))
+        return stats
+
+    monkeypatch.setattr(viz, "score_panel", record_panel)
     viz.main(["timeline", "--scores", str(s_path), "--threshold", "0.6", "--persistence", "5/10",
               "--out", str(tmp_path / "t.png"), *common])
     viz.main(["compare", "--detector", "A", str(s_path), "-", "--detector", "B", str(s_path), "-",
               "--threshold", "A=0.6", "--threshold", "B=0.6", "--persistence", "3/5",
               "--out", str(tmp_path / "c.png"), *common])
-    assert (tmp_path / "t.png").stat().st_size > 0 and (tmp_path / "c.png").stat().st_size > 0
+
+    assert is_png(tmp_path / "t.png") and is_png(tmp_path / "c.png")
     aligned = align_split(load_scores(s_path), load_timeline(t_path), "validation")
-    assert compute_alert_mask(aligned, 0.6, (5, 10)).sum() < compute_alert_mask(aligned, 0.6, (1, 1)).sum()
+    baseline = compute_alert_mask(aligned, 0.6, (1, 1)).sum()
+    timeline_count = compute_alert_mask(aligned, 0.6, (5, 10)).sum()
+    comparison_count = compute_alert_mask(aligned, 0.6, (3, 5)).sum()
+    assert timeline_count < comparison_count < baseline
+    assert drawn_counts == [timeline_count, comparison_count, comparison_count]
 
 
 @pytest.mark.parametrize("bad", ["0/5", "3/2", "abc", "3-5"])

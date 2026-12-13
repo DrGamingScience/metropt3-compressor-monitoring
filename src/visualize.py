@@ -50,13 +50,14 @@ from matplotlib.patches import Patch  # noqa: E402
 from src.audit import ANALOG_SENSORS, INCIDENTS, SENSOR_METADATA, load_raw_metropt  # noqa: E402
 from src.evaluate import (  # noqa: E402
     DEFAULT_PERSISTENCE,
-    _extract_alert_episodes_from_mask,
     align_split,
     compute_alert_mask,
     compute_quantile_threshold,
     load_scores,
     load_timeline,
+    extract_alert_episodes_from_mask,
     parse_persistence,
+    validate_aligned_df,
 )
 
 SENSOR_LABELS = {
@@ -280,10 +281,10 @@ def alert_window(
     Returns the window and its alert episodes (``src.evaluate`` grouping), so the
     counts in a figure title match ``python -m src.evaluate`` on the same rows.
     """
-    full = aligned.copy()
-    full["alert"] = compute_alert_mask(aligned, threshold, persistence)
+    full = validate_aligned_df(aligned)
+    full["alert"] = compute_alert_mask(full, threshold, persistence)
     window = clip_window(full, start, end).reset_index(drop=True)
-    episodes = _extract_alert_episodes_from_mask(window, window["alert"].to_numpy(dtype=bool))
+    episodes = extract_alert_episodes_from_mask(window, window["alert"].to_numpy(dtype=bool))
     return window, episodes
 
 
