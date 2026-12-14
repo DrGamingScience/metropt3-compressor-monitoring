@@ -54,32 +54,80 @@ def calculate_sha256(file_path: Path, chunk_size: int = 1024 * 1024) -> str:
     return sha256.hexdigest()
 
 
-def download_file(url: str, dest_path: Path) -> Path:
-    """Download a file using curl if available, otherwise requests with retry."""
-    dest_path.parent.mkdir(parents=True, exist_ok=True)
+CURL_ATTEMPTS = 20
+STALL_BYTES_PER_SEC = 1024  # a connection slower than this ...
+STALL_SECONDS = 60          # ... for this long is treated as stalled and resumed
+# curl exit codes worth resuming: connect failure, partial file, timeout/stall,
+# empty reply, TLS/receive errors. Others (e.g. 22 = HTTP 404) fail at once.
+CURL_RETRY_CODES = {7, 18, 28, 35, 52, 55, 56}
+
+
+def _partial_path(dest_path: Path) -> Path:
+    return dest_path.with_name(dest_path.name + ".part")
+
+
+def _download_with_curl(curl_cmd: str, url: str, part: Path) -> bool:
+    """Resume ``part`` with curl until it completes; restart stalled connections."""
     import subprocess
-    import shutil
 
-    if shutil.which("curl.exe") or shutil.which("curl"):
-        curl_cmd = shutil.which("curl.exe") or shutil.which("curl")
-        print(f"Downloading with curl: {url} -> {dest_path}")
-        cmd = [curl_cmd, "-L", "--retry", "5", "--retry-delay", "3", url, "-o", str(dest_path)]
-        res = subprocess.run(cmd)
-        if res.returncode == 0 and dest_path.exists() and dest_path.stat().st_size > 0:
-            print(f"\nDownload completed: {dest_path.stat().st_size / (1024*1024):.2f} MB")
-            return dest_path
-        print("curl failed, falling back to requests...")
+    for attempt in range(1, CURL_ATTEMPTS + 1):
+        cmd = [
+            curl_cmd, "-L", "--fail", "-C", "-",
+            "--speed-limit", str(STALL_BYTES_PER_SEC), "--speed-time", str(STALL_SECONDS),
+            url, "-o", str(part),
+        ]
+        code = subprocess.run(cmd).returncode
+        if code == 0:
+            return True
+        if code not in CURL_RETRY_CODES:
+            print(f"curl exited with code {code}; not retrying")
+            return False
+        size = part.stat().st_size if part.exists() else 0
+        print(f"curl attempt {attempt}/{CURL_ATTEMPTS} stopped at {size} bytes; resuming")
+    return False
 
+
+def _download_with_requests(url: str, part: Path) -> None:
+    """Resume ``part`` with an HTTP Range request (or restart if the server ignores it)."""
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-    print(f"Downloading with requests: {url}")
-    with requests.get(url, stream=True, headers=headers, timeout=120) as response:
+    offset = part.stat().st_size if part.exists() else 0
+    if offset:
+        headers["Range"] = f"bytes={offset}-"
+    print(f"Downloading with requests: {url} (from byte {offset})")
+    # timeout=(connect, read): a read stalled for STALL_SECONDS raises instead of hanging.
+    with requests.get(url, stream=True, headers=headers, timeout=(30, STALL_SECONDS)) as response:
         response.raise_for_status()
-        chunk_size = 1024 * 1024  # 1 MB
-        with open(dest_path, "wb") as f:
-            for chunk in response.iter_content(chunk_size=chunk_size):
+        mode = "ab" if offset and response.status_code == 206 else "wb"
+        with open(part, mode) as f:
+            for chunk in response.iter_content(chunk_size=1024 * 1024):
                 if chunk:
                     f.write(chunk)
-    print("\nDownload completed.")
+
+
+def download_file(url: str, dest_path: Path) -> Path:
+    """Download ``url`` to ``dest_path`` via a resumable ``.part`` file.
+
+    The archive only appears under its final name once complete, so a stalled or
+    interrupted download never leaves a truncated ``dest_path`` behind and the
+    bytes already fetched are reused by the next attempt or the requests fallback.
+    """
+    import shutil
+
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    part = _partial_path(dest_path)
+    curl_cmd = shutil.which("curl.exe") or shutil.which("curl")
+    done = False
+    if curl_cmd:
+        print(f"Downloading with curl: {url} -> {dest_path}")
+        done = _download_with_curl(curl_cmd, url, part)
+        if not done:
+            print("curl failed, falling back to requests (keeping the partial file)...")
+    if not done:
+        _download_with_requests(url, part)
+    if not part.exists() or part.stat().st_size == 0:
+        raise RuntimeError(f"download of {url} produced no data")
+    part.replace(dest_path)
+    print(f"\nDownload completed: {dest_path.stat().st_size / (1024*1024):.2f} MB")
     return dest_path
 
 
