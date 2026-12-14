@@ -1,0 +1,221 @@
+{
+  "protocol": "2-fold expanding window, #22/#24",
+  "quantile": 0.9,
+  "persistence": "5/10",
+  "test_features_path": "outputs/issue9/test_features.csv",
+  "test_features_rows": 67912,
+  "test_features_sha256": "477474bfd58c34ab06de3a7eadf60bdd1b5a7979ee6263da53f15b834c611a99",
+  "test_split_coverage": {
+    "total_minutes": 87840,
+    "valid_minutes": 67912,
+    "valid_fraction": 0.7731329690346084,
+    "valid_days": 47.16111111111111,
+    "valid_incident_minutes": 3129
+  },
+  "runs": [
+    {
+      "detector": "mad",
+      "seed": null,
+      "threshold": 2.8619218497342125,
+      "test_scores_path": "outputs/issue9/mad/test_scores.csv",
+      "test_scores_sha256": "27f163494bd0de38c07c5d934a90504ea2115550fed97289d34ab4d0ea8c2019",
+      "test_scores_rows": 67912,
+      "report": {
+        "split": "test",
+        "threshold": 2.8619218497342125,
+        "persistence": "5/10",
+        "total_minutes": 87840,
+        "valid_minutes": 67912,
+        "valid_days": 47.16111111111111,
+        "tp": 1693,
+        "fp": 364,
+        "fn": 1436,
+        "tn": 64419,
+        "ap": 0.31395137411391216,
+        "precision": 0.8230432668935342,
+        "recall": 0.5410674336848833,
+        "f1": 0.6529116853065947,
+        "total_episodes": 428,
+        "false_alarm_episodes": 242,
+        "false_alarm_episodes_per_day": 5.1313464483449165,
+        "incidents_total": 2,
+        "incidents_detected": 1,
+        "incidents": [
+          {
+            "event_id": "E03",
+            "start": "2020-06-05T10:00:00",
+            "end": "2020-06-07T14:30:00",
+            "total_minutes": 3151,
+            "valid_minutes": 2861,
+            "detected": true,
+            "first_alert_timestamp": "2020-06-05T10:00:00",
+            "delay_minutes": 0.0
+          },
+          {
+            "event_id": "E04",
+            "start": "2020-07-15T14:30:00",
+            "end": "2020-07-15T19:00:00",
+            "total_minutes": 271,
+            "valid_minutes": 268,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "delay_minutes": null
+          }
+        ]
+      }
+    },
+    {
+      "detector": "ecod",
+      "seed": null,
+      "threshold": 91.34420620381897,
+      "test_scores_path": "outputs/issue9/ecod/test_scores.csv",
+      "test_scores_sha256": "eb8731c7064b17e0a8536f9e07bb526f4fa9fc93535dcf1a2072b21fd82a3376",
+      "test_scores_rows": 67912,
+      "report": {
+        "split": "test",
+        "threshold": 91.34420620381897,
+        "persistence": "5/10",
+        "total_minutes": 87840,
+        "valid_minutes": 67912,
+        "valid_days": 47.16111111111111,
+        "tp": 2274,
+        "fp": 336,
+        "fn": 855,
+        "tn": 64447,
+        "ap": 0.7055041566834298,
+        "precision": 0.871264367816092,
+        "recall": 0.7267497603068073,
+        "f1": 0.792472556194459,
+        "total_episodes": 92,
+        "false_alarm_episodes": 30,
+        "false_alarm_episodes_per_day": 0.6361173283072211,
+        "incidents_total": 2,
+        "incidents_detected": 2,
+        "incidents": [
+          {
+            "event_id": "E03",
+            "start": "2020-06-05T10:00:00",
+            "end": "2020-06-07T14:30:00",
+            "total_minutes": 3151,
+            "valid_minutes": 2861,
+            "detected": true,
+            "first_alert_timestamp": "2020-06-05T10:44:00",
+            "delay_minutes": 44.0
+          },
+          {
+            "event_id": "E04",
+            "start": "2020-07-15T14:30:00",
+            "end": "2020-07-15T19:00:00",
+            "total_minutes": 271,
+            "valid_minutes": 268,
+            "detected": true,
+            "first_alert_timestamp": "2020-07-15T14:36:00",
+            "delay_minutes": 6.0
+          }
+        ]
+      }
+    },
+    {
+      "detector": "isolation_forest",
+      "seed": 42,
+      "threshold": 0.6332415242288275,
+      "test_scores_path": "outputs/issue9/isolation_forest/test_scores.csv",
+      "test_scores_sha256": "b8417a284171ed92ddccce29dce92cbfcd92b0676ddb1e1ae559753cdc9ffe19",
+      "test_scores_rows": 67912,
+      "report": {
+        "split": "test",
+        "threshold": 0.6332415242288275,
+        "persistence": "5/10",
+        "total_minutes": 87840,
+        "valid_minutes": 67912,
+        "valid_days": 47.16111111111111,
+        "tp": 2476,
+        "fp": 226,
+        "fn": 653,
+        "tn": 64557,
+        "ap": 0.7559975007438718,
+        "precision": 0.9163582531458179,
+        "recall": 0.7913071268775966,
+        "f1": 0.8492539873092094,
+        "total_episodes": 119,
+        "false_alarm_episodes": 27,
+        "false_alarm_episodes_per_day": 0.572505595476499,
+        "incidents_total": 2,
+        "incidents_detected": 2,
+        "incidents": [
+          {
+            "event_id": "E03",
+            "start": "2020-06-05T10:00:00",
+            "end": "2020-06-07T14:30:00",
+            "total_minutes": 3151,
+            "valid_minutes": 2861,
+            "detected": true,
+            "first_alert_timestamp": "2020-06-05T10:00:00",
+            "delay_minutes": 0.0
+          },
+          {
+            "event_id": "E04",
+            "start": "2020-07-15T14:30:00",
+            "end": "2020-07-15T19:00:00",
+            "total_minutes": 271,
+            "valid_minutes": 268,
+            "detected": true,
+            "first_alert_timestamp": "2020-07-15T16:56:00",
+            "delay_minutes": 146.0
+          }
+        ]
+      }
+    },
+    {
+      "detector": "autoencoder",
+      "seed": 42,
+      "threshold": 0.06005716175950984,
+      "test_scores_path": "outputs/issue9/autoencoder/test_scores.csv",
+      "test_scores_sha256": "cba769cef96432fbfb0c9708d42f0eb0105649f24e39380fc141e6bcc303cb5e",
+      "test_scores_rows": 67912,
+      "report": {
+        "split": "test",
+        "threshold": 0.06005716175950984,
+        "persistence": "5/10",
+        "total_minutes": 87840,
+        "valid_minutes": 67912,
+        "valid_days": 47.16111111111111,
+        "tp": 1375,
+        "fp": 1306,
+        "fn": 1754,
+        "tn": 63477,
+        "ap": 0.382390808446394,
+        "precision": 0.5128683327116748,
+        "recall": 0.4394375199744327,
+        "f1": 0.47332185886402756,
+        "total_episodes": 387,
+        "false_alarm_episodes": 251,
+        "false_alarm_episodes_per_day": 5.322181646837083,
+        "incidents_total": 2,
+        "incidents_detected": 2,
+        "incidents": [
+          {
+            "event_id": "E03",
+            "start": "2020-06-05T10:00:00",
+            "end": "2020-06-07T14:30:00",
+            "total_minutes": 3151,
+            "valid_minutes": 2861,
+            "detected": true,
+            "first_alert_timestamp": "2020-06-05T10:00:00",
+            "delay_minutes": 0.0
+          },
+          {
+            "event_id": "E04",
+            "start": "2020-07-15T14:30:00",
+            "end": "2020-07-15T19:00:00",
+            "total_minutes": 271,
+            "valid_minutes": 268,
+            "detected": true,
+            "first_alert_timestamp": "2020-07-15T14:30:00",
+            "delay_minutes": 0.0
+          }
+        ]
+      }
+    }
+  ]
+}
