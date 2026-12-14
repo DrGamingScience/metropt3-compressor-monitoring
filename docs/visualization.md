@@ -168,21 +168,22 @@ detector. Audit #2 chỉ kiểm tra cảm biến hằng trên toàn chuỗi nên
 các đoạn này. Có xử lý chúng hay không là quyết định của #3/#9; hình vẽ chỉ
 ghi nhận hiện tượng.
 
-## Hình so sánh 4 detector trên Fold 1 (2-Fold, #24)
+## Hình so sánh 4 detector trên Fold 1 (cấu hình khóa của #9)
 
 Score lấy từ các gói bàn giao #24: `mad-issue-24-2fold-v1`,
 `ecod-issue-24-2fold-v1`, `isolation-forest-issue-24-2fold-v1` và
-`autoencoder-issue-24-2fold-v1`, dùng seed 42 cho Isolation Forest và
-Autoencoder. Ngưỡng là Q99 calibration với `1/1`, **chưa phải cấu hình khóa của
-#9**. Khi #9 khóa `(q, m/k)`, chạy lại cùng lệnh với `--quantile`/`--threshold`
-và `--persistence` đã khóa.
+`autoencoder-issue-24-2fold-v1`. Isolation Forest và Autoencoder dùng seed 42.
+Ngưỡng và quy tắc cảnh báo là cấu hình #9 đã khóa
+(`docs/issue9/locked_config.json`, PR #32): phân vị calibration `q=0.90` và
+persistence `5/10`.
 
 ```bash
 D=(--detector MAD outputs/mad/fold1/validation_scores.csv outputs/mad/fold1/calibration_scores.csv
    --detector ECOD outputs/ecod/fold1/validation_scores.csv outputs/ecod/fold1/calibration_scores.csv
    --detector "Isolation Forest" outputs/isolation_forest/fold1/seed42/validation_scores.csv outputs/isolation_forest/fold1/seed42/calibration_scores.csv
    --detector Autoencoder outputs/autoencoder/fold1/seed42/validation_scores.csv outputs/autoencoder/fold1/seed42/calibration_scores.csv
-   --log-scale Autoencoder --timeline data/processed/fold1/timeline.csv --split validation)
+   --log-scale Autoencoder --timeline data/processed/fold1/timeline.csv --split validation
+   --quantile 0.90 --persistence 5/10)
 python -m src.visualize compare "${D[@]}" --out docs/figures/timelines/fold1_compare_validation.png
 python -m src.visualize compare "${D[@]}" --start 2020-04-17T18:00:00 --end 2020-04-19T06:00:00 --out docs/figures/timelines/fold1_compare_E01.png
 python -m src.visualize compare "${D[@]}" --start 2020-05-29T12:00:00 --end 2020-05-30T12:00:00 --out docs/figures/timelines/fold1_compare_E02.png
@@ -192,15 +193,25 @@ python -m src.visualize compare "${D[@]}" --start 2020-05-29T12:00:00 --end 2020
 ![Fold 1 quanh E01](figures/timelines/fold1_compare_E01.png)
 ![Fold 1 quanh E02](figures/timelines/fold1_compare_E02.png)
 
-Những điểm đọc được từ hình (ở Q99, `1/1`; số phút và số đợt khớp
-`python -m src.evaluate`):
+Số phút cảnh báo và số đợt trên hình khớp `python -m src.evaluate` và bảng
+`docs/issue9/README.md`:
 
-- **MAD gần như không thấy sự cố ở ngưỡng này.** Score MAD trong E01 nằm ngay
-  dưới ngưỡng, nên MAD bỏ lỡ E01. Với E02, MAD chỉ cảnh báo ở phút cuối
-  (trễ 388 phút). Gần như toàn bộ 371 phút cảnh báo của MAD là các đỉnh ngắn
-  ngoài sự cố.
-- **Autoencoder phủ gần trọn cả hai sự cố** (recall 0,98; E02 trễ 0 phút) với
-  ít đợt cảnh báo nhất (22).
-- **ECOD, Isolation Forest và Autoencoder cùng báo hai đoạn dài ngoài sự cố có
-  nhãn,** khoảng 13–14/05 và 19–21/05. Ba detector khác nhau cùng thấy hai đoạn
-  này, nên #9 nên kiểm tra dữ liệu thô ở đó trước khi coi chúng là báo giả.
+| Detector | Phút cảnh báo (TP+FP) | Đợt | Đợt báo giả | FA/ngày |
+|---|---:|---:|---:|---:|
+| MAD | 3.254 | 461 | 340 | 10,10 |
+| ECOD | 4.399 | 131 | 129 | 3,83 |
+| Isolation Forest | 4.672 | 290 | 288 | 8,55 |
+| Autoencoder | 4.622 | 183 | 181 | 5,38 |
+
+Những điểm đọc được từ hình:
+
+- **Phát hiện sự cố:** cả bốn detector đều phát hiện E01 và E02.
+- **MAD phát hiện yếu nhất:** cảnh báo của MAD trong E01 bị vụn (nhiều đợt
+  ngắn, recall 0,58).
+- **Hai đoạn dài ngoài sự cố có nhãn,** khoảng 13–14/05 và 19–21/05, được cả
+  bốn detector cảnh báo. Chúng chiếm phần lớn số phút báo giả. Nên kiểm tra dữ
+  liệu thô ở hai đoạn này (#12) trước khi kết luận đó là báo giả.
+
+Hình test Fold 2 (E03, E04) dùng cùng lệnh với timeline Fold 2,
+`--split test` và `test_scores.csv` của bước 2 #9. Ngưỡng lấy từ
+`calibration_scores.csv` của Fold 2.
