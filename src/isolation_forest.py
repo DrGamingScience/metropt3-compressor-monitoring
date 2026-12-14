@@ -309,6 +309,7 @@ def load(model_dir: Path) -> IsolationForest:
             f"warning: model saved with scikit-learn {saved}, loading with {sklearn.__version__}",
             file=sys.stderr,
         )
+    # shortcut: joblib uses pickle; only load artifacts from trusted, SHA256-pinned releases.
     return joblib.load(model_path)
 
 

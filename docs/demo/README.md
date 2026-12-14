@@ -8,7 +8,8 @@ theo phút → score của bốn detector → đợt cảnh báo theo cấu hìn
 |---|---|---|
 | [E01](E01/README.md) | Fold 1 `validation` | xong |
 | [E02](E02/README.md) | Fold 1 `validation` | xong |
-| E03, E04 | Fold 2 `test` | chạy lại sau bước 2 của #9 (Long chấm `test_scores.csv`) |
+| [E03](E03/README.md) | Fold 2 `test` | xong |
+| [E04](E04/README.md) | Fold 2 `test` | xong |
 
 Mỗi thư mục có `README.md` (bảng và lệnh tái tạo), `summary.json` (số liệu
 đầy đủ) và 3 hình. Script: [`scripts/demo_incident.py`](../../scripts/demo_incident.py).
@@ -33,3 +34,11 @@ DV pressure tăng khoảng 1,9–2,0 bar, H1 giảm khoảng 8,6–8,7 bar và d
 MAD quy phần lớn bất thường
 cho TP2 và DV pressure. Sai số tái tạo của Autoencoder tăng ở cả 7 cảm biến,
 lớn nhất ở TP2, DV pressure và H1.
+
+**Đọc nhanh E03 và E04.** Ở E03, chữ ký giống E01/E02 (`DV_pressure` tăng `+2,08`
+bar, MAD tăng `6,22×`; `TP2` tăng `+7,93` bar) nên cả bốn detector đều phát hiện.
+Ngược lại ở E04, `DV_pressure` giữ phẳng quanh `-0,01` bar, nền 6 giờ trước đó đã
+nóng sẵn (`Oil_temperature` `74,6°C`), và độ lệch chuẩn giảm do máy chạy rò liên
+tục — khiến mọi đóng góp đơn biến của MAD đều `≤ 1,00×` và bỏ sót E04, trong khi
+Autoencoder bắt ngay phút `0` nhờ sai số tương quan đa biến (`Oil_temperature`
+`3,85×`, `DV_pressure` `2,49×`, `TP3` `1,56×`).

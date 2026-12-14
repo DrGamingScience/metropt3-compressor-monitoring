@@ -103,3 +103,17 @@ def test_non_retryable_curl_error_is_not_retried(tmp_path, monkeypatch):
         dd.download_file("https://example.invalid/a.zip", tmp_path / "a.zip")
     assert len(calls) == 1
     assert not (tmp_path / "a.zip").exists()
+
+
+def test_inspect_csv_reads_timestamp_column_not_index(tmp_path):
+    csv_path = tmp_path / "sample.csv"
+    csv_path.write_text(
+        "Unnamed: 0,timestamp,TP2\n"
+        "0,2020-02-01 00:00:00,1.0\n"
+        "10,2020-09-01 03:59:50,2.0\n",
+        encoding="utf-8",
+    )
+    info = dd.inspect_csv(csv_path)
+    assert info["data_rows"] == 2
+    assert info["first_timestamp"] == "2020-02-01 00:00:00"
+    assert info["last_timestamp"] == "2020-09-01 03:59:50"
