@@ -3,10 +3,6 @@
 Đồ án IT3190. Nhóm: Linh (`Linh126-minari`), Khải (`khaivnhust`), Long
 (`vincentlalo-long`), Hiếu (`DrGamingScience`). Issue tổng hợp: #12.
 
-> **Trạng thái bản nháp.** Phần 1–5 và 7 đã có số liệu từ Fold 1 và lượt chạy
-> lại trong môi trường sạch. Mục 6 (kết quả `test` Fold 2, E03/E04) để trống,
-> chờ bước 2 của #9. Các ô ghi `TODO(#9)` được điền sau khi có `test_scores.csv`.
-
 ## 1. Bài toán
 
 Phát hiện bất thường trong vận hành máy nén khí của tàu metro, không dùng nhãn
@@ -94,40 +90,74 @@ Demo từng sự cố: [demo/](demo/README.md).
 
 ## 6. Kết quả kiểm tra cuối trên Fold 2 (E03, E04)
 
-`TODO(#9)`: điền sau khi Long chấm `test` bằng artifact Fold 2 và ngưỡng từ
-calibration Fold 2 (`docs/issue9/locked_config.json`).
+Chấm trên tập `test` Fold 2 (`2020-06-01` đến trước `2020-08-01`, `67.912 / 87.840`
+phút hợp lệ = `77,31%`, tương đương `47,16` ngày hợp lệ) bằng đúng bốn model
+refit Fold 2, quy tắc khóa `q = 0,90`, persistence `5/10` và ngưỡng từ `13.378`
+phút calibration Fold 2 trong [docs/issue9/locked_config.json](issue9/locked_config.json).
+Độ phủ sự cố: `E03` `2.861 / 3.151` phút hợp lệ (`90,80%`), `E04` `268 / 271`
+phút hợp lệ (`98,89%`). Chi tiết tại [issue9/README.md](issue9/README.md#đánh-giá-fold-2-test-bước-2--cấu-hình-đã-khóa).
 
 | Detector | AP | Precision | Recall | F1 | Đợt báo giả/ngày | E03 / E04 |
 |---|---:|---:|---:|---:|---:|---|
-| MAD | TODO | | | | | |
-| ECOD | TODO | | | | | |
-| Isolation Forest | TODO | | | | | |
-| Autoencoder | TODO | | | | | |
+| MAD | 0,3140 | 0,8230 | 0,5411 | 0,6529 | 5,13 | trễ 0 phút / bỏ sót (1/2) |
+| ECOD | 0,7055 | 0,8713 | 0,7267 | 0,7925 | 0,64 | trễ 44 phút / 6 phút (2/2) |
+| Isolation Forest (seed 42) | 0,7560 | 0,9164 | 0,7913 | 0,8493 | 0,57 | trễ 0 phút / 146 phút (2/2) |
+| Autoencoder (seed 42) | 0,3824 | 0,5129 | 0,4394 | 0,4733 | 5,32 | trễ 0 phút / 0 phút (2/2) |
 
-Báo cáo phụ tháng 8 (không có sự cố, chỉ đo tỉ lệ báo giả dài hạn): `TODO(#9)`.
+Hình so sánh bốn detector trên Fold 2 test: [visualization.md](visualization.md#hình-so-sánh-4-detector-trên-fold-2-test-cấu-hình-khóa-của-9).
+
+- **Tổng hợp Fold 2:** Isolation Forest dẫn đầu về `AP` (`0,7560`), `F1`
+  (`0,8493`) và báo giả thấp nhất (`0,57` FA/ngày), nhưng trễ `146` phút ở E04.
+  ECOD đạt `AP = 0,7055`, `F1 = 0,7925`, `0,64` FA/ngày và có độ trễ cân bằng
+  nhất trên cả hai sự cố (`44` / `6` phút). Autoencoder phản ứng tức thời (`0` /
+  `0` phút) nhưng báo giả cao (`5,32` FA/ngày) và `F1` giảm còn `0,4733`. MAD
+  bỏ sót E04 (`1/2`) và có `5,13` FA/ngày.
+
+**Báo cáo phụ tháng 8 (`fold2_aug_stability`, không có sự cố có nhãn):**
+`2020-08-01 00:00` → `2020-09-01 04:00` (`36.450 / 44.881` phút hợp lệ = `25,31`
+ngày hợp lệ), chấm bằng đúng 4 model và ngưỡng khóa Fold 2 (`q = 0,90`, `5/10`):
+
+| Detector | Phút cảnh báo | Tỉ lệ phút cảnh báo | Đợt báo giả | Đợt báo giả/ngày |
+|---|---:|---:|---:|---:|
+| MAD | 118 | 0,32% | 110 | 4,35 |
+| ECOD | 49 | 0,13% | 8 | 0,32 |
+| Isolation Forest (seed 42) | 19 | 0,05% | 7 | 0,28 |
+| Autoencoder (seed 42) | 211 | 0,58% | 61 | 2,41 |
+
+Cả bốn detector đều nằm dưới ngưỡng `5,0` đợt báo giả/ngày trong tháng 8 sạch;
+Isolation Forest (`0,28` FA/ngày) và ECOD (`0,32` FA/ngày) duy trì tỉ lệ báo
+giả rất thấp trong vận hành dài hạn.
 
 ## 7. Tái lập
 
-Lượt chạy lại trong môi trường sạch (comment ở #12, 14/12/2026):
-- **Các bước:** clone mới `main` @ `7d293e6`, tạo venv mới, tải lại dữ liệu từ
-  UCI, dựng feature, fit lại cả bốn detector trên Fold 1.
-- **Score:** ECOD và Isolation Forest ra score giống từng byte với bản bàn giao.
-  MAD và Autoencoder chỉ lệch ở mức làm tròn số thực (≤ 1e-12 tương đối), và
-  mọi metric ở mục 5 trùng khớp.
-- **Script #9:** tạo lại bốn bảng CSV giống từng byte bản đã commit.
-- **Test:** `pytest` 188 test pass.
+Lượt chạy lại trong môi trường sạch (14/12/2026):
+- **Fold 1 (#12):** clone mới `main` @ `7d293e6`, tạo venv mới, tải lại dữ liệu
+  từ UCI, dựng feature, fit lại cả bốn detector trên Fold 1. ECOD và Isolation
+  Forest ra score giống từng byte; MAD và Autoencoder chỉ lệch làm tròn số thực
+  (≤ 1e-12 tương đối); `python -m scripts.issue9_validation` tái tạo bốn bảng
+  CSV khớp tuyệt đối.
+- **Fold 2 (#9 bước 2, kiểm chứng chéo trên Windows với Python 3.13.16):** chạy
+  `python -m scripts.issue9_fold2` từ dữ liệu tải mới và 4 gói release `#24`;
+  `test_features.csv` cùng `test_scores.csv` của MAD, ECOD và Isolation Forest
+  khớp từng byte SHA256; Autoencoder chỉ sai khác làm tròn PyTorch CPU giữa hệ
+  điều hành nhưng `fold2_test.csv` và `fold2_test_incidents.csv` khớp 100%.
+- **Test:** `pytest -q` **196 passed** (bao gồm bộ test demo `#12` và download).
 
 Checksum dữ liệu và artifact nằm trong các tài liệu bàn giao của từng model và
 trong `docs/issue9/locked_config.json`.
 
 ## 8. Giới hạn
 
-1. **Ít sự cố.** Mỗi fold chỉ có hai sự cố, và cả bốn đều cùng loại (rò khí).
-   Chênh lệch giữa các detector chỉ áp dụng trong phạm vi này, chưa đủ để kết
-   luận chung.
-2. **Cấu hình khóa vượt ngân sách báo giả.** Ở `q=0.90`, `5/10`, ba trên bốn
-   detector vượt 5 đợt báo giả/ngày (MAD 10,1; IF 8,6; AE 5,4). Tiêu chí chọn đã
-   đổi từ "theo ngân sách" (#23) sang "F1 trung bình, phát hiện đủ 2/2" (#9).
+1. **Ít sự cố và mất cân bằng thời lượng.** Mỗi fold chỉ có hai sự cố, và cả
+   bốn đều cùng loại (rò khí). Trên Fold 2, `E03` chiếm `91,4%` tổng số phút
+   dương hợp lệ (`2.861 / 3.129`) nên các metric theo phút chịu chi phối mạnh
+   bởi `E03`. Chênh lệch giữa các detector chỉ áp dụng trong phạm vi này.
+2. **Cấu hình khóa vượt ngân sách báo giả ở một số detector.** Ở `q=0.90`,
+   `5/10`, trên Fold 1 có 3/4 detector vượt `5` đợt báo giả/ngày (MAD 10,1; IF
+   8,6; AE 5,4); trên Fold 2, Isolation Forest (`0,57`) và ECOD (`0,64`) đạt
+   sâu dưới ngân sách trong khi MAD (`5,13`) và Autoencoder (`5,32`) vẫn vượt
+   nhẹ. Tiêu chí chọn đã đổi từ "theo ngân sách" (#23) sang "F1 trung bình,
+   phát hiện đủ 2/2" (#9).
 3. **Fold 2 đã bị xem trước.** Một nhánh thử nghiệm trước #32 đã xem Fold 2, nên
    kết quả mục 6 là đánh giá hồi cứu, không hoàn toàn mù.
 4. **Có thể có bất thường không được gán nhãn.** Hai đoạn dài 13–14/05 và

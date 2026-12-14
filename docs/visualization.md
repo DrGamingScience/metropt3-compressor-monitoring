@@ -212,6 +212,50 @@ Những điểm đọc được từ hình:
   bốn detector cảnh báo. Chúng chiếm phần lớn số phút báo giả. Nên kiểm tra dữ
   liệu thô ở hai đoạn này (#12) trước khi kết luận đó là báo giả.
 
-Hình test Fold 2 (E03, E04) dùng cùng lệnh với timeline Fold 2,
-`--split test` và `test_scores.csv` của bước 2 #9. Ngưỡng lấy từ
-`calibration_scores.csv` của Fold 2.
+## Hình so sánh 4 detector trên Fold 2 test (cấu hình khóa của #9)
+
+Score lấy từ bước 2 của #9 (`python -m scripts.issue9_fold2`), chấm trên
+`data/processed/fold2/timeline.csv` (`--split test`, `2020-06-01` đến trước
+`2020-08-01`) với cùng quy tắc khóa `q=0.90`, persistence `5/10` và ngưỡng lấy
+từ `calibration_scores.csv` của Fold 2 (`13.378` phút hợp lệ):
+
+```powershell
+$args_common = @(
+  "--detector", "MAD", "outputs/issue9/mad/test_scores.csv", "outputs/issue9/outputs/mad/fold2/calibration_scores.csv",
+  "--detector", "ECOD", "outputs/issue9/ecod/test_scores.csv", "outputs/issue9/outputs/ecod/fold2/calibration_scores.csv",
+  "--detector", "Isolation Forest", "outputs/issue9/isolation_forest/test_scores.csv", "outputs/issue9/outputs/isolation_forest/fold2/seed42/calibration_scores.csv",
+  "--detector", "Autoencoder", "outputs/issue9/autoencoder/test_scores.csv", "outputs/issue9/outputs/autoencoder/fold2/seed42/calibration_scores.csv",
+  "--log-scale", "Autoencoder", "--timeline", "data/processed/fold2/timeline.csv", "--split", "test",
+  "--quantile", "0.90", "--persistence", "5/10"
+)
+python -m src.visualize compare @args_common --out docs/figures/timelines/fold2_compare_test.png
+python -m src.visualize compare @args_common --start 2020-06-05T00:00:00 --end 2020-06-08T00:00:00 --out docs/figures/timelines/fold2_compare_E03.png
+python -m src.visualize compare @args_common --start 2020-07-15T06:00:00 --end 2020-07-16T06:00:00 --out docs/figures/timelines/fold2_compare_E04.png
+```
+
+![Fold 2 test](figures/timelines/fold2_compare_test.png)
+![Fold 2 quanh E03](figures/timelines/fold2_compare_E03.png)
+![Fold 2 quanh E04](figures/timelines/fold2_compare_E04.png)
+
+Số phút cảnh báo và số đợt trên hình khớp `python -m src.evaluate` và
+[docs/issue9/fold2_test.csv](issue9/fold2_test.csv):
+
+| Detector | Phút cảnh báo (TP+FP) | Đợt | Đợt báo giả | FA/ngày |
+|---|---:|---:|---:|---:|
+| MAD | 2.057 | 428 | 242 | 5,13 |
+| ECOD | 2.610 | 92 | 30 | 0,64 |
+| Isolation Forest | 2.702 | 119 | 27 | 0,57 |
+| Autoencoder | 2.681 | 387 | 251 | 5,32 |
+
+Những điểm đọc được từ hình:
+
+- **E03 (05–07/06):** cả bốn detector đều phát hiện (`MAD`, `Isolation Forest`,
+  `Autoencoder` ngay phút `0`; `ECOD` trễ `44` phút). `Isolation Forest` và
+  `ECOD` giữ dải cảnh báo liên tục hơn suốt sự cố, trong khi `MAD` và
+  `Autoencoder` bị ngắt thành nhiều đợt ngắn.
+- **E04 (15/07):** `Autoencoder` (`0` phút), `ECOD` (`6` phút) và
+  `Isolation Forest` (`146` phút) phát hiện được; `MAD` không vượt quy tắc
+  persistence `5/10` trong suốt sự cố (`1/2`).
+- **Báo giả ngoài sự cố:** `Isolation Forest` (`0,57` FA/ngày) và `ECOD`
+  (`0,64` FA/ngày) rất yên tĩnh trên nền bình thường; `MAD` (`5,13`) và
+  `Autoencoder` (`5,32`) phát sinh nhiều đợt báo giả rải rác suốt hai tháng.
