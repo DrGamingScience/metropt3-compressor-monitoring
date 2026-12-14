@@ -25,8 +25,11 @@ của từng detector với `calibration_scores.csv` của Fold 2, và artifact
 
 **Đọc nhanh E01 và E02.** Cả bốn detector đều phát hiện hai sự cố: E01 trễ 31
 phút (dữ liệu hợp lệ đầu tiên của E01 là 00:27, và quy tắc `5/10` cần đủ 5 phút
-vượt ngưỡng), còn E02 được báo ngay phút đầu. Trong sự cố, máy nén chạy liên tục:
-áp suất đầu ra TP2 tăng khoảng 8 bar, DV pressure tăng khoảng 2 bar, H1 giảm khoảng 8,6 bar
-và dòng motor tăng khoảng 4 A so với 6 giờ trước đó. MAD quy phần lớn bất thường
+vượt ngưỡng), còn E02 được báo ngay phút đầu. Trong cả hai sự cố, máy nén chạy liên
+tục: so với 360 phút hợp lệ gần nhất trước sự cố, trung vị TP2 tăng khoảng 8,3–8,6 bar,
+DV pressure tăng khoảng 1,9–2,0 bar, H1 giảm khoảng 8,6–8,7 bar và dòng motor tăng khoảng
+4,1 A (E02) đến 5,6 A (E01). Với E01, baseline nằm trước một khoảng trống dữ liệu
+(16–17/04), không phải ngay trước 00:00 ngày 18/04.
+MAD quy phần lớn bất thường
 cho TP2 và DV pressure. Sai số tái tạo của Autoencoder tăng ở cả 7 cảm biến,
 lớn nhất ở TP2, DV pressure và H1.
