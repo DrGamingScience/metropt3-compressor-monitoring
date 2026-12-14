@@ -1,0 +1,631 @@
+{
+  "incident": "E02",
+  "start": "2020-05-29T23:30:00",
+  "end": "2020-05-30T06:00:00",
+  "split": "validation",
+  "quantile": 0.9,
+  "persistence": "5/10",
+  "baseline_minutes": 360,
+  "baseline_from": "2020-05-29T17:30:00",
+  "baseline_to": "2020-05-29T23:29:00",
+  "incident_minutes": 391,
+  "alerts": [
+    {
+      "detector": "MAD",
+      "threshold": 2.7027331925882203,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 316,
+      "episodes_in_window": [
+        {
+          "start": "2020-05-29T21:13:00",
+          "end": "2020-05-29T21:14:00",
+          "duration_minutes": 2,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T21:39:00",
+          "end": "2020-05-29T21:41:00",
+          "duration_minutes": 3,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T22:55:00",
+          "end": "2020-05-29T22:56:00",
+          "duration_minutes": 2,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T23:21:00",
+          "end": "2020-05-29T23:24:00",
+          "duration_minutes": 4,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T23:26:00",
+          "end": "2020-05-29T23:45:00",
+          "duration_minutes": 20,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-29T23:47:00",
+          "end": "2020-05-29T23:47:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-29T23:49:00",
+          "end": "2020-05-30T00:02:00",
+          "duration_minutes": 14,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T00:05:00",
+          "end": "2020-05-30T00:08:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T00:10:00",
+          "end": "2020-05-30T00:15:00",
+          "duration_minutes": 6,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T00:19:00",
+          "end": "2020-05-30T00:19:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T00:21:00",
+          "end": "2020-05-30T00:22:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T00:26:00",
+          "end": "2020-05-30T00:45:00",
+          "duration_minutes": 20,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T00:47:00",
+          "end": "2020-05-30T01:04:00",
+          "duration_minutes": 18,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T01:06:00",
+          "end": "2020-05-30T01:06:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T01:19:00",
+          "end": "2020-05-30T01:51:00",
+          "duration_minutes": 33,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T01:54:00",
+          "end": "2020-05-30T02:03:00",
+          "duration_minutes": 10,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T02:06:00",
+          "end": "2020-05-30T02:12:00",
+          "duration_minutes": 7,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T02:16:00",
+          "end": "2020-05-30T02:17:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T02:32:00",
+          "end": "2020-05-30T02:32:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T02:34:00",
+          "end": "2020-05-30T03:03:00",
+          "duration_minutes": 30,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T03:05:00",
+          "end": "2020-05-30T03:23:00",
+          "duration_minutes": 19,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T03:41:00",
+          "end": "2020-05-30T04:03:00",
+          "duration_minutes": 23,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T04:05:00",
+          "end": "2020-05-30T04:27:00",
+          "duration_minutes": 23,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T04:29:00",
+          "end": "2020-05-30T04:29:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T04:31:00",
+          "end": "2020-05-30T04:59:00",
+          "duration_minutes": 29,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T05:01:00",
+          "end": "2020-05-30T05:24:00",
+          "duration_minutes": 24,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T05:26:00",
+          "end": "2020-05-30T05:37:00",
+          "duration_minutes": 12,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T05:40:00",
+          "end": "2020-05-30T05:42:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        },
+        {
+          "start": "2020-05-30T05:59:00",
+          "end": "2020-05-30T05:59:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        }
+      ]
+    },
+    {
+      "detector": "ECOD",
+      "threshold": 71.47789196401989,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 402,
+      "episodes_in_window": [
+        {
+          "start": "2020-05-29T21:14:00",
+          "end": "2020-05-29T21:14:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T23:21:00",
+          "end": "2020-05-30T06:01:00",
+          "duration_minutes": 401,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        }
+      ]
+    },
+    {
+      "detector": "Isolation Forest",
+      "threshold": 0.5483885512449428,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 409,
+      "episodes_in_window": [
+        {
+          "start": "2020-05-29T21:12:00",
+          "end": "2020-05-29T21:14:00",
+          "duration_minutes": 3,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T21:40:00",
+          "end": "2020-05-29T21:41:00",
+          "duration_minutes": 2,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T22:54:00",
+          "end": "2020-05-29T22:56:00",
+          "duration_minutes": 3,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T23:20:00",
+          "end": "2020-05-30T06:00:00",
+          "duration_minutes": 401,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        }
+      ]
+    },
+    {
+      "detector": "Autoencoder",
+      "threshold": 0.026969327432336095,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 407,
+      "episodes_in_window": [
+        {
+          "start": "2020-05-29T21:13:00",
+          "end": "2020-05-29T21:14:00",
+          "duration_minutes": 2,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T21:40:00",
+          "end": "2020-05-29T21:41:00",
+          "duration_minutes": 2,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T22:54:00",
+          "end": "2020-05-29T22:56:00",
+          "duration_minutes": 3,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-05-29T23:20:00",
+          "end": "2020-05-30T05:59:00",
+          "duration_minutes": 400,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E02"
+          ]
+        }
+      ]
+    }
+  ],
+  "attribution": [
+    {
+      "model": "MAD contribution",
+      "sensor": "TP2",
+      "baseline": 0.36707380745098916,
+      "incident": 1.002216520879367
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "TP3",
+      "baseline": 0.08903314303532252,
+      "incident": 0.10473375936562215
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "H1",
+      "baseline": 0.1500754213147038,
+      "incident": 0.2615427562130283
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "DV_pressure",
+      "baseline": 0.1189092064380371,
+      "incident": 0.8026986260395597
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "Reservoirs",
+      "baseline": 0.08902356048923016,
+      "incident": 0.10471266045573072
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "Oil_temperature",
+      "baseline": 0.11820763853681948,
+      "incident": 0.16425624044411788
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "Motor_current",
+      "baseline": 0.2207450764089205,
+      "incident": 0.32866926048333295
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "TP2",
+      "baseline": 0.40584970940914517,
+      "incident": 12.614562076746918
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "TP3",
+      "baseline": 0.09697533428207107,
+      "incident": 3.5023232852047954
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "H1",
+      "baseline": 0.3583823225781332,
+      "incident": 9.726642174219226
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "DV_pressure",
+      "baseline": 0.5069330366614816,
+      "incident": 11.764903363251568
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "Reservoirs",
+      "baseline": 0.09621951724940572,
+      "incident": 3.4401529657778798
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "Oil_temperature",
+      "baseline": 0.08977979057679701,
+      "incident": 1.6989955876078628
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "Motor_current",
+      "baseline": 0.07344011022926779,
+      "incident": 1.818736896831131
+    }
+  ],
+  "feature_snapshot": [
+    {
+      "feature": "TP2_mean",
+      "baseline_median": -0.010853,
+      "incident_median": 8.250933,
+      "change": 8.261785999999999
+    },
+    {
+      "feature": "TP2_std",
+      "baseline_median": 0.001016,
+      "incident_median": 0.64402,
+      "change": 0.643004
+    },
+    {
+      "feature": "TP3_mean",
+      "baseline_median": 8.935531000000001,
+      "incident_median": 8.375267,
+      "change": -0.5602640000000019
+    },
+    {
+      "feature": "TP3_std",
+      "baseline_median": 0.13470100000000002,
+      "incident_median": 0.012084,
+      "change": -0.12261700000000002
+    },
+    {
+      "feature": "H1_mean",
+      "baseline_median": 8.618476000000001,
+      "incident_median": -0.008516,
+      "change": -8.626992000000001
+    },
+    {
+      "feature": "H1_std",
+      "baseline_median": 0.136768,
+      "incident_median": 0.001008,
+      "change": -0.13576
+    },
+    {
+      "feature": "DV_pressure_mean",
+      "baseline_median": -0.019933,
+      "incident_median": 1.955933,
+      "change": 1.975866
+    },
+    {
+      "feature": "DV_pressure_std",
+      "baseline_median": 0.001008,
+      "incident_median": 0.195261,
+      "change": 0.19425299999999998
+    },
+    {
+      "feature": "Reservoirs_mean",
+      "baseline_median": 8.9365515,
+      "incident_median": 8.377333,
+      "change": -0.5592185000000001
+    },
+    {
+      "feature": "Reservoirs_std",
+      "baseline_median": 0.1343925,
+      "incident_median": 0.011916,
+      "change": -0.1224765
+    },
+    {
+      "feature": "Oil_temperature_mean",
+      "baseline_median": 64.4325,
+      "incident_median": 76.105833,
+      "change": 11.673333
+    },
+    {
+      "feature": "Oil_temperature_std",
+      "baseline_median": 1.013535,
+      "incident_median": 0.109584,
+      "change": -0.9039510000000001
+    },
+    {
+      "feature": "Motor_current_mean",
+      "baseline_median": 1.5263330000000002,
+      "incident_median": 5.578387,
+      "change": 4.052054
+    },
+    {
+      "feature": "Motor_current_std",
+      "baseline_median": 0.660142,
+      "incident_median": 0.152935,
+      "change": -0.507207
+    }
+  ]
+}

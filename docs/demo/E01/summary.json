@@ -1,0 +1,1298 @@
+{
+  "incident": "E01",
+  "start": "2020-04-18T00:00:00",
+  "end": "2020-04-18T23:59:00",
+  "split": "validation",
+  "quantile": 0.9,
+  "persistence": "5/10",
+  "baseline_minutes": 360,
+  "baseline_from": "2020-04-16T23:17:00",
+  "baseline_to": "2020-04-17T09:22:00",
+  "incident_minutes": 1413,
+  "alerts": [
+    {
+      "detector": "MAD",
+      "threshold": 2.7027331925882203,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 804,
+      "episodes_in_window": [
+        {
+          "start": "2020-04-18T00:31:00",
+          "end": "2020-04-18T00:35:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T00:37:00",
+          "end": "2020-04-18T00:39:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T00:42:00",
+          "end": "2020-04-18T00:43:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T00:46:00",
+          "end": "2020-04-18T00:47:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T00:49:00",
+          "end": "2020-04-18T00:50:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T00:52:00",
+          "end": "2020-04-18T01:17:00",
+          "duration_minutes": 26,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T01:20:00",
+          "end": "2020-04-18T01:20:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T01:22:00",
+          "end": "2020-04-18T01:22:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T01:34:00",
+          "end": "2020-04-18T01:37:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T01:43:00",
+          "end": "2020-04-18T01:47:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T01:51:00",
+          "end": "2020-04-18T01:51:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T02:03:00",
+          "end": "2020-04-18T02:06:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T02:11:00",
+          "end": "2020-04-18T02:11:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T02:13:00",
+          "end": "2020-04-18T02:14:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T02:17:00",
+          "end": "2020-04-18T02:31:00",
+          "duration_minutes": 15,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T02:33:00",
+          "end": "2020-04-18T02:37:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T02:54:00",
+          "end": "2020-04-18T02:55:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T03:06:00",
+          "end": "2020-04-18T03:06:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T03:11:00",
+          "end": "2020-04-18T03:13:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T03:17:00",
+          "end": "2020-04-18T03:18:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T03:21:00",
+          "end": "2020-04-18T03:28:00",
+          "duration_minutes": 8,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T03:32:00",
+          "end": "2020-04-18T03:32:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T03:35:00",
+          "end": "2020-04-18T03:38:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T03:40:00",
+          "end": "2020-04-18T04:07:00",
+          "duration_minutes": 28,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T04:10:00",
+          "end": "2020-04-18T04:10:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T04:27:00",
+          "end": "2020-04-18T05:02:00",
+          "duration_minutes": 36,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T05:05:00",
+          "end": "2020-04-18T05:26:00",
+          "duration_minutes": 22,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T06:00:00",
+          "end": "2020-04-18T06:22:00",
+          "duration_minutes": 23,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T06:35:00",
+          "end": "2020-04-18T06:39:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T07:26:00",
+          "end": "2020-04-18T07:38:00",
+          "duration_minutes": 13,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T07:42:00",
+          "end": "2020-04-18T07:49:00",
+          "duration_minutes": 8,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T07:51:00",
+          "end": "2020-04-18T07:52:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T08:09:00",
+          "end": "2020-04-18T08:11:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T08:13:00",
+          "end": "2020-04-18T08:13:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T08:38:00",
+          "end": "2020-04-18T08:41:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T08:56:00",
+          "end": "2020-04-18T09:06:00",
+          "duration_minutes": 11,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T09:08:00",
+          "end": "2020-04-18T09:12:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T09:14:00",
+          "end": "2020-04-18T09:20:00",
+          "duration_minutes": 7,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T09:22:00",
+          "end": "2020-04-18T09:24:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T09:41:00",
+          "end": "2020-04-18T09:41:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T09:45:00",
+          "end": "2020-04-18T10:08:00",
+          "duration_minutes": 24,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T10:13:00",
+          "end": "2020-04-18T10:22:00",
+          "duration_minutes": 10,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T10:24:00",
+          "end": "2020-04-18T10:44:00",
+          "duration_minutes": 21,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T11:18:00",
+          "end": "2020-04-18T11:39:00",
+          "duration_minutes": 22,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T11:41:00",
+          "end": "2020-04-18T11:41:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T11:43:00",
+          "end": "2020-04-18T11:43:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T12:03:00",
+          "end": "2020-04-18T12:07:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T12:11:00",
+          "end": "2020-04-18T12:15:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T12:21:00",
+          "end": "2020-04-18T12:21:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T12:54:00",
+          "end": "2020-04-18T13:07:00",
+          "duration_minutes": 14,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T13:11:00",
+          "end": "2020-04-18T13:11:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T13:20:00",
+          "end": "2020-04-18T13:20:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T13:25:00",
+          "end": "2020-04-18T13:27:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T13:39:00",
+          "end": "2020-04-18T13:40:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T13:48:00",
+          "end": "2020-04-18T13:51:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T13:56:00",
+          "end": "2020-04-18T14:00:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T14:05:00",
+          "end": "2020-04-18T14:11:00",
+          "duration_minutes": 7,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T14:16:00",
+          "end": "2020-04-18T14:48:00",
+          "duration_minutes": 33,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T14:52:00",
+          "end": "2020-04-18T14:52:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T15:12:00",
+          "end": "2020-04-18T15:44:00",
+          "duration_minutes": 33,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T15:48:00",
+          "end": "2020-04-18T16:07:00",
+          "duration_minutes": 20,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T16:09:00",
+          "end": "2020-04-18T16:10:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T16:39:00",
+          "end": "2020-04-18T17:03:00",
+          "duration_minutes": 25,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T17:05:00",
+          "end": "2020-04-18T17:05:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T17:07:00",
+          "end": "2020-04-18T17:08:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T17:10:00",
+          "end": "2020-04-18T17:10:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T17:12:00",
+          "end": "2020-04-18T17:13:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T17:25:00",
+          "end": "2020-04-18T17:32:00",
+          "duration_minutes": 8,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T17:35:00",
+          "end": "2020-04-18T17:36:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T18:18:00",
+          "end": "2020-04-18T18:39:00",
+          "duration_minutes": 22,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T18:41:00",
+          "end": "2020-04-18T18:44:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T18:47:00",
+          "end": "2020-04-18T18:47:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T18:49:00",
+          "end": "2020-04-18T18:50:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T19:10:00",
+          "end": "2020-04-18T19:49:00",
+          "duration_minutes": 40,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T19:53:00",
+          "end": "2020-04-18T20:10:00",
+          "duration_minutes": 18,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T20:12:00",
+          "end": "2020-04-18T20:12:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T20:48:00",
+          "end": "2020-04-18T21:02:00",
+          "duration_minutes": 15,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:04:00",
+          "end": "2020-04-18T21:04:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:06:00",
+          "end": "2020-04-18T21:06:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:08:00",
+          "end": "2020-04-18T21:12:00",
+          "duration_minutes": 5,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:15:00",
+          "end": "2020-04-18T21:15:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:17:00",
+          "end": "2020-04-18T21:17:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:37:00",
+          "end": "2020-04-18T21:39:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:52:00",
+          "end": "2020-04-18T21:52:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:56:00",
+          "end": "2020-04-18T21:57:00",
+          "duration_minutes": 2,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T21:59:00",
+          "end": "2020-04-18T21:59:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T22:01:00",
+          "end": "2020-04-18T22:14:00",
+          "duration_minutes": 14,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T22:19:00",
+          "end": "2020-04-18T22:40:00",
+          "duration_minutes": 22,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T22:42:00",
+          "end": "2020-04-18T22:42:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T22:44:00",
+          "end": "2020-04-18T22:49:00",
+          "duration_minutes": 6,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T22:54:00",
+          "end": "2020-04-18T22:54:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T23:08:00",
+          "end": "2020-04-18T23:08:00",
+          "duration_minutes": 1,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T23:10:00",
+          "end": "2020-04-18T23:12:00",
+          "duration_minutes": 3,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T23:16:00",
+          "end": "2020-04-18T23:44:00",
+          "duration_minutes": 29,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T23:46:00",
+          "end": "2020-04-18T23:49:00",
+          "duration_minutes": 4,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-18T23:51:00",
+          "end": "2020-04-19T00:11:00",
+          "duration_minutes": 21,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-19T00:15:00",
+          "end": "2020-04-19T00:15:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T00:42:00",
+          "end": "2020-04-19T01:07:00",
+          "duration_minutes": 26,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T01:10:00",
+          "end": "2020-04-19T01:12:00",
+          "duration_minutes": 3,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T01:14:00",
+          "end": "2020-04-19T01:35:00",
+          "duration_minutes": 22,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T04:37:00",
+          "end": "2020-04-19T04:37:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        }
+      ]
+    },
+    {
+      "detector": "ECOD",
+      "threshold": 71.47789196401989,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 1545,
+      "episodes_in_window": [
+        {
+          "start": "2020-04-18T00:31:00",
+          "end": "2020-04-19T01:58:00",
+          "duration_minutes": 1528,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-19T02:44:00",
+          "end": "2020-04-19T02:55:00",
+          "duration_minutes": 12,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T03:20:00",
+          "end": "2020-04-19T03:21:00",
+          "duration_minutes": 2,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T03:49:00",
+          "end": "2020-04-19T03:49:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T04:14:00",
+          "end": "2020-04-19T04:14:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T04:38:00",
+          "end": "2020-04-19T04:38:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        }
+      ]
+    },
+    {
+      "detector": "Isolation Forest",
+      "threshold": 0.5483885512449428,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 1539,
+      "episodes_in_window": [
+        {
+          "start": "2020-04-18T00:31:00",
+          "end": "2020-04-19T01:58:00",
+          "duration_minutes": 1528,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-19T02:44:00",
+          "end": "2020-04-19T02:52:00",
+          "duration_minutes": 9,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T03:19:00",
+          "end": "2020-04-19T03:19:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T04:37:00",
+          "end": "2020-04-19T04:37:00",
+          "duration_minutes": 1,
+          "overlaps_incident": false,
+          "event_ids": []
+        }
+      ]
+    },
+    {
+      "detector": "Autoencoder",
+      "threshold": 0.026969327432336095,
+      "incidents": [
+        {
+          "event_id": "E01",
+          "start": "2020-04-18T00:00:00",
+          "end": "2020-04-18T23:59:00",
+          "total_minutes": 1440,
+          "valid_minutes": 1413,
+          "detected": true,
+          "first_alert_timestamp": "2020-04-18T00:31:00",
+          "delay_minutes": 31.0
+        },
+        {
+          "event_id": "E02",
+          "start": "2020-05-29T23:30:00",
+          "end": "2020-05-30T06:00:00",
+          "total_minutes": 391,
+          "valid_minutes": 391,
+          "detected": true,
+          "first_alert_timestamp": "2020-05-29T23:30:00",
+          "delay_minutes": 0.0
+        }
+      ],
+      "alert_minutes_in_window": 1540,
+      "episodes_in_window": [
+        {
+          "start": "2020-04-18T00:31:00",
+          "end": "2020-04-19T01:59:00",
+          "duration_minutes": 1529,
+          "overlaps_incident": true,
+          "event_ids": [
+            "E01"
+          ]
+        },
+        {
+          "start": "2020-04-19T02:44:00",
+          "end": "2020-04-19T02:52:00",
+          "duration_minutes": 9,
+          "overlaps_incident": false,
+          "event_ids": []
+        },
+        {
+          "start": "2020-04-19T03:19:00",
+          "end": "2020-04-19T03:20:00",
+          "duration_minutes": 2,
+          "overlaps_incident": false,
+          "event_ids": []
+        }
+      ]
+    }
+  ],
+  "attribution": [
+    {
+      "model": "MAD contribution",
+      "sensor": "TP2",
+      "baseline": 0.28190229851060095,
+      "incident": 1.013396978277856
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "TP3",
+      "baseline": 0.07891043055122354,
+      "incident": 0.07685625055417004
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "H1",
+      "baseline": 0.11749230255455562,
+      "incident": 0.2604346503646877
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "DV_pressure",
+      "baseline": 0.12807128689090744,
+      "incident": 0.8052295713128299
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "Reservoirs",
+      "baseline": 0.07890635701923544,
+      "incident": 0.07692018314337677
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "Oil_temperature",
+      "baseline": 0.11174507696619176,
+      "incident": 0.15210641518327686
+    },
+    {
+      "model": "MAD contribution",
+      "sensor": "Motor_current",
+      "baseline": 0.1807516103337531,
+      "incident": 0.330391976915707
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "TP2",
+      "baseline": 0.009745435526394676,
+      "incident": 11.20659688157453
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "TP3",
+      "baseline": 0.005348812946844853,
+      "incident": 4.056279657297453
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "H1",
+      "baseline": 0.01227669609011205,
+      "incident": 8.738482212040552
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "DV_pressure",
+      "baseline": 0.0119094137035287,
+      "incident": 10.366186417496724
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "Reservoirs",
+      "baseline": 0.005626456941678023,
+      "incident": 3.9537345189697772
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "Oil_temperature",
+      "baseline": 0.016006807941407217,
+      "incident": 1.9180152913957091
+    },
+    {
+      "model": "Autoencoder error",
+      "sensor": "Motor_current",
+      "baseline": 0.00767269868238936,
+      "incident": 1.701470632842845
+    }
+  ],
+  "feature_snapshot": [
+    {
+      "feature": "TP2_mean",
+      "baseline_median": -0.0147215,
+      "incident_median": 8.623533,
+      "change": 8.6382545
+    },
+    {
+      "feature": "TP2_std",
+      "baseline_median": 0.001137,
+      "incident_median": 0.662807,
+      "change": 0.66167
+    },
+    {
+      "feature": "TP3_mean",
+      "baseline_median": 8.982066499999998,
+      "incident_median": 8.834733,
+      "change": -0.14733349999999845
+    },
+    {
+      "feature": "TP3_std",
+      "baseline_median": 0.10252,
+      "incident_median": 0.013598,
+      "change": -0.088922
+    },
+    {
+      "feature": "H1_mean",
+      "baseline_median": 8.741733,
+      "incident_median": -0.007533,
+      "change": -8.749266
+    },
+    {
+      "feature": "H1_std",
+      "baseline_median": 0.10400699999999999,
+      "incident_median": 0.001287,
+      "change": -0.10271999999999999
+    },
+    {
+      "feature": "DV_pressure_mean",
+      "baseline_median": -0.0248,
+      "incident_median": 1.904,
+      "change": 1.9287999999999998
+    },
+    {
+      "feature": "DV_pressure_std",
+      "baseline_median": 0.001112,
+      "incident_median": 0.192694,
+      "change": 0.191582
+    },
+    {
+      "feature": "Reservoirs_mean",
+      "baseline_median": 8.982167,
+      "incident_median": 8.836133,
+      "change": -0.14603400000000022
+    },
+    {
+      "feature": "Reservoirs_std",
+      "baseline_median": 0.102311,
+      "incident_median": 0.013677,
+      "change": -0.088634
+    },
+    {
+      "feature": "Oil_temperature_mean",
+      "baseline_median": 53.2198255,
+      "incident_median": 74.244355,
+      "change": 21.0245295
+    },
+    {
+      "feature": "Oil_temperature_std",
+      "baseline_median": 0.7097585,
+      "incident_median": 0.243108,
+      "change": -0.46665049999999997
+    },
+    {
+      "feature": "Motor_current_mean",
+      "baseline_median": 0.042378,
+      "incident_median": 5.665,
+      "change": 5.622622
+    },
+    {
+      "feature": "Motor_current_std",
+      "baseline_median": 0.0016025,
+      "incident_median": 0.163434,
+      "change": 0.1618315
+    }
+  ]
+}
