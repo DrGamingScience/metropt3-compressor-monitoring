@@ -313,7 +313,7 @@ Xem chi tiết trong [demo/E01/README.md](demo/E01/README.md) (`scripts/demo_inc
 
 ### 6.4. Phân tích mở rộng và chẩn đoán sau khóa (`#9`)
 
-Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết quả khóa ở mục 6.1 và làm rõ hành vi của từng detector trên Fold 2:
+Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết quả khóa ở mục 6.1 và làm rõ hành vi của từng detector trên Fold 2 *(lưu ý: các số liệu ablation và 2 hình `raw_unlabeled_may*.png` là phân tích chẩn đoán mở rộng sau khóa, tách biệt với pipeline tái lập bắt buộc của `#12` trong `scripts/`)*:
 
 1. **Chẩn đoán 2 đoạn không nhãn `13–14/05` và `19–21/05`:** Soi trực tiếp 7 cảm biến thô ([13–14/05](figures/timelines/raw_unlabeled_may13_14.png), [19–21/05](figures/timelines/raw_unlabeled_may19_21.png)) cho thấy đoạn `19–21/05` (nằm trong tập calibration Fold 2) mang đặc trưng vận hành bất thường giống rò khí nhẹ chưa ghi nhãn: `H1 < 0,5 bar` chiếm `50,1%` thời gian (bình thường `13,9%`), `Oil_temperature > 70 °C` chiếm `45,8%` (bình thường `7,6%`), `DV_pressure` trung bình `0,74 bar` (bình thường `0,07 bar`). Khi thử loại `19–21/05` khỏi calibration Fold 2 (`9.852` phút còn lại, `q=0,90`, `5/10`), ngưỡng Autoencoder giảm từ `0,0601` về `0,0257` ($F_1$ tăng `0,473 → 0,717`, Recall `0,996`), ECOD tăng $F_1$ `0,792 → 0,844` (trễ `0'` cả `E03`/`E04`), MAD phát hiện đủ `2/2` ($F_1 = 0{,}802$), và độ trễ `E04` của Isolation Forest giảm từ `146'` về `0'` (đổi lại FA/ngày tăng do `q=0,90` lỏng trên calibration sạch).
 2. **Ngưỡng ngân sách riêng & làm mượt score nhân quả (Moving Average):**

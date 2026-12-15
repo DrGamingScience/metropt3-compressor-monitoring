@@ -151,8 +151,8 @@ def inspect_csv(csv_path: Path) -> dict:
     last_line = ""
     with open(csv_path, "r", encoding="utf-8", errors="ignore") as f:
         for line in f:
-            total_rows += 1
             if line.strip():
+                total_rows += 1
                 last_line = line
     data_rows = max(0, total_rows - 1)
 

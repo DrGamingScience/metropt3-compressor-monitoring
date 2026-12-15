@@ -110,7 +110,7 @@ def test_inspect_csv_reads_timestamp_column_not_index(tmp_path):
     csv_path.write_text(
         "Unnamed: 0,timestamp,TP2\n"
         "0,2020-02-01 00:00:00,1.0\n"
-        "10,2020-09-01 03:59:50,2.0\n",
+        "10,2020-09-01 03:59:50,2.0\n\n",
         encoding="utf-8",
     )
     info = dd.inspect_csv(csv_path)
