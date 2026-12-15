@@ -239,22 +239,18 @@ Kết quả kiểm định dữ liệu thô (\texttt{scripts/run\_audit.py}, \te
 \end{tabular}
 \end{table}
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
-\begin{subfigure}[t]{0.48\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/sampling_interval_dist.png}
-  \caption{Phân bố khoảng cách lấy mẫu $\Delta\tau$ (chủ đạo $\approx 10\,\text{s}$, có đuôi gap dài).}
-  \label{fig:eda_sampling}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.48\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/sensor_distributions.png}
-  \caption{Phân bố đa đỉnh của 7 cảm biến analog (chế độ nghỉ vs nạp).}
-  \label{fig:eda_dist}
-\end{subfigure}
-\caption{Kết quả khảo sát định lượng dữ liệu thô MetroPT-3.}
+\includegraphics[width=0.88\textwidth]{figures/sampling_interval_dist.png}
+\caption{Phân bố khoảng cách lấy mẫu $\Delta\tau$ (chủ đạo $\approx 10\,\text{s}$, có đuôi gap dài).}
+\label{fig:eda_sampling}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/sensor_distributions.png}
+\caption{Phân bố đa đỉnh của 7 cảm biến analog (chế độ nghỉ vs nạp).}
+\label{fig:eda_dist}
 \end{figure}
 
 \begin{figure}[h!]
@@ -608,30 +604,27 @@ Cả bốn detector đều phát hiện \texttt{E01} sau đúng $31$ phút và \
 Khi xét riêng từng detector theo ràng buộc ngân sách $\le 5{,}0$ đợt báo giả/ngày và phát hiện đủ $2/2$ sự cố (\texttt{docs/issue9/budget.csv}), ba mô hình đa biến/phi tham số đều đạt ngân sách: \textbf{Autoencoder} tại $(q=0{,}975,\, 5/10)$ đạt $F_1 = 0{,}6309$ với chỉ $0{,}24$ FA/ngày; \textbf{ECOD} tại $(q=0{,}900,\, 5/10)$ đạt $F_1 = 0{,}5804$ ($3{,}83$ FA/ngày); \textbf{Isolation Forest} tại $(q=0{,}950,\, 5/10)$ đạt $F_1 = 0{,}5432$ ($1{,}69$ FA/ngày). Riêng \textbf{MAD} vượt ngân sách ở mọi cấu hình phát hiện đủ $2/2$ sự cố (thấp nhất $10{,}10$ FA/ngày). Vì không tồn tại cặp chung thỏa ngân sách cho cả bốn detector, quy tắc chung $(q=0{,}90,\, 5/10)$ được giữ làm tiêu chuẩn khóa thống nhất cho Fold 2.
 
 \subsection{Trực quan timeline Fold 1 và các đoạn bất thường không nhãn}
-Hình~\ref{fig:fold1_all} và Hình~\ref{fig:fold1_zoom} minh họa score và các phút cảnh báo của bốn detector trên Fold 1. Hai quan sát nổi bật: (1) trong \texttt{E01}, cảnh báo của MAD bị vụn thành nhiều đợt ngắn ($\text{Recall} = 0{,}5765$), trong khi ba mô hình còn lại phủ gần như trọn sự cố ($\text{Recall} > 0{,}997$); (2) hai đoạn kéo dài 13--14/05 và 19--21/05 bị ECOD, Isolation Forest và Autoencoder đồng loạt cảnh báo dù không có nhãn sự cố -- đây là nguyên nhân chính khiến Precision của Fold 1 chỉ quanh $0{,}39\text{--}0{,}41$.
+Hình~\ref{fig:fold1_all}, Hình~\ref{fig:fold1_e01} và Hình~\ref{fig:fold1_e02} minh họa score và các phút cảnh báo của bốn detector trên Fold 1. Hai quan sát nổi bật: (1) trong \texttt{E01}, cảnh báo của MAD bị vụn thành nhiều đợt ngắn ($\text{Recall} = 0{,}5765$), trong khi ba mô hình còn lại phủ gần như trọn sự cố ($\text{Recall} > 0{,}997$); (2) hai đoạn kéo dài 13--14/05 và 19--21/05 bị ECOD, Isolation Forest và Autoencoder đồng loạt cảnh báo dù không có nhãn sự cố -- đây là nguyên nhân chính khiến Precision của Fold 1 chỉ quanh $0{,}39\text{--}0{,}41$.
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/timelines/fold1_compare_validation.png}
 \caption{Timeline so sánh 4 detector trên toàn bộ Fold 1 \texttt{validation} ($q=0{,}90$, $5/10$).}
 \label{fig:fold1_all}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/timelines/fold1_compare_E01.png}
-  \caption{Phóng to quanh sự cố \texttt{E01} (18/04/2020).}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/timelines/fold1_compare_E02.png}
-  \caption{Phóng to quanh sự cố \texttt{E02} (29--30/05/2020).}
-\end{subfigure}
-\caption{Diễn biến score và cảnh báo quanh hai sự cố của Fold 1.}
-\label{fig:fold1_zoom}
+\includegraphics[width=0.96\textwidth]{figures/timelines/fold1_compare_E01.png}
+\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E01} của Fold 1 (18/04/2020).}
+\label{fig:fold1_e01}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/timelines/fold1_compare_E02.png}
+\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E02} của Fold 1 (29--30/05/2020).}
+\label{fig:fold1_e02}
 \end{figure}
 
 % =========================================================================
@@ -668,30 +661,27 @@ Autoencoder & 0,0601 & 0,3824 & 0,5129 & 0,4394 & 0,4733 & 251 (387) & 5,32 & \t
 \end{itemize}
 
 \subsection{Trực quan timeline Fold 2}
-Hình~\ref{fig:fold2_all} và Hình~\ref{fig:fold2_zoom} cho thấy sự tương phản trực quan giữa hai nhóm mô hình trên tập kiểm thử: Isolation Forest và ECOD giữ nền rất sạch suốt $2$ tháng và chỉ bật sáng rõ nét tại \texttt{E03}, \texttt{E04}; ngược lại MAD và Autoencoder phát sinh hơn $240$ đợt báo giả rải rác.
+Hình~\ref{fig:fold2_all}, Hình~\ref{fig:fold2_e03} và Hình~\ref{fig:fold2_e04} cho thấy sự tương phản trực quan giữa hai nhóm mô hình trên tập kiểm thử: Isolation Forest và ECOD giữ nền rất sạch suốt $2$ tháng và chỉ bật sáng rõ nét tại \texttt{E03}, \texttt{E04}; ngược lại MAD và Autoencoder phát sinh hơn $240$ đợt báo giả rải rác.
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/timelines/fold2_compare_test.png}
 \caption{Timeline so sánh 4 detector trên toàn bộ Fold 2 \texttt{test} ($q=0{,}90$, $5/10$).}
 \label{fig:fold2_all}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/timelines/fold2_compare_E03.png}
-  \caption{Phóng to quanh sự cố \texttt{E03} (05--07/06/2020).}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/timelines/fold2_compare_E04.png}
-  \caption{Phóng to quanh sự cố \texttt{E04} (15/07/2020).}
-\end{subfigure}
-\caption{Diễn biến score và cảnh báo quanh hai sự cố \texttt{E03}, \texttt{E04} của Fold 2.}
-\label{fig:fold2_zoom}
+\includegraphics[width=0.96\textwidth]{figures/timelines/fold2_compare_E03.png}
+\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E03} của Fold 2 (05--07/06/2020).}
+\label{fig:fold2_e03}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/timelines/fold2_compare_E04.png}
+\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E04} của Fold 2 (15/07/2020).}
+\label{fig:fold2_e04}
 \end{figure}
 
 \subsection{Kiểm chứng ổn định dài hạn trên tháng 8 sạch (\texttt{fold2\_aug\_stability})}
@@ -717,23 +707,20 @@ Autoencoder (seed 42) & 211 & 0,58\% & 61 & 2,41 \\
 Để minh họa khả năng vận hành thực tế từ dữ liệu thô đến chẩn đoán cảm biến (\texttt{scripts/demo\_incident.py}, \texttt{docs/demo/E01/}), nhóm đối chiếu $360$ phút bình thường gần nhất trước \texttt{E01} với giai đoạn trong sự cố:
 \begin{itemize}
   \item \textbf{Biến động đặc trưng vật lý:} Trung vị \texttt{TP2\_mean} nhảy từ $-0{,}015$ lên $+8{,}624\text{ bar}$, \texttt{H1\_mean} tụt từ $+8{,}742$ xuống $-0{,}008\text{ bar}$, \texttt{DV\_pressure\_mean} tăng từ $-0{,}025$ lên $+1{,}904\text{ bar}$, nhiệt độ dầu (\texttt{Oil\_temperature}) tăng $+21{,}02^\circ\text{C}$ và dòng động cơ (\texttt{Motor\_current}) tăng từ $0{,}042$ lên $5{,}665\text{ A}$.
-  \item \textbf{Giải thích đóng góp cảm biến (Hình~\ref{fig:demo_e01}):} Nhờ thiết kế cộng tính chính xác ở Mục 4, cả \textbf{MAD} và \textbf{Autoencoder} đều định vị đúng các cảm biến trọng yếu của sự cố rò khí: ở MAD, đóng góp tăng mạnh nhất tại \texttt{DV\_pressure} ($6{,}29\times$) và \texttt{TP2} ($3{,}59\times$); ở Autoencoder, sai số tái tạo tăng vọt tại \texttt{TP2} ($1149{,}9\times$), \texttt{DV\_pressure} ($870{,}4\times$) và \texttt{H1} ($711{,}8\times$).
+  \item \textbf{Giải thích đóng góp cảm biến (Hình~\ref{fig:demo_e01_raw}, Hình~\ref{fig:demo_e01}):} Nhờ thiết kế cộng tính chính xác ở Mục 4, cả \textbf{MAD} và \textbf{Autoencoder} đều định vị đúng các cảm biến trọng yếu của sự cố rò khí: ở MAD, đóng góp tăng mạnh nhất tại \texttt{DV\_pressure} ($6{,}29\times$) và \texttt{TP2} ($3{,}59\times$); ở Autoencoder, sai số tái tạo tăng vọt tại \texttt{TP2} ($1149{,}9\times$), \texttt{DV\_pressure} ($870{,}4\times$) và \texttt{H1} ($711{,}8\times$).
 \end{itemize}
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{demo/E01/raw_sensors_E01.png}
-  \caption{Tín hiệu thô 7 cảm biến quanh sự cố \texttt{E01}.}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.49\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{demo/E01/attribution.png}
-  \caption{Phân rã đóng góp 7 cảm biến (MAD \& Autoencoder).}
-\end{subfigure}
-\caption{Demo đầu-cuối trên sự cố \texttt{E01}: từ tín hiệu thô đến giải thích cảm biến gây bất thường.}
+\includegraphics[width=0.94\textwidth]{demo/E01/raw_sensors_E01.png}
+\caption{Tín hiệu thô 7 cảm biến quanh sự cố \texttt{E01}.}
+\label{fig:demo_e01_raw}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{demo/E01/attribution.png}
+\caption{Phân rã đóng góp 7 cảm biến trên sự cố \texttt{E01} (MAD \& Autoencoder).}
 \label{fig:demo_e01}
 \end{figure}
 
