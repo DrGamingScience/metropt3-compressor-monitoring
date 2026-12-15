@@ -311,6 +311,24 @@ Xem chi tiết trong [demo/E01/README.md](demo/E01/README.md) (`scripts/demo_inc
 
 ![Giải thích đóng góp cảm biến E01](demo/E01/attribution.png)
 
+### 6.4. Phân tích mở rộng và chẩn đoán sau khóa (`#9`)
+
+Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết quả khóa ở mục 6.1 và làm rõ hành vi của từng detector trên Fold 2 *(lưu ý: các số liệu ablation và 2 hình `raw_unlabeled_may*.png` là phân tích chẩn đoán mở rộng sau khóa, tách biệt với pipeline tái lập bắt buộc của `#12` trong `scripts/`)*:
+
+1. **Chẩn đoán 2 đoạn không nhãn `13–14/05` và `19–21/05`:** Soi trực tiếp 7 cảm biến thô ([13–14/05](figures/timelines/raw_unlabeled_may13_14.png), [19–21/05](figures/timelines/raw_unlabeled_may19_21.png)) cho thấy đoạn `19–21/05` (nằm trong tập calibration Fold 2) mang đặc trưng vận hành bất thường giống rò khí nhẹ chưa ghi nhãn: `H1 < 0,5 bar` chiếm `50,1%` thời gian (bình thường `13,9%`), `Oil_temperature > 70 °C` chiếm `45,8%` (bình thường `7,6%`), `DV_pressure` trung bình `0,74 bar` (bình thường `0,07 bar`). Khi thử loại `19–21/05` khỏi calibration Fold 2 (`9.852` phút còn lại, `q=0,90`, `5/10`), ngưỡng Autoencoder giảm từ `0,0601` về `0,0257` ($F_1$ tăng `0,473 → 0,717`, Recall `0,996`), ECOD tăng $F_1$ `0,792 → 0,844` (trễ `0'` cả `E03`/`E04`), MAD phát hiện đủ `2/2` ($F_1 = 0{,}802$), và độ trễ `E04` của Isolation Forest giảm từ `146'` về `0'` (đổi lại FA/ngày tăng do `q=0,90` lỏng trên calibration sạch).
+2. **Ngưỡng ngân sách riêng & làm mượt score nhân quả (Moving Average):**
+   - Áp phân vị ngân sách riêng Fold 1 (`IF q=0,95`, `AE q=0,975`) lên calibration Fold 2 làm tụt mạnh Recall (`IF` $F_1=0{,}206$, `AE` $F_1=0{,}061$) vì `19–21/05` nằm ở đuôi trên calibration — xác nhận quyết định khóa `q=0,90` của `#9` là hợp lý.
+   - Làm mượt score bằng trung bình trượt nhân quả `30` phút (tính lại $Q_{0{,}90}$ trên calibration đã làm mượt, giữ `5/10`) giúp **MAD** tăng $F_1$ `0,653 → 0,928` và giảm FA/ngày `5,13 → 0,23` (vẫn bỏ sót `E04`), **Isolation Forest** tăng $F_1$ `0,849 → 0,907` (`0,61` FA/ngày), **ECOD** ổn định ($F_1=0{,}763$, `0,66` FA/ngày), còn **Autoencoder** giảm FA/ngày `5,32 → 1,36` nhưng $F_1$ giảm (`0,197`) do ngưỡng $Q_{0{,}90}$ bị đẩy lên `0,0808`.
+3. **Demo và giải thích cảm biến trên `E03`/`E04` ([demo/E03](demo/E03/README.md), [demo/E04](demo/E04/README.md)):** Ở `E03`, `DV_pressure` tăng `+2,08 bar` (MAD tăng `6,22×`) nên cả 4 detector đều bắt được. Ngược lại ở `E04`, `DV_pressure` đứng phẳng quanh `-0,009 bar`, nền 6 giờ trước đó đã nóng sẵn (`Oil_temperature = 74,6 °C`), và độ lệch chuẩn giảm khi rò khí liên tục khiến mọi đóng góp đơn biến của MAD đều $\le 1{,}00\times$ và bỏ sót `E04`; Autoencoder bắt ngay phút `0` nhờ sai số tương quan đa biến (`Oil_temperature` `3,85×`, `DV_pressure` `2,49×`, `TP3` `1,56×`).
+4. **Độ ổn định theo seed (`7, 42, 123`) trên Fold 2 `test` (`q=0,90`, `5/10`):**
+
+| Detector | Seed | AP | $F_1$ | FA/ngày | Sự cố | Trễ `E03` / `E04` |
+|---|---:|---:|---:|---:|:---:|---|
+| Autoencoder | 7 / 42 / 123 | 0,362 / 0,382 / 0,192 | 0,627 / 0,473 / 0,292 | 5,64 / 5,32 / 6,72 | 2/2 cả 3 | 0' / 0' cả 3 |
+| Isolation Forest | 7 / 42 / 123 | 0,660 / 0,756 / 0,810 | 0,758 / 0,849 / 0,934 | 1,23 / 0,57 / 0,38 | 2/2 · 2/2 · **1/2** | 29'/5' · 0'/146' · 0'/*Bỏ sót* |
+
+   Autoencoder dao động mạnh theo seed ($F_1$ trải `0,29–0,63`), Isolation Forest nhạy theo seed ở sự cố ngắn `E04` (seed `123` bỏ sót `E04` dù $F_1 = 0{,}934$). Đặt cạnh **ECOD** tất định hoàn toàn ($F_1=0{,}7925$, `0,64` FA/ngày, `2/2`, trễ `44'/6'`), ECOD là mô hình cân bằng và đáng tin cậy nhất về mặt vận hành.
+
 ---
 
 ## 7. Hạn chế hiện tại và Hướng phát triển

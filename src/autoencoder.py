@@ -94,7 +94,7 @@ def read_tables(features_path, timeline_path):
     _timestamps(timeline)
     if not timeline[['is_valid', 'label']].isin([0, 1]).all().all():
         raise ValueError('timeline flags must be 0 or 1')
-    expected = assign_split(timeline.timestamp, protocol=read_protocol_from_summary(features_path))
+    expected = assign_split(timeline.timestamp, protocol=read_protocol_from_summary(timeline_path))
     if not timeline.split.isin(['train', 'calibration', 'validation', 'test']).all():
         raise ValueError('unknown split')
     if not timeline.split.eq(expected).all():

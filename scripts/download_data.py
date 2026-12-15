@@ -15,24 +15,6 @@ from pathlib import Path
 import requests
 
 UCI_ZIP_URL = "https://archive.ics.uci.edu/static/public/791/metropt+3+dataset.zip"
-EXPECTED_COLUMNS = [
-    "timestamp",
-    "TP2",
-    "TP3",
-    "H1",
-    "DV_pressure",
-    "Reservoirs",
-    "Oil_temperature",
-    "Motor_current",
-    "COMP",
-    "DV_eletric",
-    "TOW_KM",
-    "Flowmeter",
-    "Signal1",
-    "Signal2",
-    "Signal3",
-    "Signal4",
-]
 
 ANALOG_SENSOR_UNITS = {
     "TP2": "bar",
@@ -155,30 +137,28 @@ def find_raw_csv(extract_dir: Path) -> Path:
 
 
 def inspect_csv(csv_path: Path) -> dict:
-    """Inspect CSV row count, columns, date range without loading everything at once if very large."""
+    """Inspect CSV row count, columns, and date range in a single pass."""
+    import csv
     import pandas as pd
 
     print(f"Inspecting raw CSV: {csv_path}...")
-    # Read first few rows to get column names and check format
-    sample_df = pd.read_csv(csv_path, nrows=5)
+    sample_df = pd.read_csv(csv_path, nrows=1)
     columns = list(sample_df.columns)
+    ts_col = "timestamp" if "timestamp" in columns else columns[0]
+    ts_idx = columns.index(ts_col)
 
-    # Count total rows
     total_rows = 0
+    last_line = ""
     with open(csv_path, "r", encoding="utf-8", errors="ignore") as f:
-        for _ in f:
-            total_rows += 1
+        for line in f:
+            if line.strip():
+                total_rows += 1
+                last_line = line
     data_rows = max(0, total_rows - 1)
 
-    # Read first row timestamp and last row timestamp
-    first_row = pd.read_csv(csv_path, nrows=1)
-    # Read tail
-    # In pandas, skiprows can be used to read last rows
-    tail_df = pd.read_csv(csv_path, skiprows=max(1, total_rows - 10), header=None)
-    # Check timestamp column name or index
-    ts_col = "timestamp" if "timestamp" in columns else columns[0]
-    first_ts = str(first_row.iloc[0][ts_col])
-    last_ts = str(tail_df.iloc[-1][0])
+    first_ts = str(sample_df.iloc[0][ts_col]) if not sample_df.empty else ""
+    last_fields = next(csv.reader([last_line])) if data_rows > 0 and last_line else []
+    last_ts = last_fields[ts_idx] if len(last_fields) > ts_idx else ""
 
     return {
         "columns": columns,

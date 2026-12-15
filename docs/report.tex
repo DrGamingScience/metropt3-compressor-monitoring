@@ -717,6 +717,30 @@ Autoencoder (seed 42) & 211 & 0,58\% & 61 & 2,41 \\
 \label{fig:demo_e01}
 \end{figure}
 
+\subsection{Phân tích mở rộng và chẩn đoán sau khóa (\#9)}
+Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết quả khóa ở Mục~6.1 và nhằm lý giải hành vi của từng detector trên Fold 2 (\emph{lưu ý: các số liệu ablation và hai hình \texttt{raw\_unlabeled\_may*.png} là phân tích chẩn đoán mở rộng sau khóa, tách biệt với pipeline tái lập bắt buộc của \#12 trong \texttt{scripts/}}):
+\begin{enumerate}
+  \item \textbf{Chẩn đoán hai đoạn không nhãn 13--14/05 và 19--21/05:} Soi trực tiếp $7$ cảm biến thô (\texttt{docs/figures/timelines/raw\_unlabeled\_may13\_14.png}, \texttt{raw\_unlabeled\_may19\_21.png}) cho thấy đoạn 19--21/05 (nằm trong tập calibration Fold 2) mang đặc trưng vận hành bất thường giống rò khí nhẹ chưa ghi nhãn: \texttt{H1} $< 0{,}5\text{ bar}$ chiếm $50{,}1\%$ thời gian (bình thường $13{,}9\%$), \texttt{Oil\_temperature} $> 70^\circ\text{C}$ chiếm $45{,}8\%$ (bình thường $7{,}6\%$), \texttt{DV\_pressure} trung bình $0{,}74\text{ bar}$ (bình thường $0{,}07\text{ bar}$). Khi thử loại 19--21/05 khỏi calibration Fold 2 ($9.852$ phút còn lại, $q=0{,}90$, $5/10$), ngưỡng Autoencoder giảm từ $0{,}0601$ về $0{,}0257$ ($F_1$ tăng $0{,}473 \to 0{,}717$, Recall $0{,}996$), ECOD tăng $F_1$ $0{,}792 \to 0{,}844$ (trễ $0'$ cả \texttt{E03}/\texttt{E04}), MAD phát hiện đủ $2/2$ ($F_1 = 0{,}802$), và độ trễ \texttt{E04} của Isolation Forest giảm từ $146'$ về $0'$ (đổi lại FA/ngày tăng do $q=0{,}90$ lỏng trên calibration sạch).
+  \item \textbf{Ngưỡng ngân sách riêng và làm mượt score nhân quả (Moving Average):} Áp phân vị ngân sách riêng Fold 1 (IF $q=0{,}95$, AE $q=0{,}975$) lên calibration Fold 2 làm tụt mạnh Recall (IF $F_1=0{,}206$, AE $F_1=0{,}061$) vì 19--21/05 nằm ở đuôi trên calibration --- xác nhận quyết định khóa $q=0{,}90$ của \#9 là hợp lý. Làm mượt score bằng trung bình trượt nhân quả $30$ phút (tính lại $Q_{0{,}90}$ trên calibration đã làm mượt, giữ $5/10$) giúp \textbf{MAD} tăng $F_1$ $0{,}653 \to 0{,}928$ và giảm FA/ngày $5{,}13 \to 0{,}23$ (vẫn bỏ sót \texttt{E04}), \textbf{Isolation Forest} tăng $F_1$ $0{,}849 \to 0{,}907$ ($0{,}61$ FA/ngày), \textbf{ECOD} ổn định ($F_1=0{,}763$, $0{,}66$ FA/ngày), còn \textbf{Autoencoder} giảm FA/ngày $5{,}32 \to 1{,}36$ nhưng $F_1$ giảm ($0{,}197$) do ngưỡng $Q_{0{,}90}$ bị đẩy lên $0{,}0808$.
+  \item \textbf{Demo và giải thích cảm biến trên \texttt{E03}/\texttt{E04} (\texttt{docs/demo/E03/}, \texttt{docs/demo/E04/}):} Ở \texttt{E03}, \texttt{DV\_pressure} tăng $+2{,}08\text{ bar}$ (đóng góp MAD tăng $6{,}22\times$) nên cả $4$ detector đều phát hiện. Ngược lại ở \texttt{E04}, \texttt{DV\_pressure} đứng phẳng quanh $-0{,}009\text{ bar}$, nền $6$ giờ trước đó đã nóng sẵn (\texttt{Oil\_temperature} $= 74{,}6^\circ\text{C}$), và độ lệch chuẩn giảm khi rò khí liên tục khiến mọi đóng góp đơn biến của MAD đều $\le 1{,}00\times$ và bỏ sót \texttt{E04}; Autoencoder bắt ngay phút $0$ nhờ sai số tương quan đa biến (\texttt{Oil\_temperature} $3{,}85\times$, \texttt{DV\_pressure} $2{,}49\times$, \texttt{TP3} $1{,}56\times$).
+  \item \textbf{Độ ổn định theo seed ($7, 42, 123$) trên Fold 2 \texttt{test} ($q=0{,}90$, $5/10$, Bảng~\ref{tab:fold2_seeds}):} Autoencoder dao động mạnh theo seed ($F_1$ trải $0{,}29$--$0{,}63$), Isolation Forest nhạy theo seed ở sự cố ngắn \texttt{E04} (seed $123$ bỏ sót \texttt{E04} dù $F_1 = 0{,}934$). Đặt cạnh \textbf{ECOD} tất định hoàn toàn ($F_1=0{,}7925$, $0{,}64$ FA/ngày, $2/2$, trễ $44'/6'$), ECOD là mô hình cân bằng và đáng tin cậy nhất về mặt vận hành.
+\end{enumerate}
+
+\begin{table}[h!]
+\centering
+\caption{Độ ổn định theo seed ($7, 42, 123$) trên Fold 2 \texttt{test} với quy tắc khóa $q=0{,}90$, $5/10$.}
+\label{tab:fold2_seeds}
+\small
+\begin{tabular}{@{}l r r r r c l@{}}
+\toprule
+\textbf{Detector} & \textbf{Seed} & \textbf{AP} & $\mathbf{F_1}$ & \textbf{FA/ngày} & \textbf{Sự cố} & \textbf{Trễ \texttt{E03} / \texttt{E04}} \\
+\midrule
+Autoencoder & 7 / 42 / 123 & 0,362 / 0,382 / 0,192 & 0,627 / 0,473 / 0,292 & 5,64 / 5,32 / 6,72 & 2/2 cả 3 & $0'$ / $0'$ cả 3 \\
+Isolation Forest & 7 / 42 / 123 & 0,660 / 0,756 / 0,810 & 0,758 / 0,849 / 0,934 & 1,23 / 0,57 / 0,38 & 2/2 · 2/2 · \textbf{1/2} & $29'/5'$ · $0'/146'$ · $0'$/\emph{Bỏ sót} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 % =========================================================================
 % SECTION 7: LIMITATIONS & FUTURE WORK
 % =========================================================================
@@ -816,7 +840,7 @@ Bảng đặc trưng 2-fold & Mục 3 & \texttt{fold1/features.csv} (\texttt{67f
 4 mô hình \& gói \#24 & Mục 4 & \texttt{src/mad.py}, \texttt{isolation\_forest.py}, \texttt{ecod.py}, \texttt{autoencoder.py}; 4 release ZIP verify SHA256 trong \texttt{locked\_config.json} \\
 Benchmark Fold 1 & Mục 5 & \texttt{scripts/issue9\_validation.py}, \texttt{docs/issue9/} (\texttt{grid.csv}, \texttt{shared.csv}, \texttt{budget.csv}, \texttt{validation.csv}), \texttt{locked\_config.json} \\
 Benchmark Fold 2 \& Tháng 8 & Mục 6 & \texttt{scripts/issue9\_fold2.py}, \texttt{docs/issue9/fold2\_test.csv}, \texttt{fold2\_test\_incidents.csv}, \texttt{fold2\_test\_summary.json} \\
-Trực quan hóa \& Demo & Mục 2, 5, 6 & \texttt{src/visualize.py}, \texttt{scripts/demo\_incident.py}, \texttt{docs/figures/}, \texttt{docs/demo/E01/}, \texttt{docs/demo/E02/} \\
+Trực quan hóa \& Demo & Mục 2, 5, 6 & \texttt{src/visualize.py}, \texttt{scripts/demo\_incident.py}, \texttt{docs/figures/}, \texttt{docs/demo/E01..E04/} \\
 Kiểm thử tự động & Toàn bộ & \texttt{tests/test\_*.py} ($10$ file kiểm thử, $196$ passed trên Python 3.13) \\
 \bottomrule
 \end{tabularx}
