@@ -79,6 +79,32 @@
 \newcommand{\tf}[1]{\texttt{#1}}
 \newcommand{\best}{\cellcolor{hlight}}
 
+% ---------------- Sơ đồ pipeline ----------------
+\usetikzlibrary{shapes.symbols,decorations.pathreplacing}
+\tikzset{
+  rstep/.style={anchor=west,fill=hnavy,text=white,font=\scriptsize\bfseries,text width=2.8cm,minimum height=0.86cm,inner xsep=4pt,inner ysep=2pt,align=left},
+  rops/.style={anchor=west,fill=hlight,font=\scriptsize,text width=7.3cm,minimum height=0.86cm,inner xsep=5pt,inner ysep=2pt,align=left},
+  rout/.style={anchor=west,fill=white,draw=hred,line width=0.5pt,font=\scriptsize,text width=3.6cm,minimum height=0.86cm,inner xsep=4pt,inner ysep=2pt,align=left},
+  parr/.style={-{Stealth[length=1.8mm]},thick,hnavy},
+  pin/.style={fill=hlight,draw=hnavy,line width=0.4pt,font=\scriptsize,text width=1.95cm,inner sep=3pt,align=left},
+  det/.style={draw=hnavy,line width=0.6pt,fill=white,font=\scriptsize,text width=7.6cm,inner sep=3pt,align=left},
+  ev/.style={fill=hlight,draw=hnavy,line width=0.4pt,font=\scriptsize,text width=3.65cm,inner sep=3pt,align=left},
+}
+% #1 y, #2 số bước, #3 tên, #4 script, #5 thao tác, #6 đầu ra
+\newcommand{\prow}[6]{%
+  \node[rstep] (s#2) at (0,#1) {#2\ \ #3\\[-1pt]{\color{white!70!hnavy}\ttfamily\tiny\mdseries #4}};
+  \node[rops] (r#2) at ($(s#2.east)+(0.15,0)$) {#5};
+  \node[rout] (q#2) at ($(r#2.east)+(0.3,0)$) {#6};
+  \draw[parr] (r#2.east) -- (q#2.west);}
+% dải tổng quan 8 bước, tô đậm bước #1..#2
+\newcommand{\pipestrip}[2]{%
+  \begin{tikzpicture}
+  \foreach \i/\n in {1/Tải \& kiểm tra,2/Làm sạch,3/Lưới phút,4/Đặc trưng,5/Chia fold,6/Detector,7/{Ngưỡng \& $m/k$},8/Đánh giá}{%
+    \pgfmathtruncatemacro{\on}{and(\i>=#1,\i<=#2)}%
+    \ifnum\on=1 \def\fc{hnavy}\def\tc{white}\else\def\fc{black!8}\def\tc{hgray}\fi
+    \node[signal,signal to=east,signal from=west,fill=\fc,text=\tc,font=\tiny\bfseries,minimum width=1.86cm,minimum height=0.38cm,inner sep=1pt] at ({(\i-1)*1.85},0) {\i\ \n};}
+  \end{tikzpicture}}
+
 \title{Phát hiện bất thường trên dữ liệu cảm biến máy nén khí MetroPT-3}
 
 % =========================================================================
@@ -252,39 +278,109 @@ Bất thường thể hiện ở \textbf{hình dạng} theo thời gian (mất c
 
 % =========================================================================
 \section{Phương pháp}
-% ------------------------------------------------------------------ 8 pipeline
-\begin{frame}{Pipeline đầu-cuối \& 35 đặc trưng nhân quả}
-\centering
-\begin{tikzpicture}[
-  box/.style={draw=hnavy,fill=hlight,rounded corners=2pt,align=center,font=\scriptsize,minimum height=1.05cm,text width=2.45cm,inner sep=3pt},
-  arr/.style={-{Stealth[length=1.8mm]},thick,hnavy}, node distance=0.42cm]
-  \node[box] (a) {\textbf{Dữ liệu thô}\\CSV 1,52 tr dòng\\kiểm SHA256};
-  \node[box,right=of a] (b) {\textbf{Làm sạch}\\gap $>120$ s, flatline\\$\ge 30'$ $\rightarrow$ \tf{is\_valid}};
-  \node[box,right=of b] (c) {\textbf{Đặc trưng}\\cửa sổ $[t-5', t)$\\$\mathbf{z}_t\in\mathbb{R}^{35}$};
-  \node[box,right=of c,fill=hnavy,text=white] (d) {\textbf{4 detector}\\MAD · ECOD\\IF · AE $\rightarrow s_t$};
-  \node[box,right=of d] (e) {\textbf{Bộ chấm chung}\\ngưỡng $Q_q$ (cal)\\$m/k$ · độ đo · demo};
-  \foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[arr] (\x) -- (\y);
+% ------------------------------------------------------------------ 8a pipeline 1/2
+\begin{frame}{Pipeline (1/2): từ dữ liệu thô đến bảng đặc trưng}
+\pipestrip{1}{5}
+\par\vspace{4pt}
+\begin{tikzpicture}
+  \node[anchor=south west,font=\tiny\bfseries,text=hgray] at (0,0.5) {BƯỚC};
+  \node[anchor=south west,font=\tiny\bfseries,text=hgray] at (3.15,0.5) {THAO TÁC};
+  \node[anchor=south west,font=\tiny\bfseries,text=hgray] at (11.05,0.5) {ĐẦU RA (file · kích thước)};
+  \prow{0}{1}{Tải \& kiểm tra}{scripts/download\_data.py}
+    {Tải \tf{metropt\_dataset.zip} (208 MB) từ UCI, tải tiếp được khi đứt mạng; so \textbf{SHA256} rồi mới giải nén.}
+    {CSV thô\\\textbf{1.516.948} dòng $\times$ 15 cảm biến}
+  \prow{-1.02}{2}{Làm sạch bản ghi}{src/features.py}
+    {Sắp theo thời gian; bỏ timestamp lỗi / trùng / NaN (0 dòng); giữ \textbf{7 kênh analog}; bỏ \textbf{9 đoạn flatline} $\ge 30'$ (50.716 dòng, 3,34\%).}
+    {\textbf{1.466.232} bản ghi $\times$ 7}
+  \prow{-2.04}{3}{Lưới phút \& cửa sổ}{src/features.py}
+    {Lưới đều 1 phút; mỗi mốc $t$ gom mẫu trong $[t-5', t)$; $v_t=1$ nếu $\ge 15$ mẫu, gap $\le 120$ s, không cắt biên split; gắn nhãn $y_t$ từ \tf{E01}-\tf{E04}.}
+    {\tf{timeline.csv}\\mọi phút: split, \tf{is\_valid}, \tf{label}}
+  \prow{-3.06}{4}{Trích 35 đặc trưng}{scripts/build\_features.py}
+    {Chỉ với phút $v_t=1$: 7 cảm biến $\times$ (mean, std, min, max, slope); slope OLS theo \textbf{thời gian thực}.}
+    {\tf{features.csv}\\$\mathbf{z}_t\in\mathbb{R}^{35}$ mỗi phút hợp lệ}
+  \prow{-4.08}{5}{Chia fold \& $\mathcal{Z}_{\text{ref}}$}{-{}-protocol all-folds}
+    {Gán train / cal / eval theo \textbf{ngày} (2-fold + tháng 8); $\mathcal{Z}_{\text{ref}}$ = train, $v_t=1$, cửa sổ không chạm sự cố (Fold 2 bỏ 1.418$'$ quanh \tf{E01}).}
+    {\tf{train\_reference\_features.csv}\\73.482 / 118.854 phút $\times$ 35}
+  \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[parr] (s\a.south) -- (s\b.north);
 \end{tikzpicture}
-\vspace{5pt}
+\par\vspace{4pt}
+{\scriptsize\color{hgray}Nhãn sự cố chỉ ở \tf{timeline.csv}: \textbf{không} vào đặc trưng, chỉ dùng để lọc $\mathcal{Z}_{\text{ref}}$ (bước 5) và chấm điểm (bước 8).}
+\end{frame}
+
+% ------------------------------------------------------------------ 8b window & features
+\begin{frame}{Cửa sổ lùi nhân quả \& 35 đặc trưng}
 \begin{columns}[T,onlytextwidth]
 \column{0.49\textwidth}
-\hd{Cửa sổ lùi nhân quả (L = 5 phút, bước 1 phút)}
-\vspace{-3pt}
+\hd{Cửa sổ $L = 5$ phút, bước 1 phút}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[hgray,-{Stealth[length=1.5mm]}] (0,0) -- (6.9,0) node[right,font=\tiny,text=hgray]{$\tau$};
+  \foreach \x in {0.15,0.4,...,6.6} \fill[hnavy!60] (\x,0) circle (0.9pt);
+  \fill[hred!15] (1.2,-0.18) rectangle (5.2,0.18);
+  \foreach \x in {1.15,1.4,...,5.15} \fill[hnavy] (\x,0) circle (1.1pt);
+  \draw[hred,thick] (5.2,-0.3) -- (5.2,0.3) node[above,font=\scriptsize,text=hred]{$t$};
+  \draw[hgray] (1.2,-0.3) -- (1.2,0.3) node[above,font=\scriptsize,text=hgray]{$t-5'$};
+  \draw[decorate,decoration={brace,mirror,amplitude=3pt},hnavy] (1.2,-0.35) -- (5.18,-0.35) node[midway,below=3pt,font=\tiny,text=hnavy]{$W_t$: $\approx 30$ mẫu ($\approx$10 s/mẫu)};
+  \node[font=\tiny,text=hgray,align=center] at (6.05,-0.55) {mẫu sau $t$\\không dùng};
+\end{tikzpicture}
+\vspace{-2pt}
 \[ W_t=\{\,i : t-5' \le \tau_i < t\,\} \]
 \vspace{-8pt}
-\begin{itemize}\footnotesize\setlength{\itemsep}{1pt}
-  \item Không dùng mẫu tương lai; cửa sổ cắt biên split bị loại.
-  \item $v_t=1$ khi $|W_t|\ge 15$, gap $\le 120$ s, không flatline.
-  \item Fold 2 loại thêm 1.418 phút chạm \tf{E01} khỏi train.
+\begin{itemize}\footnotesize\setlength{\itemsep}{2pt}
+  \item Nhân quả: điểm tại $t$ chỉ dùng dữ liệu \textbf{trước} $t$.
+  \item $v_t=1$ khi $|W_t|\ge 15$, gap lớn nhất $\le 120$ s, không flatline, không cắt biên split.
+  \item Kiểm gap $O(1)$ bằng tổng tích lũy \tf{bad\_gap\_csum}.
 \end{itemize}
 \column{0.47\textwidth}
 \hd{35 đặc trưng = 7 cảm biến $\times$ 5 thống kê}
-{\footnotesize mean, std, min, max và độ dốc OLS theo \textbf{thời gian thực} (đơn vị/phút):}
-\vspace{-3pt}
+{\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Thống kê} & \textbf{Bắt được gì} \\ \midrule
+mean $\mu_{t,c}$ & mức áp suất / nhiệt / dòng \\
+std $\sigma_{t,c}$ (ddof=1) & có chu kỳ nạp-xả hay không \\
+min, max & biên độ răng cưa \\
+slope $\beta_{t,c}$ & xu hướng tăng / tụt (đv/phút) \\ \bottomrule
+\end{tabular}}
+\vspace{2pt}
 \[ \beta_{t,c}=\frac{\sum_{i\in W_t}(\tilde\tau_i-\bar\tau_t)(x_{i,c}-\mu_{t,c})}{\sum_{i\in W_t}(\tilde\tau_i-\bar\tau_t)^2} \]
 \vspace{-6pt}
-{\scriptsize\color{hgray}Một bảng đặc trưng dùng chung cho cả 4 mô hình.}
+\vspace{8pt}{\scriptsize\color{hgray}$\tilde\tau_i$ tính bằng phút thực, nên lấy mẫu không đều không làm méo độ dốc. Một bảng đặc trưng dùng chung cho cả 4 mô hình.}
 \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 8c pipeline 2/2
+\begin{frame}{Pipeline (2/2): từ đặc trưng đến cảnh báo \& đánh giá}
+\pipestrip{6}{8}
+\par\vspace{5pt}
+\begin{tikzpicture}
+  % khối detector
+  \node[det,anchor=north west] (det) at (2.55,0) {%
+    {\color{white}\colorbox{hnavy}{\makebox[\dimexpr7.6cm-2\fboxsep][l]{\bfseries 6\ \ 4 detector: \emph{fit} trên $\mathcal{Z}_{\text{ref}}$, rồi \emph{chấm} từng phút}}}\par\vspace{2pt}
+    \renewcommand{\arraystretch}{1.25}%
+    \begin{tabular}{@{}>{\bfseries}m{1.0cm}@{\hspace{5pt}}m{2.95cm}@{\hspace{5pt}}m{3.3cm}@{}}
+      & {\color{hgray}Học gì (fit)} & {\color{hgray}Chấm điểm $s_t$} \\[-2pt]
+      \arrayrulecolor{hline}\hline
+      {\color{cMAD!70!black}MAD} & median $m_j$ và MAD$_j$ của 35 cột & trung bình $\ln(1+z_j)$ với $z_j=|x_j-m_j|/\mathrm{MAD}_j$ \\ \hline
+      {\color{cECOD}ECOD} & 35 cột đã sắp xếp + độ lệch $\gamma_j$ (đóng băng) & ECDF 2 đuôi (\tf{searchsorted}), $\max\{\Sigma L,\Sigma R,\Sigma A\}$ \\ \hline
+      {\color{cIF}IF} & 100 cây cô lập, $\psi=256$, seed 42 & $2^{-E[h(\mathbf{x})]/c(\psi)}$: cô lập sớm = bất thường \\ \hline
+      {\color{cAE}AE} & scaler + mạng 35-24-8-24-35 (80\% fit, 20\% dừng sớm) & MSE tái tạo, tách $e_c$ cho 7 cảm biến \\
+    \end{tabular}\par\vspace{3pt}
+    {\color{hred}\bfseries Ra:} \tf{*\_scores.csv}: một $s_t$ cho mỗi phút hợp lệ};
+  % đầu vào
+  \node[pin,anchor=north west] (zr) at (0,-0.75) {\textbf{$\mathcal{Z}_{\text{ref}}$} train sạch\\Fold 1: 73.482$'$\\Fold 2: 118.854$'$};
+  \node[pin,anchor=north west] (zs) at (0,-2.55) {\textbf{$\mathbf{z}_t$ cal + eval}\\cal: 14 ngày\\eval: val / test / tháng 8};
+  \draw[parr] (zr.east) -- node[above,font=\tiny,text=hnavy]{fit} (zr.east -| det.west);
+  \draw[parr] (zs.east) -- node[above,font=\tiny,text=hnavy]{chấm} (zs.east -| det.west);
+  % bộ chấm
+  \node[ev,anchor=north west] (th) at (11.05,0) {\textbf{7a\ \ Ngưỡng}\\$\theta_q=Q_{0{,}90}$ của $s_t$ trên cal ($v_t=1$)};
+  \node[ev,anchor=north west] (pe) at ($(th.south west)+(0,-0.38)$) {\textbf{7b\ \ Cảnh báo}\\$u_t=\mathbb{I}(s_t>\theta_q)$, persistence $5/10$, reset ở gap $\rightarrow a_t$};
+  \node[ev,anchor=north west,fill=hred!8,draw=hred] (me) at ($(pe.south west)+(0,-0.38)$) {\textbf{8\ \ Đánh giá} (so với $y_t$)\\AP, P/R/$F_1$, FA/ngày, Event Recall, độ trễ $\rightarrow$ JSON, timeline, demo};
+  \draw[parr] (th) -- (pe); \draw[parr] (pe) -- (me);
+  \draw[parr] (det.east |- th.west) -- node[above,font=\tiny,text=hnavy]{$s_t$ cal} (th.west);
+  \draw[parr] (det.east |- pe.west) -- node[above,font=\tiny,text=hnavy]{$s_t$ eval} (pe.west);
+\end{tikzpicture}
+\par\vspace{5pt}
+{\scriptsize\colorbox{hred!8}{\parbox{\dimexpr\textwidth-2\fboxsep}{\textbf{Khóa cấu hình:} Fold 1 thử 12 cặp $(q, m/k)$ ở bước 7 $\rightarrow$ khóa $(0{,}90;\ 5/10)$ vào \tf{locked\_config.json} $\rightarrow$ Fold 2 và tháng 8 chạy bước 6-8 \textbf{đúng một lần}. Bộ chấm chung: \tf{src/evaluate.py}.}}}
 \end{frame}
 
 % ------------------------------------------------------------------ 9 protocol
