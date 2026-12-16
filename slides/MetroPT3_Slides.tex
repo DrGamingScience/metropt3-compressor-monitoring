@@ -66,10 +66,10 @@
 % ---------------- Hộp nội dung ----------------
 \newtcolorbox{kbox}[1][]{enhanced,colback=hlight,colframe=hlight,boxrule=0pt,arc=2pt,
   borderline west={2.2pt}{0pt}{hnavy},left=5pt,right=4pt,top=3pt,bottom=3pt,
-  fonttitle=\bfseries\small,coltitle=hnavy,attach title to upper={\par\smallskip},#1}
+  fonttitle=\bfseries\small,coltitle=hnavy,attach title to upper={\par\smallskip},halign=left,#1}
 \newtcolorbox{rbox}[1][]{enhanced,colback=hred!6,colframe=hred!6,boxrule=0pt,arc=2pt,
   borderline west={2.2pt}{0pt}{hred},left=5pt,right=4pt,top=3pt,bottom=3pt,
-  fonttitle=\bfseries\small,coltitle=hred,attach title to upper={\par\smallskip},#1}
+  fonttitle=\bfseries\small,coltitle=hred,attach title to upper={\par\smallskip},halign=left,#1}
 \newcommand{\stat}[3]{% số lớn, nhãn, màu
   \begin{minipage}[t]{\linewidth}\centering
   {\color{#3}\bfseries\fontsize{17}{18}\selectfont #1}\\[1pt]
@@ -78,6 +78,8 @@
 \newcommand{\src}[1]{{\tiny\color{hgray}Nguồn: \texttt{#1}}}
 \newcommand{\tf}[1]{\texttt{#1}}
 \newcommand{\best}{\cellcolor{hlight}}
+\newcommand{\rd}[1]{\par\noindent{\scriptsize\color{hgray}\textbf{Đọc:} #1\par}}
+\newcommand{\doc}[1]{{\scriptsize{\color{hnavy}\textbf{Cách đọc:}} #1\par}}
 
 % ---------------- Sơ đồ pipeline ----------------
 \usetikzlibrary{shapes.symbols,decorations.pathreplacing}
@@ -130,58 +132,58 @@
 \end{tikzpicture}
 \end{frame}}
 
-% ------------------------------------------------------------------ 2. Nội dung
-\begin{frame}{Nội dung trình bày}
+% ------------------------------------------------------------------ 2. Tóm tắt
+\begin{frame}{Đề tài trong một slide}
 \vspace{2pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.60\textwidth}
-\setbeamertemplate{enumerate item}{\color{white}\bfseries\colorbox{hnavy}{\makebox[0.9em]{\insertenumlabel}}}
-\begin{enumerate}\setlength{\itemsep}{7pt}
-  \item \textbf{Bài toán \& Dữ liệu} - bối cảnh APU, khảo sát phân phối, gap \& flatline
-  \item \textbf{Phương pháp} - pipeline nhân quả, 35 đặc trưng, giao thức 2-fold, ngưỡng \& persistence $m/k$, độ đo 3 tầng
-  \item \textbf{Bốn thuật toán} - MAD, ECOD cố định tham chiếu, Isolation Forest, Autoencoder
-  \item \textbf{Kết quả} - khóa cấu hình Fold 1 $\rightarrow$ đánh giá Fold 2 \& tháng 8, demo giải thích cảm biến
-  \item \textbf{Chẩn đoán \& Kết luận} - đoạn không nhãn, ablation, hạn chế, tái lập
-\end{enumerate}
-\column{0.36\textwidth}
-\begin{kbox}[title=Câu hỏi nghiên cứu]\footnotesize
-Chỉ học từ dữ liệu vận hành \emph{bình thường}, detector nào phát hiện sớm rò khí mà vẫn giữ báo giả thấp, khi ngưỡng được chọn và \textbf{khóa trước} khi chấm tập kiểm thử?
+\column{0.315\textwidth}
+\begin{kbox}[title=Bài toán,height=3.55cm]\footnotesize
+Máy nén khí trên tàu metro có thể bị \textbf{rò khí}. Ta muốn máy tính tự phát hiện \textbf{sớm} từ 7 cảm biến, dù cả 7 tháng chỉ có \textbf{4 lần} rò khí được ghi nhận.
 \end{kbox}
-\vspace{4pt}
-\begin{rbox}[title=Kết luận ngắn]\footnotesize
-\textbf{ECOD cố định tham chiếu}: $F_1=0{,}79$, $0{,}64$ FA/ngày, bắt $2/2$ sự cố, trễ $44'/6'$, tất định.
+\column{0.315\textwidth}
+\begin{kbox}[title=Cách làm,height=3.55cm]\footnotesize
+Học xem \textbf{"bình thường"} trông thế nào từ dữ liệu quá khứ, chấm điểm bất thường \textbf{mỗi phút}, báo động khi điểm cao \textbf{kéo dài}. So sánh \textbf{4 thuật toán} trong cùng điều kiện.
+\end{kbox}
+\column{0.315\textwidth}
+\begin{rbox}[title=Kết quả,height=3.55cm]\footnotesize
+Trên dữ liệu kiểm tra, \textbf{ECOD} và \textbf{Isolation Forest} bắt cả 2 lần rò khí, báo nhầm \textbf{chưa tới 1 lần/ngày}. Khuyến nghị \textbf{ECOD}: ổn định và báo sớm.
 \end{rbox}
 \end{columns}
+\vspace{10pt}
+{\scriptsize\bfseries\color{hgray}NỘI DUNG}\par\vspace{3pt}
+\begin{tikzpicture}
+  \foreach \i/\n in {1/{Bài toán \& dữ liệu},2/{Phương pháp},3/{Bốn thuật toán},4/{Kết quả},5/{Chẩn đoán \& kết luận}}{
+    \node[signal,signal to=east,signal from=west,fill=hnavy,text=white,font=\scriptsize\bfseries,minimum width=2.95cm,minimum height=0.55cm,inner sep=1pt] at ({(\i-1)*2.96},0) {\i\ \ \n};}
+\end{tikzpicture}
 \end{frame}
 
 % =========================================================================
 \section{Bài toán \& Dữ liệu}
 % ------------------------------------------------------------------ 3
-\begin{frame}{Bối cảnh: máy nén khí APU trên tàu metro}
+\begin{frame}{Bài toán: phát hiện sớm rò khí ở máy nén khí tàu metro}
 \begin{columns}[T,onlytextwidth]
 \column{0.49\textwidth}
-\hd{Vì sao khó?}
-\begin{itemize}\setlength{\itemsep}{3pt}
-  \item APU cấp khí nén cho \textbf{phanh và cửa tàu} - rò khí làm máy chạy liên tục, quá nhiệt, hao mòn.
-  \item Máy luân phiên \textbf{nạp $\leftrightarrow$ nghỉ}: áp suất, dòng động cơ, nhiệt dầu dao động răng cưa ngay cả khi bình thường.
-  \item Ngưỡng tĩnh trên từng cảm biến \textbf{không phân biệt} được rò khí với một chu kỳ nạp.
-  \item Rất ít nhãn: chỉ \textbf{4 sự cố rò khí} trong 7 tháng.
+\hd{Vì sao cần, và vì sao khó?}
+\begin{itemize}\setlength{\itemsep}{4pt}\footnotesize
+  \item Máy nén khí (APU) cấp khí cho \textbf{phanh và cửa tàu}. Rò khí làm máy chạy quá sức, quá nhiệt.
+  \item Ngay cả lúc bình thường, áp suất và dòng điện cũng \textbf{lên xuống liên tục} vì máy luân phiên \textbf{nạp} rồi \textbf{nghỉ}. Đặt một ngưỡng cố định cho từng cảm biến sẽ báo nhầm.
+  \item Rất ít ví dụ hỏng: \textbf{4 lần rò khí} trong 7 tháng, không đủ để học có giám sát.
 \end{itemize}
 \column{0.47\textwidth}
 \hd{Phát biểu bài toán $(T, P, E)$}
 \begin{kbox}\footnotesize
-\textbf{T} - phát hiện bất thường trên chuỗi thời gian đa biến, chấm điểm \emph{mỗi phút} (không dự đoán RUL).\\[3pt]
-\textbf{E} - chỉ dữ liệu vận hành bình thường sạch $\mathcal{Z}_{\text{ref}}$ (one-class / novelty detection).\\[3pt]
-\textbf{P} - AP, $F_1$ cấp phút, FA/ngày, Event Recall, độ trễ phát hiện.
+\textbf{T} - Mỗi phút cho một \textbf{điểm bất thường} từ chuỗi 7 cảm biến (không dự đoán tuổi thọ RUL).\\[3pt]
+\textbf{E} - Chỉ học từ dữ liệu vận hành \textbf{bình thường} $\mathcal{Z}_{\text{ref}}$ (one-class / novelty detection).\\[3pt]
+\textbf{P} - Bắt được bao nhiêu sự cố, báo sớm bao lâu, báo nhầm mấy lần mỗi ngày (kèm AP, $F_1$).
 \end{kbox}
 \vspace{3pt}
 \hd{Mục tiêu}
-\footnotesize So sánh \textbf{công bằng} 4 họ thuật toán trên \textbf{cùng} bảng đặc trưng, cùng ngưỡng, cùng bộ chấm - chống rò rỉ dữ liệu tương lai.
+\footnotesize So sánh \textbf{công bằng} 4 thuật toán: cùng dữ liệu, cùng cách đặt ngưỡng, cùng cách chấm, không dùng thông tin tương lai.
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 4
-\begin{frame}{Bộ dữ liệu MetroPT-3 (UCI \#791)}
+\begin{frame}{Dữ liệu MetroPT-3: 7 tháng, 7 cảm biến, chỉ 4 lần rò khí}
 \begin{columns}[T,onlytextwidth]
 \column{0.40\textwidth}
 \hd{7 cảm biến analog được dùng}
@@ -198,86 +200,127 @@ Chỉ học từ dữ liệu vận hành \emph{bình thường}, detector nào p
 \tf{Motor\_current} & A & Dòng động cơ \\ \bottomrule
 \end{tabular}}
 \par\vspace{4pt}
-{\scriptsize\color{hgray}Bỏ 8 kênh digital (rơ-le, van) để mô hình học động học vật lý thay vì luật đóng ngắt.}
+{\scriptsize\color{hgray}Bỏ 8 kênh bật/tắt (digital) để mô hình học từ tín hiệu vật lý, không học thuộc luật đóng ngắt rơ-le.}
 \column{0.56\textwidth}
 \begin{columns}[T,onlytextwidth]
-\column{0.32\linewidth}\stat{1,52 tr}{bản ghi}{hnavy}
+\column{0.32\linewidth}\stat{1,5 triệu}{bản ghi}{hnavy}
 \column{0.32\linewidth}\stat{7 tháng}{02 - 09/2020}{hnavy}
-\column{0.32\linewidth}\stat{$\approx$10 s}{chu kỳ lấy mẫu thực}{hnavy}
+\column{0.32\linewidth}\stat{$\approx$10 s}{một mẫu}{hnavy}
 \end{columns}
 \vspace{6pt}
-\hd{4 sự cố rò khí có nhãn}
+\hd{4 lần rò khí có nhãn}
 {\scriptsize
 \begin{tabular}{@{}l l r r l@{}}
 \toprule
-\textbf{Mã} & \textbf{Thời gian (2020)} & \textbf{Phút} & \textbf{Hợp lệ} & \textbf{Vị trí} \\ \midrule
-\tf{E01} & 18/04 00:00-23:59 & 1.440 & 98,1\% & Fold 1 val \\
-\tf{E02} & 29/05 23:30-30/05 06:00 & 391 & 100\% & Fold 1 val \\
-\tf{E03} & 05/06 10:00-07/06 14:30 & 3.151 & 90,8\% & Fold 2 test \\
-\tf{E04} & 15/07 14:30-19:00 & 271 & 98,9\% & Fold 2 test \\ \bottomrule
+\textbf{Mã} & \textbf{Thời gian (2020)} & \textbf{Phút} & \textbf{Hợp lệ} & \textbf{Dùng ở} \\ \midrule
+\tf{E01} & 18/04 00:00-23:59 & 1.440 & 98,1\% & Vòng 1 \\
+\tf{E02} & 29/05 23:30-30/05 06:00 & 391 & 100\% & Vòng 1 \\
+\tf{E03} & 05/06 10:00-07/06 14:30 & 3.151 & 90,8\% & Vòng 2 \\
+\tf{E04} & 15/07 14:30-19:00 & 271 & 98,9\% & Vòng 2 \\ \bottomrule
 \end{tabular}}
-\par\vspace{3pt}\src{docs/data-audit.md · SHA256 aab991a9…8e1721a}
+\par\vspace{4pt}
+\doc{2 sự cố đầu dùng để \textbf{chọn} cấu hình (Vòng 1), 2 sự cố sau để \textbf{kiểm tra} (Vòng 2). E03 dài 2 ngày, E04 chỉ 4,5 giờ.}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 5  (phân phối cảm biến)
-\begin{frame}{Khảo sát: phân phối giá trị 7 cảm biến}
+\begin{frame}{Tín hiệu bình thường đã dao động mạnh vì máy nạp rồi nghỉ}
 \begin{columns}[T,onlytextwidth]
 \column{0.53\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/sensor_distributions.png}
 \column{0.44\textwidth}
-\hd{Quan sát}
+\hd{Nhìn vào phân phối}
 \begin{itemize}\setlength{\itemsep}{3pt}\footnotesize
-  \item \textbf{Đa đỉnh}: \tf{TP2}, \tf{H1}, \tf{Motor\_current} có cụm tại $0$ (nghỉ) và cụm $\sim$8-10 bar / 4-6 A (nạp) $\Rightarrow$ một ngưỡng đơn không đủ.
-  \item \textbf{Dồn về 0}: \tf{DV\_pressure} $\approx 0$ gần như toàn thời gian; máy nghỉ $>50\%$ $\Rightarrow$ độ phân tán cục bộ rất nhỏ.
-  \item \tf{TP3}, \tf{Reservoirs} tập trung 8-10 bar; \tf{Oil\_temperature} gần chuẩn quanh 60-65 °C.
+  \item Nhiều cảm biến có \textbf{hai cụm} giá trị: một cụm lúc máy \textbf{nghỉ} (gần 0), một cụm lúc máy \textbf{nạp} (8-10 bar, 4-6 A). Ví dụ \tf{TP2}, \tf{H1}, \tf{Motor\_current}.
+  \item \tf{DV\_pressure} gần như \textbf{luôn bằng 0}.
+  \item Nhiệt độ dầu phân bố quanh 60-65 °C.
 \end{itemize}
-\begin{kbox}[title=Hệ quả thiết kế]\scriptsize
-Phân phối lệch \& đa đỉnh $\Rightarrow$ ưu tiên detector \textbf{phi tham số} (ECDF, cây cô lập); với MAD phải \textbf{nén $\ln(1+z)$} vì MAD$_j \sim 10^{-4}$ làm $z$ bùng nổ.
+\begin{kbox}[title=Hệ quả cho cách làm]\scriptsize
+Không dùng được một ngưỡng cố định, cũng không nên giả định phân phối chuẩn $\Rightarrow$ chọn các thuật toán \textbf{không cần giả định phân phối} (ECOD, Isolation Forest); với MAD phải "nén" điểm bằng $\ln(1+z)$ (giải thích ở phần thuật toán).
 \end{kbox}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 6  (lấy mẫu, gap, flatline)
-\begin{frame}{Khảo sát: lấy mẫu không đều, khoảng trống \& flatline}
-\centering\includegraphics[width=0.66\textwidth]{figures/sampling_interval_dist.png}
+\begin{frame}{Dữ liệu có lỗ hổng: mất tín hiệu và cảm biến "đứng hình"}
+\centering\includegraphics[width=0.60\textwidth]{figures/sampling_interval_dist.png}
 \vspace{2pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.32\textwidth}
-\begin{kbox}[title=Lấy mẫu]\scriptsize
-Chủ đạo $\approx 10$ s (không phải 1 Hz như mô tả UCI) $\Rightarrow$ cửa sổ định nghĩa theo \textbf{thời gian thực}, không theo số mẫu.
+\begin{kbox}[title=Lấy mẫu (trái)]\scriptsize
+Khoảng \textbf{10 giây} một mẫu, không phải 1 giây như mô tả $\Rightarrow$ cửa sổ tính theo \textbf{thời gian thật}, không theo số mẫu.
 \end{kbox}
 \column{0.32\textwidth}
-\begin{kbox}[title=Khoảng trống]\scriptsize
-Gap từ vài phút tới hàng ngày (đỉnh $\sim 10^{2,3}$ phút) $\Rightarrow$ phút hợp lệ cần $\ge 15$ mẫu \& gap $\le 120$ s.
+\begin{kbox}[title=Mất tín hiệu (phải)]\scriptsize
+Có lúc mất dữ liệu từ vài phút đến vài ngày $\Rightarrow$ phút nào \textbf{thiếu dữ liệu thì không chấm}.
 \end{kbox}
 \column{0.32\textwidth}
-\begin{rbox}[title=Flatline]\scriptsize
-\textbf{9 đoạn} cả 7 cảm biến đứng im $\ge 30'$: \textbf{50.716} bản ghi (3,34\%) - lọc bỏ, giữ phút với \tf{is\_valid=0}.
+\begin{rbox}[title=Đứng hình (flatline)]\scriptsize
+\textbf{9 đoạn} cả 7 cảm biến đứng yên $\ge 30$ phút (khoảng \textbf{3\%} dữ liệu) $\Rightarrow$ coi là lỗi ghi, loại bỏ.
 \end{rbox}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 7  (cảm biến quanh sự cố)
-\begin{frame}{Khảo sát: tín hiệu cảm biến quanh 4 sự cố}
+\begin{frame}{Khi rò khí, máy nén chạy liên tục không nghỉ}
 \begin{columns}[T,onlytextwidth]
 \column{0.58\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/incident_sensor_profiles.png}
 \column{0.39\textwidth}
-\hd{Dấu hiệu rò khí}
+\hd{Dấu hiệu rò khí (vùng hồng)}
 \begin{itemize}\setlength{\itemsep}{3pt}\footnotesize
-  \item Máy nén \textbf{chạy liên tục, không nghỉ}: răng cưa biến mất, \tf{TP2} và \tf{Motor\_current} giữ mức cao.
-  \item \tf{Oil\_temperature} tăng lên \textbf{73-90 °C}; \tf{H1} tụt về $0$.
-  \item \tf{E04}: \tf{TP3}/\tf{Reservoirs} tụt dần $\sim$10 $\rightarrow$ 6 bar, nền trước đó đã nóng.
+  \item Hình \textbf{răng cưa} (nạp - nghỉ) biến mất: áp suất \tf{TP2} và dòng động cơ giữ ở mức cao.
+  \item Nhiệt độ dầu tăng lên \textbf{73-90 °C}; \tf{H1} về 0.
+  \item \tf{E04} khó hơn: áp suất bình chứa \textbf{tụt từ từ} (10 $\rightarrow$ 6 bar), máy vốn đã nóng sẵn.
 \end{itemize}
 \begin{kbox}[title=Ý nghĩa]\scriptsize
-Bất thường thể hiện ở \textbf{hình dạng} theo thời gian (mất chu kỳ, độ dốc) chứ không chỉ biên độ $\Rightarrow$ đặc trưng gồm std, min/max và \textbf{slope}.
+Dấu hiệu nằm ở \textbf{hình dạng tín hiệu theo thời gian} (mất chu kỳ, xu hướng), không chỉ ở một giá trị tức thời $\Rightarrow$ cần đặc trưng mô tả \textbf{vài phút gần nhất}.
 \end{kbox}
 \end{columns}
 \end{frame}
 
 % =========================================================================
 \section{Phương pháp}
+% ------------------------------------------------------------------ 8 idea
+\begin{frame}{Ý tưởng chung: học "bình thường", báo động khi lệch khỏi đó}
+\centering
+\begin{tikzpicture}[st/.style={fill=hlight,draw=hnavy,line width=0.4pt,font=\scriptsize,text width=3.05cm,minimum height=1.25cm,inner sep=4pt,align=left},
+  nb/.style={circle,fill=hnavy,text=white,font=\scriptsize\bfseries,inner sep=1.5pt}]
+  \foreach \i/\t/\d in {1/{Tóm tắt dữ liệu}/{Mỗi phút: tóm tắt 5 phút gần nhất thành 35 con số},
+                        2/{Học "bình thường"}/{Mô hình chỉ xem dữ liệu bình thường trong quá khứ},
+                        3/{Chấm điểm}/{Mỗi phút mới nhận một điểm bất thường $s_t$ (cao = lạ)},
+                        4/{Báo động}/{Điểm vượt ngưỡng và kéo dài ($\ge$ 5 trong 10 phút) thì cảnh báo}}{
+    \node[st,anchor=north west] (s\i) at ({(\i-1)*3.75},0) {\textbf{\t}\\[1pt]\d};
+    \node[nb] at (s\i.north west) {\i};}
+  \foreach \a/\b in {1/2,2/3,3/4} \draw[parr] (s\a.east) -- (s\b.west);
+\end{tikzpicture}
+\par\vspace{6pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.56\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=8.4cm,height=3.4cm,domain=0:10,samples=220,ymin=0,ymax=0.95,xmin=0,xmax=10,
+  axis x line*=bottom,axis y line*=left,axis line style={hgray},ticks=none,
+  xlabel={\tiny thời gian (phút)},ylabel={\tiny điểm $s_t$},xlabel style={yshift=5pt},ylabel style={yshift=-5pt},
+  title={\tiny\color{hgray}minh họa},title style={yshift=-8pt}]
+  \fill[hred!12] (axis cs:6.35,0) rectangle (axis cs:7.65,0.95);
+  \addplot[hnavy,thin] {0.28+0.07*sin(deg(3.1*x))+0.05*sin(deg(11.3*x))+0.04*sin(deg(23*x))+0.42*exp(-((x-7)^2)/0.35)};
+  \addplot[hred,dashed,thick,domain=0:10,samples=2] {0.5};
+  \node[font=\tiny,text=hred,anchor=south east] at (axis cs:10,0.5) {ngưỡng};
+  \node[font=\tiny\bfseries,text=hred] at (axis cs:7,0.88) {báo động};
+  \node[font=\tiny,text=hgray,align=center] at (axis cs:2.6,0.75) {gai ngắn vượt ngưỡng\\$\Rightarrow$ không báo};
+\end{axis}
+\end{tikzpicture}
+\column{0.40\textwidth}
+\begin{kbox}[title=Vì sao không học có giám sát?]\scriptsize
+Chỉ có 4 sự cố: quá ít ví dụ hỏng để học. Ngược lại có \textbf{hàng trăm nghìn phút bình thường}: đủ để học "bình thường" trông thế nào.
+\end{kbox}
+\vspace{3pt}
+\begin{kbox}[title=Các thuật toán khác nhau ở đâu?]\scriptsize
+Chỉ khác ở \textbf{bước 2-3}: cách học "bình thường" và cách tính điểm. Bước 1 và 4 dùng chung cho cả 4 thuật toán.
+\end{kbox}
+\end{columns}
+\end{frame}
+
 % ------------------------------------------------------------------ 8a pipeline 1/2
 \begin{frame}{Pipeline (1/2): từ dữ liệu thô đến bảng đặc trưng}
 \pipestrip{1}{5}
@@ -308,10 +351,10 @@ Bất thường thể hiện ở \textbf{hình dạng} theo thời gian (mất c
 \end{frame}
 
 % ------------------------------------------------------------------ 8b window & features
-\begin{frame}{Cửa sổ lùi nhân quả \& 35 đặc trưng}
+\begin{frame}{Mỗi phút, tóm tắt 5 phút vừa qua thành 35 con số}
 \begin{columns}[T,onlytextwidth]
 \column{0.49\textwidth}
-\hd{Cửa sổ $L = 5$ phút, bước 1 phút}
+\hd{Cửa sổ $L = 5$ phút, trượt mỗi 1 phút}
 \begin{tikzpicture}[x=1cm,y=1cm]
   \draw[hgray,-{Stealth[length=1.5mm]}] (0,0) -- (6.9,0) node[right,font=\tiny,text=hgray]{$\tau$};
   \foreach \x in {0.15,0.4,...,6.6} \fill[hnavy!60] (\x,0) circle (0.9pt);
@@ -325,29 +368,178 @@ Bất thường thể hiện ở \textbf{hình dạng} theo thời gian (mất c
 \vspace{-2pt}
 \[ W_t=\{\,i : t-5' \le \tau_i < t\,\} \]
 \vspace{-8pt}
+\rd{$W_t$ là các mẫu có thời điểm $\tau_i$ nằm trong 5 phút \textbf{ngay trước} $t$.}
 \begin{itemize}\footnotesize\setlength{\itemsep}{2pt}
-  \item Nhân quả: điểm tại $t$ chỉ dùng dữ liệu \textbf{trước} $t$.
-  \item $v_t=1$ khi $|W_t|\ge 15$, gap lớn nhất $\le 120$ s, không flatline, không cắt biên split.
-  \item Kiểm gap $O(1)$ bằng tổng tích lũy \tf{bad\_gap\_csum}.
+  \item Không "nhìn trộm" tương lai: điểm tại $t$ chỉ dùng dữ liệu trước $t$.
+  \item Phút chỉ được chấm ($v_t=1$) khi đủ dữ liệu: $\ge 15$ mẫu và không mất tín hiệu quá 120 s.
 \end{itemize}
 \column{0.47\textwidth}
-\hd{35 đặc trưng = 7 cảm biến $\times$ 5 thống kê}
+\hd{35 con số = 7 cảm biến $\times$ 5 thống kê}
 {\footnotesize\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{@{}l l@{}}
 \toprule
-\textbf{Thống kê} & \textbf{Bắt được gì} \\ \midrule
+\textbf{Thống kê} & \textbf{Cho biết điều gì} \\ \midrule
 mean $\mu_{t,c}$ & mức áp suất / nhiệt / dòng \\
-std $\sigma_{t,c}$ (ddof=1) & có chu kỳ nạp-xả hay không \\
+std $\sigma_{t,c}$ & còn chu kỳ nạp - nghỉ hay không \\
 min, max & biên độ răng cưa \\
-slope $\beta_{t,c}$ & xu hướng tăng / tụt (đv/phút) \\ \bottomrule
+slope $\beta_{t,c}$ & đang tăng hay tụt (đv/phút) \\ \bottomrule
 \end{tabular}}
 \vspace{2pt}
 \[ \beta_{t,c}=\frac{\sum_{i\in W_t}(\tilde\tau_i-\bar\tau_t)(x_{i,c}-\mu_{t,c})}{\sum_{i\in W_t}(\tilde\tau_i-\bar\tau_t)^2} \]
-\vspace{-6pt}
-\vspace{8pt}{\scriptsize\color{hgray}$\tilde\tau_i$ tính bằng phút thực, nên lấy mẫu không đều không làm méo độ dốc. Một bảng đặc trưng dùng chung cho cả 4 mô hình.}
+\vspace{-4pt}
+\rd{$\beta_{t,c}$ là độ dốc của đường thẳng khớp nhất qua các điểm của cảm biến $c$ trong 5 phút; $\tilde\tau_i$ đo bằng phút thật nên lấy mẫu không đều cũng không làm sai độ dốc.}
 \end{columns}
 \end{frame}
 
+% ------------------------------------------------------------------ 9 protocol
+\begin{frame}{Chia dữ liệu theo thời gian: học quá khứ, kiểm tra tương lai}
+\centering
+% trục: 1 ngày = 0.068 cm; 01/02 = 0
+\begin{tikzpicture}[x=0.068cm,y=1cm]
+  \node[anchor=east,font=\scriptsize\bfseries,text=hnavy,align=right] at (-2,0) {Vòng 1\\[-2pt]{\tiny\mdseries Fold 1}};
+  \node[anchor=east,font=\scriptsize\bfseries,text=hnavy,align=right] at (-2,-0.62) {Vòng 2\\[-2pt]{\tiny\mdseries Fold 2}};
+  \node[anchor=east,font=\scriptsize\bfseries,text=hnavy] at (-2,-1.24) {Tháng 8};
+  % Fold 1
+  \fill[cTrain] (0,-0.21) rectangle (60,0.21);   \node[text=white,font=\tiny\bfseries] at (30,0) {học (train) 73.482$'$};
+  \fill[cCal] (60,-0.21) rectangle (74,0.21);    \node[text=white,font=\tiny\bfseries] at (67,0) {cal};
+  \fill[cEval] (74,-0.21) rectangle (121,0.21);  \node[text=hnavy,font=\tiny\bfseries] at (97.5,0) {chọn cấu hình 48.487$'$};
+  \fill[black!8] (121,-0.21) rectangle (213,0.21);
+  % Fold 2
+  \fill[cTrain] (0,-0.83) rectangle (104,-0.41); \node[text=white,font=\tiny\bfseries] at (52,-0.62) {học (train) 118.854$'$};
+  \fill[cCal] (104,-0.83) rectangle (118,-0.41); \node[text=white,font=\tiny\bfseries] at (111,-0.62) {cal};
+  \fill[pattern=north east lines,pattern color=black!35] (118,-0.83) rectangle (121,-0.41);
+  \fill[cEval] (121,-0.83) rectangle (182,-0.41);\node[text=hnavy,font=\tiny\bfseries] at (151.5,-0.62) {kiểm tra (test) 67.912$'$};
+  \fill[black!8] (182,-0.83) rectangle (213,-0.41);
+  % Aug
+  \fill[black!8] (0,-1.45) rectangle (182,-1.03);
+  \fill[cEval!60] (182,-1.45) rectangle (213,-1.03); \node[text=hnavy,font=\tiny\bfseries] at (197.5,-1.24) {36.450$'$};
+  \node[font=\tiny,text=hgray,anchor=west] at (2,-1.24) {dùng model \& ngưỡng của Vòng 2, không có sự cố: chỉ đếm báo nhầm};
+  % incidents
+  \foreach \s/\e/\n in {77/78/E01,118.98/119.6/E02,125.4/127.6/E03,165.6/165.8/E04}{
+     \fill[hred] (\s,-1.5) rectangle (\e+0.5,0.26);
+     \node[font=\tiny\bfseries,text=hred] at (\s,0.42) {\n};}
+  % axis
+  \draw[hgray] (0,-1.6) -- (213,-1.6);
+  \foreach \d/\l in {0/01-02,29/01-03,60/01-04,91/01-05,121/01-06,152/01-07,182/01-08,213/01-09}{
+     \draw[hgray] (\d,-1.6) -- ++(0,-0.06); \node[font=\tiny,text=hgray,below] at (\d,-1.62) {\l};}
+\end{tikzpicture}
+\vspace{2pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.53\textwidth}
+\begin{kbox}[title=Cách dùng từng phần]\scriptsize
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{train}: học "bình thường"; \textbf{cal} (14 ngày sạch): đặt ngưỡng.
+\item \textbf{Vòng 1}: thử nhiều cách đặt ngưỡng, chọn rồi \textbf{khóa lại}.
+\item \textbf{Vòng 2}: học lại với nhiều dữ liệu hơn, chấm \textbf{đúng 1 lần}.
+\end{itemize}
+\end{kbox}
+\column{0.43\textwidth}
+\begin{rbox}[title=Vì sao không chia ngẫu nhiên?]\scriptsize
+Chia ngẫu nhiên cho mô hình thấy tương lai. Cách chia cũ chỉ có \textbf{4 ngày} đặt ngưỡng và \textbf{1 sự cố} kiểm tra: kết luận không chắc.
+\end{rbox}
+\end{columns}
+\end{frame}
+
+% =========================================================================
+\section{Bốn thuật toán}
+% ------------------------------------------------------------------ 13 comparison
+\begin{frame}{Bốn thuật toán, bốn cách hiểu khác nhau về "bất thường"}
+\vspace{4pt}
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l X c c c c@{}}
+\toprule
+Mô hình & Câu hỏi nó đặt ra cho mỗi phút & Đa biến & Cần chuẩn hóa & Tất định & Chỉ ra cảm biến \\ \midrule
+{\color{cMAD!70!black}MAD} & Giá trị này \textbf{lệch bao xa} so với giá trị thường gặp (trung vị)? & Không & Không & Có & Có \\
+{\color{cECOD}ECOD} & Giá trị này \textbf{hiếm đến mức nào} so với lịch sử? & Không & Không & Có & Có \\
+{\color{cIF}Isolation Forest} & Điểm này có \textbf{dễ bị tách riêng} khỏi đám đông không? & Có & Không & Seed 42 & Không \\
+{\color{cAE}Autoencoder} & Nén rồi dựng lại điểm này, \textbf{sai số có lớn} không? & Có (phi tuyến) & Có & Seed 42 & Có \\ \bottomrule
+\end{tabularx}
+\vspace{2pt}
+\par\doc{"Đa biến" = xét quan hệ giữa các cảm biến cùng lúc; "tất định" = chạy lại luôn ra cùng một kết quả.}
+\vspace{4pt}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\begin{kbox}[title=So sánh công bằng]\scriptsize
+Cùng 35 đặc trưng, cùng dữ liệu học $\mathcal{Z}_{\text{ref}}$, cùng cách đặt ngưỡng, cùng bộ chấm \tf{src/evaluate.py}. \textbf{Chỉ khác cách tính điểm} $s_t$.
+\end{kbox}
+\column{0.48\textwidth}
+\begin{kbox}[title=Vì sao chọn 4 thuật toán này?]\scriptsize
+Đại diện 4 họ khác nhau: thống kê (MAD), xác suất (ECOD), cây ngẫu nhiên (IF), mạng nơ-ron (AE). Không có thuật toán nào thắng trên mọi dữ liệu.
+\end{kbox}
+\end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 11 MAD & ECOD
+\begin{frame}{MAD và ECOD: đo độ lệch và độ hiếm của từng con số}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\hd{MAD: lệch bao xa so với trung vị?}
+{\footnotesize
+\[\mathrm{MAD}_j=1{,}4826\cdot\mathrm{median}|x_j-m_j|,\quad z_j=\frac{|x_j-m_j|}{\mathrm{MAD}_j}\]
+\vspace{-6pt}
+\[O_{\text{MAD}}(\mathbf{x})=\frac{1}{|\mathcal{A}|}\sum_{j\in\mathcal{A}}\ln\!\big(1+z_j(\mathbf{x})\big)\]}
+\vspace{-4pt}
+\rd{$m_j$ là trung vị của đặc trưng $j$ lúc bình thường, MAD$_j$ là độ phân tán điển hình; $z_j$ = lệch bao nhiêu "bước phân tán". Điểm = trung bình $\ln(1+z_j)$ trên các đặc trưng.}
+\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
+\item Dùng trung vị nên vài giá trị lạ không làm hỏng ước lượng.
+\item Máy nghỉ nhiều nên MAD$_j$ rất nhỏ, $z_j$ có thể tới $10^4$; $\ln(1+z)$ kéo về $\approx 9$ để một kênh không lấn át 34 kênh còn lại.
+\item Tách được \textbf{đóng góp từng cảm biến}.
+\end{itemize}
+\column{0.48\textwidth}
+\hd{ECOD: hiếm đến mức nào?}
+{\footnotesize
+\[L_j=-\ln\max(\hat F_{L,j}(x_j),\varepsilon),\ R_j=-\ln\max(\hat F_{R,j}(x_j),\varepsilon)\]
+\vspace{-6pt}
+\[O_{\text{ECOD}}(\mathbf{x})=\max\Big\{\textstyle\sum_j L_j,\ \sum_j R_j,\ \sum_j A_j\Big\}\]}
+\vspace{-4pt}
+\rd{$\hat F_{L,j}(x_j)$ = tỉ lệ dữ liệu bình thường $\le x_j$ (đuôi trái), $\hat F_{R,j}$ = tỉ lệ $\ge x_j$ (đuôi phải). Càng hiếm thì tỉ lệ càng nhỏ, $-\ln$ càng lớn. Điểm = tổng độ hiếm.}
+\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
+\item "Lịch sử" được \textbf{đóng băng} từ train; mỗi phút chỉ tra bảng (\tf{searchsorted}); $\varepsilon=\frac{1}{N+1}$ tránh $\ln 0$.
+\item $A_j$ chọn đuôi theo độ lệch (skewness $\gamma_j$) của đặc trưng.
+\item Không có yếu tố ngẫu nhiên: chạy lại luôn ra cùng kết quả.
+\end{itemize}
+\begin{rbox}\scriptsize Bản ECOD có sẵn trong PyOD tính "lịch sử" trên chính dữ liệu đang kiểm tra, tức là lén dùng tương lai, nên nhóm tự cài bản cố định.\end{rbox}
+\end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 12 IF & AE
+\begin{frame}{Isolation Forest và Autoencoder: nhìn 35 con số cùng lúc}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\hd{Isolation Forest: có dễ bị tách riêng?}
+{\footnotesize
+\[O_{\text{IF}}(\mathbf{x})=2^{-\,E[h(\mathbf{x})]/c(\psi)}\in(0,1]\]}
+\vspace{-6pt}
+\rd{$h(\mathbf{x})$ = số lần cắt ngẫu nhiên cần để tách riêng $\mathbf{x}$. Điểm lạ nằm xa đám đông nên bị tách rất nhanh: $h$ nhỏ, điểm gần 1. $c(\psi)$ là số lần cắt trung bình, dùng để chuẩn hóa.}
+\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
+\item $T=100$ cây, mỗi cây học từ $\psi=256$ điểm ngẫu nhiên, dùng cả 35 đặc trưng.
+\item Không cần chuẩn hóa dữ liệu.
+\item Kết quả phụ thuộc seed: khóa seed 42, thử thêm 7 và 123.
+\end{itemize}
+\column{0.48\textwidth}
+\hd{Autoencoder: dựng lại có sai nhiều?}
+\begin{tikzpicture}[n/.style={fill=hnavy,minimum width=0.28cm,inner sep=0,font=\tiny,text=white}]
+  \foreach \x/\h/\l in {0/1.5/35,0.85/1.05/24,1.7/0.45/8,2.55/1.05/24,3.4/1.5/35}
+    {\node[n,minimum height=\h cm] at (\x,0) {}; \node[font=\tiny,text=hgray] at (\x,-0.95) {\l};}
+  \foreach \x in {0.14,0.99,1.84,2.69} \draw[-{Stealth[length=1.2mm]},hgray] (\x,0) -- ++(0.57,0);
+  \node[font=\tiny,text=hgray] at (0,0.95) {vào};
+  \node[font=\tiny,text=hgray] at (1.7,0.95) {nén};
+  \node[font=\tiny,text=hgray] at (3.4,0.95) {dựng lại};
+  \node[font=\scriptsize,anchor=west,align=left] at (3.8,0) {2.155 tham số\\ReLU, Adam\\$\eta=10^{-3}$};
+\end{tikzpicture}
+{\footnotesize
+\[O_{\text{AE}}(\mathbf{x})=\tfrac{1}{35}\|\tilde{\mathbf{x}}-\hat{\tilde{\mathbf{x}}}\|^2=\tfrac17\textstyle\sum_{c=1}^7 e_c(\mathbf{x})\]}
+\vspace{-6pt}
+\rd{mạng ép 35 con số xuống 8 rồi dựng lại; chỉ học dữ liệu bình thường nên dựng lại điểm lạ sai nhiều. $e_c$ = sai số riêng của cảm biến $c$.}
+\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
+\item 80\% đầu của train để học, 20\% cuối để quyết định dừng (tránh học thuộc).
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% =========================================================================
+\section{Cảnh báo \& đánh giá}
 % ------------------------------------------------------------------ 8c pipeline 2/2
 \begin{frame}{Pipeline (2/2): từ đặc trưng đến cảnh báo \& đánh giá}
 \pipestrip{6}{8}
@@ -380,71 +572,20 @@ slope $\beta_{t,c}$ & xu hướng tăng / tụt (đv/phút) \\ \bottomrule
   \draw[parr] (det.east |- pe.west) -- node[above,font=\tiny,text=hnavy]{$s_t$ eval} (pe.west);
 \end{tikzpicture}
 \par\vspace{5pt}
-{\scriptsize\colorbox{hred!8}{\parbox{\dimexpr\textwidth-2\fboxsep}{\textbf{Khóa cấu hình:} Fold 1 thử 12 cặp $(q, m/k)$ ở bước 7 $\rightarrow$ khóa $(0{,}90;\ 5/10)$ vào \tf{locked\_config.json} $\rightarrow$ Fold 2 và tháng 8 chạy bước 6-8 \textbf{đúng một lần}. Bộ chấm chung: \tf{src/evaluate.py}.}}}
-\end{frame}
-
-% ------------------------------------------------------------------ 9 protocol
-\begin{frame}{Giao thức 2-fold Expanding Window}
-\centering
-% trục: 1 ngày = 0.068 cm; 01/02 = 0
-\begin{tikzpicture}[x=0.068cm,y=1cm,
-  seg/.style={minimum height=0.42cm,inner sep=0,font=\tiny\bfseries,text=white}]
-  % nhãn hàng
-  \node[anchor=east,font=\scriptsize\bfseries,text=hnavy] at (-2,0) {Fold 1};
-  \node[anchor=east,font=\scriptsize\bfseries,text=hnavy] at (-2,-0.62) {Fold 2};
-  \node[anchor=east,font=\scriptsize\bfseries,text=hnavy] at (-2,-1.24) {Tháng 8};
-  % Fold 1
-  \fill[cTrain] (0,-0.21) rectangle (60,0.21);   \node[text=white,font=\tiny\bfseries] at (30,0) {train 73.482$'$};
-  \fill[cCal] (60,-0.21) rectangle (74,0.21);    \node[text=white,font=\tiny\bfseries] at (67,0) {cal};
-  \fill[cEval] (74,-0.21) rectangle (121,0.21);  \node[text=hnavy,font=\tiny\bfseries] at (97.5,0) {validation 48.487$'$};
-  \fill[black!8] (121,-0.21) rectangle (213,0.21);
-  % Fold 2
-  \fill[cTrain] (0,-0.83) rectangle (104,-0.41); \node[text=white,font=\tiny\bfseries] at (52,-0.62) {train 118.854$'$};
-  \fill[cCal] (104,-0.83) rectangle (118,-0.41); \node[text=white,font=\tiny\bfseries] at (111,-0.62) {cal};
-  \fill[pattern=north east lines,pattern color=black!35] (118,-0.83) rectangle (121,-0.41);
-  \fill[cEval] (121,-0.83) rectangle (182,-0.41);\node[text=hnavy,font=\tiny\bfseries] at (151.5,-0.62) {test 67.912$'$};
-  \fill[black!8] (182,-0.83) rectangle (213,-0.41);
-  % Aug
-  \fill[black!8] (0,-1.45) rectangle (182,-1.03);
-  \fill[cEval!60] (182,-1.45) rectangle (213,-1.03); \node[text=hnavy,font=\tiny\bfseries] at (197.5,-1.24) {36.450$'$};
-  \node[font=\tiny,text=hgray,anchor=west] at (2,-1.24) {dùng model \& ngưỡng Fold 2, không có sự cố};
-  % incidents
-  \foreach \s/\e/\n in {77/78/E01,118.98/119.6/E02,125.4/127.6/E03,165.6/165.8/E04}{
-     \fill[hred] (\s,-1.5) rectangle (\e+0.5,0.26);
-     \node[font=\tiny\bfseries,text=hred] at (\s,0.42) {\n};}
-  % axis
-  \draw[hgray] (0,-1.6) -- (213,-1.6);
-  \foreach \d/\l in {0/01-02,29/01-03,60/01-04,91/01-05,121/01-06,152/01-07,182/01-08,213/01-09}{
-     \draw[hgray] (\d,-1.6) -- ++(0,-0.06); \node[font=\tiny,text=hgray,below] at (\d,-1.62) {\l};}
-\end{tikzpicture}
-\vspace{4pt}
-\begin{columns}[T,onlytextwidth]
-\column{0.49\textwidth}
-\begin{kbox}[title=Nguyên tắc]\scriptsize
-\begin{itemize}\setlength{\itemsep}{1pt}
-\item Train luôn ở \textbf{trước} cal và eval; mỗi fold có \textbf{14 ngày cal sạch} và \textbf{2 sự cố}.
-\item \textbf{Fold 1} dùng để chọn \& khóa $(q, m/k)$; \textbf{Fold 2} chấm một lần với cấu hình đã khóa.
-\item 29/05-01/06 bỏ trống để cal Fold 2 không dính \tf{E02}.
-\end{itemize}
-\end{kbox}
-\column{0.47\textwidth}
-\begin{rbox}[title=Vì sao bỏ chia 1-fold cũ?]\scriptsize
-Chỉ \textbf{4 ngày} calibration và mỗi tập chỉ \textbf{1 sự cố} $\Rightarrow$ ngưỡng kém ổn định, kết luận phụ thuộc vào một sự cố duy nhất.
-\end{rbox}
-\end{columns}
+{\scriptsize\colorbox{hred!8}{\parbox{\dimexpr\textwidth-2\fboxsep}{\textbf{Khóa cấu hình:} Vòng 1 thử 12 cặp $(q, m/k)$ ở bước 7 $\rightarrow$ khóa $(0{,}90;\ 5/10)$ vào \tf{locked\_config.json} $\rightarrow$ Vòng 2 và tháng 8 chạy bước 6-8 \textbf{đúng một lần}. Bộ chấm chung: \tf{src/evaluate.py}.}}}
 \end{frame}
 
 % ------------------------------------------------------------------ 10 thresholds & metrics
-\begin{frame}{Ngưỡng calibration, persistence $m/k$ \& độ đo 3 tầng}
+\begin{frame}{Từ điểm số đến báo động, và cách chấm hệ thống}
 \begin{columns}[T,onlytextwidth]
 \column{0.53\textwidth}
-\hd{Từ điểm số $s_t$ đến cảnh báo $a_t$}
+\hd{Từ điểm số $s_t$ đến báo động $a_t$}
 {\footnotesize
 \[\theta_q=\mathrm{Quantile}_q\{s_t: t\in\mathcal{T}_{\text{cal}},v_t=1\},\qquad u_t=\mathbb{I}(v_t=1\wedge s_t>\theta_q)\]
 \vspace{-10pt}
 \[a_t=u_t\cdot\mathbb{I}\Big(\textstyle\sum_{j=0}^{r_t-1}u_{t-j}\ge m\Big),\quad r_t\le k \text{ (reset ở gap)}\]}
-\vspace{-2pt}
-{\scriptsize Ví dụ $m/k=5/10$: gai đơn lẻ bị chặn, chuỗi kéo dài được giữ.}\par\vspace{3pt}
+\vspace{-4pt}
+\rd{ngưỡng $\theta_q$ = mức điểm mà $q=90\%$ số phút bình thường (tập cal) nằm dưới. $u_t=1$ khi phút $t$ vượt ngưỡng. Báo động $a_t=1$ khi phút $t$ vượt ngưỡng \textbf{và} trong $k=10$ phút gần nhất có ít nhất $m=5$ phút vượt.}\par\vspace{3pt}
 \begin{tikzpicture}[c/.style={draw=white,minimum size=0.42cm,inner sep=0,font=\tiny\bfseries}]
   \node[font=\tiny,anchor=east] at (-0.05,0) {$u_t$};
   \node[font=\tiny,anchor=east] at (-0.05,-0.47) {$a_t$};
@@ -452,122 +593,28 @@ Chỉ \textbf{4 ngày} calibration và mỗi tập chỉ \textbf{1 sự cố} $\
     \ifnum\u=1 \node[c,fill=hnavy,text=white] at (\i*0.44+0.2,0) {1}; \else \node[c,fill=black!10] at (\i*0.44+0.2,0) {0}; \fi}
   \foreach \a [count=\i from 0] in {0,0,0,0,0,0,1,1,1,0,1,1}{
     \ifnum\a=1 \node[c,fill=hred,text=white] at (\i*0.44+0.2,-0.47) {1}; \else \node[c,fill=black!10] at (\i*0.44+0.2,-0.47) {0}; \fi}
-  \draw[hred,-{Stealth[length=1.3mm]}] (0.2,0.42) node[above,font=\tiny,text=hred]{gai 1 phút} -- (0.2,0.24);
+  \draw[hred,-{Stealth[length=1.3mm]}] (0.2,0.42) node[above,font=\tiny,text=hred]{gai 1 phút: bỏ qua} -- (0.2,0.24);
+  \node[font=\tiny,text=hred,anchor=west] at (5.5,-0.47) {chuỗi dài: báo};
 \end{tikzpicture}
-\par\vspace{3pt}
-{\scriptsize Lưới: $q\in\{0{,}90;0{,}95;0{,}975;0{,}99\}\times m/k\in\{1/1,3/5,5/10\}$ = 12 cấu hình.}
+\par
+{\scriptsize Thử 12 cấu hình: $q\in\{0{,}90;0{,}95;0{,}975;0{,}99\}$, $m/k\in\{1/1,3/5,5/10\}$.}
 \column{0.43\textwidth}
-\hd{Đánh giá ở 3 tầng}
-\begin{kbox}[title=Cấp điểm số]\scriptsize \textbf{AP} trên $s_t$ liên tục - không phụ thuộc ngưỡng.\end{kbox}
+\hd{Chấm hệ thống bằng 3 câu hỏi}
+\begin{kbox}[title=Có bắt được sự cố không?]\scriptsize \textbf{Event Recall}: sự cố có ít nhất 1 phút báo động.\end{kbox}
+\begin{kbox}[title=Báo có sớm không?]\scriptsize \textbf{Độ trễ} $d_e$: từ lúc sự cố bắt đầu (theo UCI) đến phút báo đầu tiên.\end{kbox}
+\begin{kbox}[title=Báo nhầm có nhiều không?]\scriptsize \textbf{FA/ngày}: số đợt báo động không trùng sự cố, chia cho số ngày có dữ liệu.\end{kbox}
 \vspace{2pt}
-\begin{kbox}[title=Cấp phút]\scriptsize Precision, Recall, $F_1$ trên các phút hợp lệ.\end{kbox}
-\vspace{2pt}
-\begin{kbox}[title=Cấp sự kiện (vận hành)]\scriptsize
-\textbf{FA/ngày}: số đợt cảnh báo không chạm sự cố / ngày hợp lệ.\\
-\textbf{Event Recall}: sự cố có $\ge 1$ phút $a_t=1$.\\
-\textbf{Độ trễ} $d_e$: tính từ mốc bắt đầu UCI (kể cả phút thiếu dữ liệu).
-\end{kbox}
-\end{columns}
-\end{frame}
-
-% =========================================================================
-\section{Bốn thuật toán}
-% ------------------------------------------------------------------ 11 MAD & ECOD
-\begin{frame}{Thuật toán (1/2): MAD baseline \& ECOD cố định tham chiếu}
-\begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}
-\hd{MAD - thống kê vững (\tf{src/mad.py})}
-{\footnotesize
-\[\mathrm{MAD}_j=1{,}4826\cdot\mathrm{median}|x_j-m_j|,\quad z_j=\frac{|x_j-m_j|}{\mathrm{MAD}_j}\]
-\vspace{-6pt}
-\[O_{\text{MAD}}(\mathbf{x})=\frac{1}{|\mathcal{A}|}\sum_{j\in\mathcal{A}}\ln\!\big(1+z_j(\mathbf{x})\big)\]}
-\vspace{-4pt}
-\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
-\item Trung vị: breakdown point 50\%, vững trước ngoại lai.
-\item MAD$_j\sim10^{-4}$ (kênh nghỉ) $\Rightarrow z_j\sim10^4$; nén $\ln(1+z)$ còn $\approx 9{,}2$.
-\item \textbf{Cộng tính}: tổng đóng góp 7 cảm biến $= O_{\text{MAD}}$ $\Rightarrow$ giải thích được.
-\end{itemize}
-\column{0.48\textwidth}
-\hd{ECOD fixed-reference (\tf{src/ecod.py})}
-{\footnotesize
-\[L_j=-\ln\max(\hat F_{L,j}(x_j),\varepsilon),\ R_j=-\ln\max(\hat F_{R,j}(x_j),\varepsilon)\]
-\vspace{-6pt}
-\[O_{\text{ECOD}}(\mathbf{x})=\max\Big\{\textstyle\sum_j L_j,\ \sum_j R_j,\ \sum_j A_j\Big\}\]}
-\vspace{-4pt}
-\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
-\item ECDF hai đuôi \textbf{đóng băng trên train}; chấm từng phút bằng \tf{searchsorted}, $O(d\log N)$; $\varepsilon=\frac{1}{N+1}$.
-\item $A_j$ chọn đuôi theo skewness $\gamma_j$ của train.
-\item Bất biến đơn điệu, không scaler, \textbf{tất định}.
-\end{itemize}
-\begin{rbox}\scriptsize PyOD ECOD ước lượng ECDF trên batch test $\Rightarrow$ rò rỉ tương lai, điểm đổi theo kích thước batch - nên nhóm tự cài.\end{rbox}
-\end{columns}
-\end{frame}
-
-% ------------------------------------------------------------------ 12 IF & AE
-\begin{frame}{Thuật toán (2/2): Isolation Forest \& Autoencoder}
-\begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}
-\hd{Isolation Forest (\tf{src/isolation\_forest.py})}
-{\footnotesize
-\[O_{\text{IF}}(\mathbf{x})=2^{-\,E[h(\mathbf{x})]/c(\psi)}\in(0,1]\]}
-\vspace{-6pt}
-\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
-\item Điểm bất thường "ít và khác" bị cô lập sớm $\Rightarrow$ độ sâu $h(\mathbf{x})$ ngắn.
-\item $T=100$ cây, $\psi=256$ không hoàn lại, dùng cả 35 chiều $\Rightarrow$ bắt tương tác đa biến.
-\item Bất biến affine - không scaler; dùng \tf{-score\_samples}, không dùng \tf{contamination}.
-\item Seed $\{42,7,123\}$ trên Fold 1, khóa seed 42.
-\end{itemize}
-\column{0.48\textwidth}
-\hd{Autoencoder (\tf{src/autoencoder.py})}
-\begin{tikzpicture}[n/.style={fill=hnavy,minimum width=0.28cm,inner sep=0,font=\tiny,text=white}]
-  \foreach \x/\h/\l in {0/1.5/35,0.85/1.05/24,1.7/0.45/8,2.55/1.05/24,3.4/1.5/35}
-    {\node[n,minimum height=\h cm] at (\x,0) {}; \node[font=\tiny,text=hgray] at (\x,-0.95) {\l};}
-  \foreach \x in {0.14,0.99,1.84,2.69} \draw[-{Stealth[length=1.2mm]},hgray] (\x,0) -- ++(0.57,0);
-  \node[font=\scriptsize,anchor=west,align=left] at (3.8,0) {ReLU, 2.155 tham số\\Adam $\eta=10^{-3}$\\float64, CPU tất định};
-\end{tikzpicture}
-{\footnotesize
-\[O_{\text{AE}}(\mathbf{x})=\tfrac{1}{35}\|\tilde{\mathbf{x}}-\hat{\tilde{\mathbf{x}}}\|^2=\tfrac17\textstyle\sum_{c=1}^7 e_c(\mathbf{x})\]}
-\vspace{-6pt}
-\begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
-\item $\mathcal{Z}_{\text{ref}}$ chia theo thời gian: 80\% đầu fit scaler + trọng số, 20\% cuối early stopping (patience 15).
-\item Sai số theo cảm biến $e_c$ dùng cho giải thích.
-\end{itemize}
-\end{columns}
-\end{frame}
-
-% ------------------------------------------------------------------ 13 comparison
-\begin{frame}{Tổng hợp: bốn giả thiết khác nhau về "bất thường"}
-\vspace{4pt}
-\centering\footnotesize
-\renewcommand{\arraystretch}{1.35}
-\begin{tabularx}{\textwidth}{@{}>{\bfseries}l c c c c X@{}}
-\toprule
-Mô hình & Đa biến & Scaler & Tất định & Giải thích cảm biến & Ý tưởng cốt lõi \\ \midrule
-{\color{cMAD!70!black}MAD} & Không & Không & Có & Có (cộng tính) & Khoảng cách vững tới trung vị, nén $\ln(1+z)$ \\
-{\color{cECOD}ECOD} & Không & Không & Có & Có (theo nhánh max) & Xác suất đuôi ECDF, cộng $-\ln$ qua các chiều \\
-{\color{cIF}Isolation Forest} & Có & Không & Seed 42 & Không trực tiếp & Độ sâu cô lập trên cây ngẫu nhiên \\
-{\color{cAE}Autoencoder} & Có (phi tuyến) & Standard & Seed 42 & Có ($e_c$) & Sai số tái tạo qua cổ chai $k=8$ \\ \bottomrule
-\end{tabularx}
-\vspace{10pt}
-\begin{columns}[T,onlytextwidth]
-\column{0.48\textwidth}
-\begin{kbox}[title=Công bằng khi so sánh]\scriptsize
-Cùng 35 đặc trưng, cùng $\mathcal{Z}_{\text{ref}}$, cùng quy tắc ngưỡng $Q_q$ + $m/k$, cùng \tf{src/evaluate.py}. Chỉ khác hàm $s_\theta(\mathbf{z}_t)$.
-\end{kbox}
-\column{0.48\textwidth}
-\begin{kbox}[title=Lựa chọn có chủ đích]\scriptsize
-Đơn biến (MAD, ECOD) vs đa biến (IF, AE); thống kê vs cây vs mạng nơ-ron - "No Free Lunch": không mô hình nào thắng mọi dữ liệu.
-\end{kbox}
+{\scriptsize\color{hgray}Kèm \textbf{AP} (không cần ngưỡng) và Precision / Recall / $F_1$ theo phút.}
 \end{columns}
 \end{frame}
 
 % =========================================================================
 \section{Kết quả}
 % ------------------------------------------------------------------ 14 Fold 1 lock
-\begin{frame}{Giai đoạn 1: chọn \& khóa cấu hình trên Fold 1}
+\begin{frame}{Vòng 1: "chờ xác nhận" 5/10 phút giảm báo nhầm gần 3 lần}
 \begin{columns}[T,onlytextwidth]
 \column{0.44\textwidth}
-\hd{Tác dụng của persistence (q = 0,90)}
+\hd{Cùng ngưỡng $q = 0{,}90$, đổi quy tắc $m/k$}
 \begin{tikzpicture}
 \begin{axis}[width=3.9cm,height=3.7cm,ybar,bar width=0.42cm,ymin=0,ymax=0.62,
   symbolic x coords={1/1,3/5,5/10},xtick=data,enlarge x limits=0.28,
@@ -581,19 +628,18 @@ Cùng 35 đặc trưng, cùng $\mathcal{Z}_{\text{ref}}$, cùng quy tắc ngư�
 \begin{tikzpicture}
 \begin{axis}[width=3.9cm,height=3.7cm,ybar,bar width=0.42cm,ymin=0,ymax=33,
   symbolic x coords={1/1,3/5,5/10},xtick=data,enlarge x limits=0.28,
-  title={\scriptsize FA/ngày xấu nhất},title style={yshift=-6pt},
+  title={\scriptsize báo nhầm/ngày (model tệ nhất)},title style={yshift=-6pt},
   ticklabel style={font=\tiny},axis y line=none,axis x line*=bottom,axis line style={hgray},
   nodes near coords,every node near coord/.append style={font=\tiny},
   nodes near coords style={/pgf/number format/.cd,fixed,precision=1,use comma}]
 \addplot[fill=hred,draw=none] coordinates {(1/1,28.01) (3/5,16.45) (5/10,10.10)};
 \end{axis}
 \end{tikzpicture}\par
-{\scriptsize $1/1\rightarrow5/10$: báo giả giảm $\approx 2{,}8\times$, $F_1$ tăng, vẫn bắt $2/2$.\par
-Tiêu chí: cả 4 model bắt $2/2$ $\rightarrow$ max $F_1$ TB $\rightarrow$ min FA xấu nhất. $q\ge0{,}975$ đã mất sự cố.\par}
+\doc{đòi 5 trong 10 phút thay vì chỉ 1 phút: báo nhầm giảm từ 28 xuống 10 lần/ngày, $F_1$ tăng, vẫn bắt đủ 2 sự cố. Với $q\ge0{,}975$ thì bắt đầu sót sự cố.}
 \vspace{3pt}
-\begin{rbox}\scriptsize \textbf{Khóa $(q=0{,}90,\ 5/10)$} trong \tf{locked\_config.json} (kèm SHA256) \textbf{trước} khi chấm Fold 2.\end{rbox}
+\begin{rbox}\scriptsize \textbf{Khóa $(q=0{,}90,\ 5/10)$} vào \tf{locked\_config.json} \textbf{trước} khi nhìn dữ liệu Vòng 2.\end{rbox}
 \column{0.53\textwidth}
-\hd{Bốn detector trên Fold 1 validation}
+\hd{Bốn model trên dữ liệu chọn cấu hình (Vòng 1)}
 {\scriptsize\renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}l r r r r r@{}}
 \toprule
@@ -603,61 +649,61 @@ MAD & 0,173 & 0,320 & 0,577 & 0,411 & 10,10 \\
 IF (42) & 0,239 & 0,385 & 0,998 & 0,556 & 8,55 \\
 AE (42) & \textbf{0,313} & 0,389 & 0,997 & 0,560 & 5,38 \\ \bottomrule
 \end{tabular}}
-\vspace{6pt}
+\vspace{5pt}
+\par\doc{cả 4 model bắt đủ 2 sự cố; ECOD có $F_1$ cao nhất và báo nhầm ít nhất. Precision chỉ khoảng 0,4: vì sao? Xem slide sau.}
+\vspace{4pt}
 \begin{itemize}\scriptsize\setlength{\itemsep}{2pt}
-\item Cả 4 bắt \tf{E01} sau \textbf{31$'$} (27$'$ đầu thiếu dữ liệu/flatline + 4$'$ tích lũy $m=5$) và \tf{E02} sau \textbf{0$'$}.
-\item Seed $\{42,7,123\}$ trên Fold 1: $\Delta F_1\le 0{,}007$ cho IF và AE.
-\item Precision chỉ $\approx 0{,}4$ - vì sao? $\rightarrow$ slide sau.
+\item \tf{E01} bị báo trễ 31 phút vì 27 phút đầu sự cố mất dữ liệu; \tf{E02} báo ngay.
+\item Đổi seed (42, 7, 123): $F_1$ của IF và AE thay đổi không quá 0,007.
 \end{itemize}
-\src{docs/issue9/shared.csv, validation.csv}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 15 Fold 1 timeline
-\begin{frame}{Fold 1: timeline điểm số \& cảnh báo của 4 detector}
+\begin{frame}{Vòng 1: model báo cả những đoạn lạ chưa có nhãn}
 \begin{columns}[T,onlytextwidth]
 \column{0.60\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/timelines/fold1_compare_validation.png}
 \column{0.37\textwidth}
-\hd{Đọc hình}
-{\scriptsize Dải hồng: sự cố UCI · gạch xám: \tf{is\_valid=0} · đỏ: phút cảnh báo.}
-\vspace{4pt}
-\begin{itemize}\footnotesize\setlength{\itemsep}{3pt}
-\item Trong \tf{E01}, cảnh báo của \textbf{MAD bị vụn} (Recall 0,58); ECOD, IF, AE phủ gần trọn (Recall $>0{,}997$).
-\item Hai đoạn \textbf{13-14/05} và \textbf{19-21/05} bị 3 model đồng loạt cảnh báo nhưng \textbf{không có nhãn} UCI.
+\doc{mỗi hàng là một model (MAD, ECOD, IF, AE); dải hồng = sự cố có nhãn, chấm đỏ = phút báo động, gạch xám = thiếu dữ liệu.}
+\vspace{6pt}
+\begin{itemize}\footnotesize\setlength{\itemsep}{4pt}
+\item Trong \tf{E01}, MAD báo \textbf{đứt quãng}; ba model còn lại phủ gần trọn sự cố.
+\item \textbf{13-14/05} và \textbf{19-21/05}: ba model cùng báo động nhưng dữ liệu \textbf{không có nhãn} sự cố.
 \end{itemize}
-\begin{rbox}\scriptsize Các đoạn này bị tính là báo giả $\Rightarrow$ kéo Precision Fold 1 xuống 0,39-0,41. Đoạn 19-21/05 còn nằm trong cal Fold 2 (phân tích ở phần 5).\end{rbox}
+\begin{rbox}\scriptsize Những lần báo này bị tính là báo nhầm, kéo Precision xuống khoảng 0,4. Đoạn 19-21/05 sẽ quay lại ở phần chẩn đoán.\end{rbox}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 16 Fold 2 table
-\begin{frame}{Giai đoạn 2: đánh giá khóa trên Fold 2 test \& tháng 8}
+\begin{frame}{Vòng 2: ECOD và Isolation Forest tốt nhất trên dữ liệu mới}
 \vspace{2pt}
 \centering
 {\footnotesize\renewcommand{\arraystretch}{1.3}
 \begin{tabular}{@{}l r r r r r r r c c c@{}}
 \toprule
-& & \multicolumn{6}{c}{\textbf{Fold 2 test} (01/06-01/08, 47,2 ngày hợp lệ)} & \textbf{Tháng 8} & & \\
-\cmidrule(lr){3-8}\cmidrule(lr){9-9}
+& & \multicolumn{6}{c}{\textbf{Vòng 2: kiểm tra} (01/06-01/08, 47 ngày có dữ liệu)} & \textbf{Tháng 8} & \multicolumn{2}{c}{\textbf{Báo sau}} \\
+\cmidrule(lr){3-8}\cmidrule(lr){9-9}\cmidrule(lr){10-11}
 \textbf{Detector} & \textbf{Ngưỡng} & \textbf{AP} & \textbf{Prec.} & \textbf{Rec.} & $\mathbf{F_1}$ & \textbf{Đợt FA} & \textbf{FA/ng} & \textbf{FA/ng} & \textbf{E03} & \textbf{E04} \\ \midrule
 MAD & 2,862 & 0,314 & 0,823 & 0,541 & 0,653 & 242 & 5,13 & 4,35 & 0$'$ & {\color{hred}\textbf{sót}} \\
 \best\textbf{ECOD} & \best 91,34 & \best 0,706 & \best 0,871 & \best 0,727 & \best 0,793 & \best 30 & \best 0,64 & \best 0,32 & \best 44$'$ & \best\textbf{6$'$} \\
 \best\textbf{Isolation Forest} & \best 0,633 & \best\textbf{0,756} & \best\textbf{0,916} & \best\textbf{0,791} & \best\textbf{0,849} & \best\textbf{27} & \best\textbf{0,57} & \best\textbf{0,28} & \best\textbf{0$'$} & \best 146$'$ \\
 Autoencoder & 0,060 & 0,382 & 0,513 & 0,439 & 0,473 & 251 & 5,32 & 2,41 & \textbf{0$'$} & \textbf{0$'$} \\ \bottomrule
 \end{tabular}}
-\par\vspace{1pt}\src{docs/issue9/fold2\_test.csv · $q=0{,}90$, $5/10$ giữ nguyên · tháng 8: 36.450 phút hợp lệ, 0 sự cố}
+\par\vspace{1pt}\src{docs/issue9/fold2\_test.csv · giữ nguyên $q=0{,}90$, $5/10$ đã khóa ở Vòng 1}
 \vspace{6pt}
 \begin{columns}[T,onlytextwidth]
-\column{0.32\textwidth}\stat{0,849}{$F_1$ cao nhất - Isolation Forest}{cIF}
-\column{0.32\textwidth}\stat{6$'$}{trễ \tf{E04} - ECOD (IF: 146$'$)}{cECOD}
-\column{0.32\textwidth}\stat{0,28-0,32}{FA/ngày tháng 8 - IF \& ECOD}{hnavy}
+\column{0.32\textwidth}
+\begin{kbox}[title=Bắt được sự cố]\scriptsize ECOD, IF, AE bắt cả \textbf{2/2}. MAD \textbf{bỏ sót E04}.\end{kbox}
+\column{0.32\textwidth}
+\begin{kbox}[title=Báo nhầm]\scriptsize ECOD, IF: $\approx 0{,}6$/ngày, tức \textbf{khoảng 1 lần mỗi 2 ngày}; tháng 8 còn khoảng 1 lần mỗi 3 ngày. MAD, AE: khoảng 5 lần/ngày.\end{kbox}
+\column{0.32\textwidth}
+\begin{kbox}[title={Báo sớm (E04 dài 4,5 giờ)}]\scriptsize ECOD báo sau \textbf{6 phút}; IF sau 146 phút ($\approx$ 2,5 giờ); AE báo ngay.\end{kbox}
 \end{columns}
-\vspace{6pt}
-{\footnotesize Cả 4 detector đều $<5$ FA/ngày trên tháng 8 sạch; MAD là model duy nhất bỏ sót sự cố (\tf{E04}).}
 \end{frame}
 
 % ------------------------------------------------------------------ 17 Fold1 -> Fold2
-\begin{frame}{Từ Fold 1 sang Fold 2: ai tổng quát hóa tốt?}
+\begin{frame}{Có thêm dữ liệu học: ECOD và IF tiến bộ, Autoencoder thì không}
 \begin{columns}[T,onlytextwidth]
 \column{0.50\textwidth}
 \begin{tikzpicture}
@@ -670,60 +716,57 @@ Autoencoder & 0,060 & 0,382 & 0,513 & 0,439 & 0,473 & 251 & 5,32 & 2,41 & \textb
   nodes near coords style={/pgf/number format/.cd,fixed,zerofill,precision=2,use comma}]
 \addplot[fill=cEval,draw=none] coordinates {(MAD,0.4112) (ECOD,0.5804) (IF,0.5559) (AE,0.5599)};
 \addplot[fill=hnavy,draw=none] coordinates {(MAD,0.6529) (ECOD,0.7925) (IF,0.8493) (AE,0.4733)};
-\legend{{Fold 1 val (train 73{,}5K$'$)},{Fold 2 test (train 118{,}9K$'$)}}
+\legend{{Vòng 1 (học từ 73{,}5 nghìn phút)},{Vòng 2 (học từ 118{,}9 nghìn phút)}}
 \end{axis}
 \end{tikzpicture}
 \column{0.46\textwidth}
-\begin{kbox}[title=ECOD \& IF hưởng lợi từ train lớn hơn]\scriptsize
-Train mở rộng $73{,}5\text{K}\rightarrow118{,}9\text{K}$ phút phủ thêm nhiều chế độ vận hành: AP $0{,}24\rightarrow0{,}71$-$0{,}76$, $F_1\rightarrow0{,}79$-$0{,}85$.
+\begin{kbox}[title=ECOD và IF: học nhiều hơn thì tốt hơn]\scriptsize
+Dữ liệu học tăng thêm khoảng 60\%, gặp nhiều kiểu vận hành hơn: $F_1$ tăng lên 0,79-0,85, AP từ khoảng 0,24 lên 0,71-0,76.
 \end{kbox}
 \vspace{3pt}
-\begin{rbox}[title=Autoencoder giảm]\scriptsize
-Ngưỡng $Q_{0{,}90}$ tăng $>2{,}2\times$ ($0{,}027\rightarrow0{,}060$): nhạy dịch chuyển mùa vụ và đoạn 19-21/05 trong cal. Bắt ngay 0$'$ nhưng 251 đợt báo giả.
+\begin{rbox}[title=Autoencoder: kém đi]\scriptsize
+Ngưỡng $Q_{0{,}90}$ tăng hơn \textbf{2 lần} ($0{,}027\rightarrow0{,}060$) vì dữ liệu đặt ngưỡng chứa đoạn lạ 19-21/05 và thay đổi theo mùa. Báo ngay nhưng \textbf{251 đợt báo nhầm}.
 \end{rbox}
 \vspace{3pt}
-\begin{rbox}[title=MAD bỏ sót E04]\scriptsize
-Trung bình $\ln(1+z)$ trên 35 đặc trưng bị \textbf{pha loãng} khi chỉ nhóm áp suất tụt chậm.
+\begin{rbox}[title=MAD: sót E04]\scriptsize
+Lấy trung bình trên 35 đặc trưng: khi chỉ vài cảm biến áp suất đổi \textbf{chậm}, tín hiệu bị "pha loãng".
 \end{rbox}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 18 Fold 2 timeline
-\begin{frame}{Fold 2 test: timeline 2 tháng kiểm thử}
+\begin{frame}{Trên 2 tháng kiểm tra, ECOD và IF chỉ báo đúng lúc rò khí}
 \begin{columns}[T,onlytextwidth]
 \column{0.60\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/timelines/fold2_compare_test.png}
 \column{0.37\textwidth}
-\hd{Hai nhóm hành vi rõ rệt}
-\begin{itemize}\footnotesize\setlength{\itemsep}{3pt}
-\item \textbf{IF \& ECOD}: nền sạch suốt 2 tháng (27-30 đợt FA), bật rõ tại \tf{E03} (05-07/06) và \tf{E04} (15/07).
-\item \textbf{MAD \& AE}: $>240$ đợt báo giả rải rác.
-\item Hàng cuối: phút cảnh báo sau persistence $5/10$ - so sánh trực tiếp 4 model trên cùng trục.
+\doc{4 hàng trên là điểm số của MAD, ECOD, IF, AE; đường đứt đỏ là ngưỡng; hàng cuối gom các phút báo động của cả 4 model.}
+\vspace{6pt}
+\begin{itemize}\footnotesize\setlength{\itemsep}{4pt}
+\item \textbf{ECOD, IF}: gần như yên lặng suốt 2 tháng, bật rõ đúng lúc \tf{E03} (05-07/06) và \tf{E04} (15/07).
+\item \textbf{MAD, AE}: hơn 240 đợt báo nhầm rải rác.
 \end{itemize}
-\begin{kbox}\scriptsize Ngưỡng (đường đứt đỏ) lấy từ cal Fold 2, \textbf{không chỉnh} khi xem test.\end{kbox}
+\begin{kbox}\scriptsize Ngưỡng lấy từ 14 ngày cal trước đó và \textbf{không được chỉnh} sau khi xem dữ liệu kiểm tra.\end{kbox}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 19 demo attribution
-\begin{frame}{Demo đầu-cuối: giải thích cảm biến gây bất thường}
+\begin{frame}{Hệ thống chỉ ra được cảm biến nào gây bất thường}
 \begin{columns}[T,onlytextwidth]
 \column{0.56\textwidth}
-{\scriptsize\bfseries\color{hnavy} E01 - rò khí rõ (bình thường: xám · trong sự cố: đỏ)}\par
+{\scriptsize\bfseries\color{hnavy} E01: rò khí rõ}\par
 \includegraphics[width=\linewidth]{demo/E01/attribution.png}\par\vspace{3pt}
-{\scriptsize\bfseries\color{hnavy} E04 - rò khí chậm, nền đã nóng}\par
+{\scriptsize\bfseries\color{hnavy} E04: rò khí chậm, máy đã nóng sẵn}\par
 \includegraphics[width=\linewidth]{demo/E04/attribution.png}
 \column{0.41\textwidth}
-\hd{\tf{scripts/demo\_incident.py}}
-{\scriptsize CSV thô $\rightarrow$ điểm $\rightarrow$ cảnh báo $\rightarrow$ đóng góp từng cảm biến (so với 360$'$ bình thường trước đó).}
+\doc{thanh xám = mức của cảm biến trước sự cố, thanh đỏ = trong sự cố. Đỏ dài hơn xám nhiều nghĩa là cảm biến đó bất thường (\tf{scripts/demo\_incident.py}).}
 \vspace{4pt}
-\begin{kbox}[title=E01: định vị đúng nguồn]\scriptsize
-MAD: \tf{DV\_pressure} $6{,}29\times$, \tf{TP2} $3{,}59\times$.\\
-AE: \tf{TP2} $1150\times$, \tf{DV\_pressure} $870\times$, \tf{H1} $712\times$.\\
-Khớp vật lý: \tf{TP2\_mean} $\approx0\rightarrow8{,}6$ bar.
+\begin{kbox}[title=E01: chỉ đúng nguồn gốc]\scriptsize
+MAD và AE cùng chỉ ra \tf{TP2} và \tf{DV\_pressure} (MAD: $6{,}3\times$; AE: $1150\times$). Khớp vật lý: máy chạy liên tục, áp suất \tf{TP2} từ 0 lên 8,6 bar.
 \end{kbox}
 \vspace{3pt}
-\begin{rbox}[title={E04: vì sao MAD sót, AE bắt?}]\scriptsize
-\tf{DV\_pressure} phẳng, nền đã nóng (74,6 °C) $\Rightarrow$ mọi đóng góp đơn biến của MAD $\le1{,}00\times$. AE bắt ở 0$'$ nhờ sai số \textbf{tương quan đa biến}: \tf{Oil\_temp} $3{,}85\times$, \tf{DV\_pressure} $2{,}49\times$.
+\begin{rbox}[title={E04: vì sao MAD sót, AE bắt được?}]\scriptsize
+Nhìn \textbf{từng cảm biến riêng lẻ} thì không có gì lệch rõ (MAD $\le 1\times$). AE xét \textbf{các cảm biến cùng lúc} nên thấy quan hệ bất thường (nhiệt dầu $3{,}9\times$) và báo ngay.
 \end{rbox}
 \end{columns}
 \end{frame}
@@ -731,58 +774,58 @@ Khớp vật lý: \tf{TP2\_mean} $\approx0\rightarrow8{,}6$ bar.
 % =========================================================================
 \section{Chẩn đoán \& Kết luận}
 % ------------------------------------------------------------------ 20 unlabeled
-\begin{frame}{Chẩn đoán sau khóa: đoạn không nhãn 19-21/05}
+\begin{frame}{Vì sao Autoencoder kém đi? Một đoạn lạ chưa có nhãn}
 \begin{columns}[T,onlytextwidth]
 \column{0.52\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/timelines/raw_unlabeled_may19_21.png}
 \column{0.45\textwidth}
-\hd{Giống rò khí nhẹ chưa được ghi nhãn}
+\hd{19-21/05 trông giống một lần rò khí nhẹ}
 {\scriptsize\renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}l r r@{}}
 \toprule
-& \textbf{19-21/05} & \textbf{Bình thường} \\ \midrule
+\textbf{Tỉ lệ thời gian} & \textbf{19-21/05} & \textbf{Bình thường} \\ \midrule
 \tf{H1} $<0{,}5$ bar & 50,1\% & 13,9\% \\
 \tf{Oil\_temp} $>70$ °C & 45,8\% & 7,6\% \\
 \tf{DV\_pressure} TB & 0,74 bar & 0,07 bar \\ \bottomrule
 \end{tabular}}
-\vspace{5pt}
-\begin{rbox}\scriptsize\textbf{Nằm trong cal Fold 2} $\Rightarrow$ đẩy $Q_{0{,}90}$ lên cao, giảm độ nhạy (nhất là AE).\end{rbox}
-\hd{Thử loại 19-21/05 khỏi cal (chỉ để chẩn đoán)}
+\par\vspace{1pt}\doc{H1 về gần 0 và dầu nóng chiếm khoảng nửa thời gian, gấp 4-6 lần bình thường.}
+\vspace{2pt}
+\begin{rbox}\scriptsize Đoạn này nằm trong 14 ngày dùng để \textbf{đặt ngưỡng} Vòng 2, đẩy ngưỡng lên cao nên model kém nhạy (rõ nhất là AE).\end{rbox}
+\hd{Thử bỏ đoạn này để kiểm chứng}
 \begin{itemize}\scriptsize\setlength{\itemsep}{1pt}
-\item AE: $F_1$ $0{,}473\rightarrow\mathbf{0{,}717}$ (ngưỡng $0{,}060\rightarrow0{,}026$).
-\item ECOD: $F_1$ $0{,}792\rightarrow0{,}844$, trễ $0'/0'$. MAD bắt đủ $2/2$.
-\item IF: trễ \tf{E04} $146'\rightarrow0'$ (đổi lại FA tăng).
+\item AE: $F_1$ $0{,}47\rightarrow\mathbf{0{,}72}$. ECOD: $0{,}79\rightarrow0{,}84$. MAD bắt đủ 2/2.
+\item IF: báo E04 sau 0 phút thay vì 146 phút.
 \end{itemize}
-{\tiny\color{hgray}Bảng kết quả khóa giữ nguyên - chỉ để giải thích.}
+
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 21 ablations
-\begin{frame}{Phân tích mở rộng: PCA, độ dài cửa sổ, seed, làm mượt}
+\begin{frame}{Thí nghiệm thêm: mô hình đơn giản hơn lại bền hơn}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}
-\hd{PCA tuyến tính ($k=8$) vs AE ($k=8$)}
+\hd{PCA so với AE (cùng nén còn 8 chiều)}
 \begin{tikzpicture}
 \begin{axis}[width=6.0cm,height=2.9cm,xbar,bar width=0.2cm,xmin=0,xmax=1,
-  symbolic y coords={Fold 2,Fold 1},ytick=data,enlarge y limits=0.45,
+  symbolic y coords={Vòng 2,Vòng 1},ytick=data,enlarge y limits=0.45,
   ticklabel style={font=\tiny},xlabel={\tiny $F_1$},xlabel style={yshift=4pt},
   axis x line*=bottom,axis y line*=left,axis line style={hgray},
   legend style={font=\tiny,draw=none,at={(0.5,-0.42)},anchor=north,legend columns=2,/tikz/every even column/.append style={column sep=8pt}},barlegend,reverse legend,
   nodes near coords,every node near coord/.append style={font=\tiny},
   nodes near coords style={/pgf/number format/.cd,fixed,zerofill,precision=3,use comma}]
-\addplot[fill=cAE,draw=none] coordinates {(0.5599,Fold 1) (0.4733,Fold 2)};
-\addplot[fill=hnavy,draw=none] coordinates {(0.5551,Fold 1) (0.8045,Fold 2)};
+\addplot[fill=cAE,draw=none] coordinates {(0.5599,Vòng 1) (0.4733,Vòng 2)};
+\addplot[fill=hnavy,draw=none] coordinates {(0.5551,Vòng 1) (0.8045,Vòng 2)};
 \legend{Autoencoder,PCA}
 \end{axis}
 \end{tikzpicture}\par
-{\scriptsize Fold 2: PCA AP 0,609, 3,01 FA/ngày, trễ $0'/0'$ $\Rightarrow$ mạng 2.155 tham số không regularization \textbf{nhạy dịch phân phối} hơn phép chiếu tuyến tính.}
+{\scriptsize Ngang nhau ở Vòng 1, nhưng PCA tốt hơn hẳn ở Vòng 2: mạng nơ-ron 2.155 tham số dễ "lệch" khi dữ liệu thay đổi.}
 \vspace{4pt}
-\hd{Seed trên Fold 2 (7 / 42 / 123)}
-{\scriptsize AE: $F_1$ 0,63 / 0,47 / 0,29 - dao động mạnh.\\
-IF: $F_1$ 0,76 / 0,85 / 0,93 - seed 123 \textbf{bỏ sót E04}.\\
-ECOD tất định: một kết quả duy nhất.}
+\hd{Đổi seed (7 / 42 / 123) ở Vòng 2}
+{\scriptsize AE: $F_1$ 0,63 / 0,47 / 0,29, dao động mạnh.\\
+IF: $F_1$ 0,76 / 0,85 / 0,93, nhưng seed 123 \textbf{bỏ sót E04}.\\
+ECOD không có yếu tố ngẫu nhiên: chỉ một kết quả.}
 \column{0.48\textwidth}
-\hd{Độ dài cửa sổ $L$ (Fold 1, TB 4 model)}
+\hd{Độ dài cửa sổ $L$ (Vòng 1, TB 4 model)}
 \begin{tikzpicture}
 \begin{axis}[width=6.0cm,height=3.0cm,xmin=2,xmax=16,ymin=0.2,ymax=0.6,
   xtick={3,5,10,15},xticklabels={3$'$,5$'$,10$'$,15$'$},ticklabel style={font=\tiny},
@@ -794,16 +837,16 @@ ECOD tất định: một kết quả duy nhất.}
 \legend{$\overline{F_1}$,$\overline{\text{AP}}$}
 \end{axis}
 \end{tikzpicture}\par
-{\scriptsize Cửa sổ dài tăng AP nhưng tích lũy trễ đầu sự cố, $F_1$ giảm ở 15$'$; $L=5'$ cân bằng.}
+{\scriptsize Cửa sổ dài thì AP tăng nhưng báo trễ hơn; 5 phút là điểm cân bằng.}
 \vspace{4pt}
-\hd{Làm mượt điểm (MA nhân quả 30$'$)}
-{\scriptsize MAD: $F_1$ $0{,}65\rightarrow0{,}93$, FA/ngày $5{,}13\rightarrow0{,}23$ (vẫn sót E04).\\
-IF: $F_1$ $0{,}85\rightarrow0{,}91$. AE: FA giảm nhưng $F_1$ còn 0,20.}
+\hd{Làm mượt điểm số (TB 30 phút)}
+{\scriptsize MAD: báo nhầm giảm mạnh ($5{,}1\rightarrow0{,}2$/ngày), $F_1$ $0{,}65\rightarrow0{,}93$, nhưng vẫn sót E04.\\
+IF: $F_1$ $0{,}85\rightarrow0{,}91$. AE: ít báo nhầm hơn nhưng $F_1$ giảm còn 0,20.}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 22 conclusion
-\begin{frame}{Kết luận}
+\begin{frame}{Kết luận: khuyến nghị dùng ECOD}
 \vspace{2pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.32\textwidth}
@@ -811,58 +854,59 @@ IF: $F_1$ $0{,}85\rightarrow0{,}91$. AE: FA giảm nhưng $F_1$ còn 0,20.}
 {\scriptsize KHUYẾN NGHỊ TRIỂN KHAI}\\[2pt]
 {\large\bfseries ECOD cố định tham chiếu}\\[6pt]
 \scriptsize
-$F_1=0{,}79$ · $0{,}64$ FA/ngày Fold 2\\
-$0{,}32$ FA/ngày tháng 8\\
-Bắt $2/2$, trễ $44'$ / $6'$\\
-Tất định, không scaler,\\ giải thích theo cảm biến
+Bắt cả 2/2 sự cố\\[1pt]
+Báo E04 sau 6 phút\\[1pt]
+Báo nhầm khoảng 1 lần / 2 ngày\\[1pt]
+($F_1 = 0{,}79$; $0{,}64$ FA/ngày)\\[1pt]
+Chạy lại luôn cùng kết quả,\\ chỉ ra được cảm biến lạ
 \end{tcolorbox}
 \column{0.64\textwidth}
 \begin{itemize}\footnotesize\setlength{\itemsep}{5pt}
-\item \textbf{Isolation Forest} có AP và $F_1$ cao nhất ở seed khóa ($0{,}849$, $0{,}57$ FA/ngày) nhưng trễ $146'$ ở sự cố ngắn \tf{E04} và nhạy seed $\Rightarrow$ ứng viên thứ hai.
-\item \textbf{Autoencoder} phản ứng tức thời ($0'$) nhờ tương quan đa biến, nhưng dễ trôi ngưỡng khi phân phối dịch chuyển; PCA cùng $k$ ổn định hơn.
-\item \textbf{MAD} dễ hiểu, giải thích tốt, nhưng bỏ sót rò khí chậm \tf{E04}.
-\item \textbf{Quy tắc cảnh báo quan trọng ngang mô hình}: ngưỡng cal $q=0{,}90$ + persistence $5/10$ giảm báo giả $\approx2{,}8\times$ mà không mất sự cố.
-\item \textbf{Quy trình}: chọn trên Fold 1, khóa kèm SHA256, chấm Fold 2 một lần - so sánh 4 model là công bằng và tái lập được.
+\item \textbf{Isolation Forest}: điểm cao nhất ($F_1 = 0{,}85$) nhưng báo E04 chậm khoảng 2,5 giờ và đổi seed thì đổi kết quả $\Rightarrow$ lựa chọn thứ hai.
+\item \textbf{Autoencoder}: báo nhanh nhất, nhưng ngưỡng dễ trôi khi dữ liệu thay đổi nên báo nhầm nhiều.
+\item \textbf{MAD}: dễ hiểu, dễ giải thích, nhưng sót rò khí chậm.
+\item \textbf{Bài học}: cách ra quyết định báo động (ngưỡng + chờ 5/10 phút) quan trọng không kém việc chọn model: giảm báo nhầm gần 3 lần.
+\item \textbf{Quy trình}: chọn ở Vòng 1, khóa lại, chấm Vòng 2 đúng một lần, nên so sánh 4 model là công bằng.
 \end{itemize}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 23 limitations
-\begin{frame}{Hạn chế \& hướng phát triển}
+\begin{frame}{Hạn chế và hướng phát triển}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}
-\hd{Hạn chế (nói thẳng)}
+\hd{Hạn chế}
 \begin{itemize}\footnotesize\setlength{\itemsep}{4pt}
-\item \textbf{Ít sự cố}: 4 sự cố, cùng loại rò khí; \tf{E03} chiếm \textbf{91,4\%} phút dương Fold 2 $\Rightarrow$ AP/$F_1$ bị \tf{E03} chi phối.
-\item \textbf{Fold 2 mang tính hồi cứu}: một nhánh thăm dò đầu tiên từng xem dữ liệu Fold 2 trước khi khóa.
-\item \textbf{Nhãn chưa đầy đủ}: 13-14/05, 19-21/05 có dấu hiệu bất thường nhưng bị coi là bình thường.
-\item \textbf{Flatline lọc offline}, chưa phải bộ đếm streaming.
+\item \textbf{Ít sự cố}: chỉ 4 lần, cùng một loại (rò khí). Riêng \tf{E03} chiếm 91\% số phút sự cố của Vòng 2 nên AP, $F_1$ phụ thuộc nhiều vào \tf{E03}.
+\item \textbf{Vòng 2 chưa hoàn toàn "mù"}: lúc đầu nhóm từng xem qua dữ liệu này trước khi khóa cấu hình.
+\item \textbf{Nhãn chưa đủ}: vài đoạn lạ (13-14/05, 19-21/05) không có nhãn.
+\item Lọc "đứng hình" đang làm khi đã có đủ dữ liệu, chưa chạy trực tiếp theo thời gian thực.
 \end{itemize}
 \column{0.48\textwidth}
 \hd{Hướng phát triển}
 \begin{itemize}\footnotesize\setlength{\itemsep}{4pt}
-\item Dùng kênh digital (\tf{COMP}, \tf{MPG}, \tf{Towers}) làm \textbf{ngữ cảnh chế độ}: chuẩn hóa / ngưỡng theo chế độ.
-\item \textbf{Ensemble nhẹ IF + ECOD}: IF ít báo giả, ECOD nhanh với dịch chuyển đuôi (\tf{E04}).
-\item \textbf{Vòng phản hồi} từ kỹ sư để gán nhãn đoạn nghi ngờ và cập nhật calibration.
-\item Bộ phát hiện flatline nhân quả $T_{\text{flat}}$ cho triển khai trực tuyến; kiểm chứng trên loại hỏng khác.
+\item Dùng các kênh bật/tắt (\tf{COMP}, \tf{MPG}, \tf{Towers}) để biết máy đang \textbf{nạp hay nghỉ}, đặt ngưỡng riêng cho từng trạng thái.
+\item \textbf{Kết hợp IF + ECOD}: IF ít báo nhầm, ECOD báo nhanh khi một cảm biến lệch (\tf{E04}).
+\item Cho kỹ sư \textbf{xác nhận cảnh báo} để bổ sung nhãn và cập nhật ngưỡng.
+\item Phát hiện "đứng hình" theo thời gian thực.
 \end{itemize}
 \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------ 24 repro & team
-\begin{frame}{Tái lập \& phân công}
+\begin{frame}{Tái lập kết quả và phân công}
 \begin{columns}[T,onlytextwidth]
 \column{0.36\textwidth}
 \begin{columns}[T,onlytextwidth]
-\column{0.5\linewidth}\stat{199}{test \tf{pytest}}{hnavy}
-\column{0.5\linewidth}\stat{100\%}{khớp khi tái lập sạch}{hnavy}
+\column{0.5\linewidth}\stat{199}{test tự động}{hnavy}
+\column{0.5\linewidth}\stat{100\%}{khớp khi chạy lại từ đầu}{hnavy}
 \end{columns}
 \vspace{6pt}
 \begin{itemize}\scriptsize\setlength{\itemsep}{2pt}
-\item Dữ liệu \& đặc trưng kiểm SHA256.
-\item Mỗi model bàn giao qua GitHub Release (ZIP + \tf{.sha256}).
-\item Cấu hình khóa: \tf{docs/issue9/locked\_config.json}.
-\item Review chéo qua Pull Request.
+\item Dữ liệu và đặc trưng có \textbf{mã kiểm SHA256}: ai chạy lại cũng kiểm được đúng file.
+\item Mỗi model đóng gói kèm mã kiểm (GitHub Release).
+\item Cấu hình đã khóa: \tf{docs/issue9/locked\_config.json}.
+\item Mọi thay đổi được thành viên khác review.
 \end{itemize}
 \vspace{3pt}
 {\tiny\color{hgray}github.com/DrGamingScience/metropt3-compressor-monitoring}
@@ -871,10 +915,10 @@ Tất định, không scaler,\\ giải thích theo cảm biến
 \begin{tabularx}{\linewidth}{@{}>{\bfseries}l X@{}}
 \toprule
 \textbf{Thành viên} & \textbf{Công việc chính} \\ \midrule
-Nguyễn Trí Hiếu & Đặc tả giao thức \& khung repo, Autoencoder, khóa cấu hình Fold 1, gói bàn giao 2-fold, chạy Fold 2 test \\
-Nguyễn Thế Khải & Isolation Forest (2-fold, 3 seed), trực quan EDA \& timeline, tái lập sạch, demo đầu-cuối, bản nháp báo cáo \\
-Phạm Gia Linh & Tải dữ liệu + SHA256, audit dữ liệu, bảng 35 đặc trưng \& giao thức 2-fold, MAD + giải thích cảm biến \\
-Nguyễn Đăng Long & ECOD cố định tham chiếu, bộ chấm chung \& persistence $m/k$, kiểm chứng Fold 2, ổn định tháng 8 \\ \bottomrule
+Nguyễn Trí Hiếu & Đặc tả giao thức \& khung repo, Autoencoder, khóa cấu hình Vòng 1, gói bàn giao 2-fold, chạy Vòng 2 \\
+Nguyễn Thế Khải & Isolation Forest (2-fold, 3 seed), trực quan dữ liệu \& timeline, chạy lại từ đầu, demo đầu-cuối, bản nháp báo cáo \\
+Phạm Gia Linh & Tải dữ liệu + SHA256, kiểm tra dữ liệu, bảng 35 đặc trưng \& giao thức 2-fold, MAD + giải thích cảm biến \\
+Nguyễn Đăng Long & ECOD cố định tham chiếu, bộ chấm chung \& quy tắc $m/k$, kiểm chứng Vòng 2, ổn định tháng 8 \\ \bottomrule
 \end{tabularx}}
 \end{columns}
 \end{frame}
