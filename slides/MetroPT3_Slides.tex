@@ -79,7 +79,7 @@
 \newcommand{\tf}[1]{\texttt{#1}}
 \newcommand{\best}{\cellcolor{hlight}}
 \newcommand{\rd}[1]{\par\noindent{\scriptsize\color{hgray}\textbf{Đọc:} #1\par}}
-\newcommand{\doc}[1]{{\scriptsize{\color{hnavy}\textbf{Cách đọc:}} #1\par}}
+\newcommand{\doc}[1]{{\scriptsize #1\par}}
 
 % ---------------- Sơ đồ pipeline ----------------
 \usetikzlibrary{shapes.symbols,decorations.pathreplacing}
@@ -635,7 +635,7 @@ Cùng 35 đặc trưng, cùng dữ liệu học $\mathcal{Z}_{\text{ref}}$, cùn
 \addplot[fill=hred,draw=none] coordinates {(1/1,28.01) (3/5,16.45) (5/10,10.10)};
 \end{axis}
 \end{tikzpicture}\par
-\doc{đòi 5 trong 10 phút thay vì chỉ 1 phút: báo nhầm giảm từ 28 xuống 10 lần/ngày, $F_1$ tăng, vẫn bắt đủ 2 sự cố. Với $q\ge0{,}975$ thì bắt đầu sót sự cố.}
+\doc{Đòi 5 trong 10 phút thay vì chỉ 1 phút: báo nhầm giảm từ 28 xuống 10 lần/ngày, $F_1$ tăng, vẫn bắt đủ 2 sự cố. Với $q\ge0{,}975$ thì bắt đầu sót sự cố.}
 \vspace{3pt}
 \begin{rbox}\scriptsize \textbf{Khóa $(q=0{,}90,\ 5/10)$} vào \tf{locked\_config.json} \textbf{trước} khi nhìn dữ liệu Vòng 2.\end{rbox}
 \column{0.53\textwidth}
@@ -650,7 +650,7 @@ IF (42) & 0,239 & 0,385 & 0,998 & 0,556 & 8,55 \\
 AE (42) & \textbf{0,313} & 0,389 & 0,997 & 0,560 & 5,38 \\ \bottomrule
 \end{tabular}}
 \vspace{5pt}
-\par\doc{cả 4 model bắt đủ 2 sự cố; ECOD có $F_1$ cao nhất và báo nhầm ít nhất. Precision chỉ khoảng 0,4: vì sao? Xem slide sau.}
+\par\doc{Cả 4 model bắt đủ 2 sự cố; ECOD có $F_1$ cao nhất và báo nhầm ít nhất. Precision chỉ khoảng 0,4: vì sao? Xem slide sau.}
 \vspace{4pt}
 \begin{itemize}\scriptsize\setlength{\itemsep}{2pt}
 \item \tf{E01} bị báo trễ 31 phút vì 27 phút đầu sự cố mất dữ liệu; \tf{E02} báo ngay.
@@ -665,7 +665,7 @@ AE (42) & \textbf{0,313} & 0,389 & 0,997 & 0,560 & 5,38 \\ \bottomrule
 \column{0.60\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/timelines/fold1_compare_validation.png}
 \column{0.37\textwidth}
-\doc{mỗi hàng là một model (MAD, ECOD, IF, AE); dải hồng = sự cố có nhãn, chấm đỏ = phút báo động, gạch xám = thiếu dữ liệu.}
+\doc{Mỗi hàng là một model (MAD, ECOD, IF, AE); dải hồng = sự cố có nhãn, chấm đỏ = phút báo động, gạch xám = thiếu dữ liệu.}
 \vspace{6pt}
 \begin{itemize}\footnotesize\setlength{\itemsep}{4pt}
 \item Trong \tf{E01}, MAD báo \textbf{đứt quãng}; ba model còn lại phủ gần trọn sự cố.
@@ -759,7 +759,7 @@ Lấy trung bình trên 35 đặc trưng: khi chỉ vài cảm biến áp suất
 {\scriptsize\bfseries\color{hnavy} E04: rò khí chậm, máy đã nóng sẵn}\par
 \includegraphics[width=\linewidth]{demo/E04/attribution.png}
 \column{0.41\textwidth}
-\doc{thanh xám = mức của cảm biến trước sự cố, thanh đỏ = trong sự cố. Đỏ dài hơn xám nhiều nghĩa là cảm biến đó bất thường (\tf{scripts/demo\_incident.py}).}
+\doc{Thanh xám = mức của cảm biến trước sự cố, thanh đỏ = trong sự cố. Đỏ dài hơn xám nhiều nghĩa là cảm biến đó bất thường (\tf{scripts/demo\_incident.py}).}
 \vspace{4pt}
 \begin{kbox}[title=E01: chỉ đúng nguồn gốc]\scriptsize
 MAD và AE cùng chỉ ra \tf{TP2} và \tf{DV\_pressure} (MAD: $6{,}3\times$; AE: $1150\times$). Khớp vật lý: máy chạy liên tục, áp suất \tf{TP2} từ 0 lên 8,6 bar.
