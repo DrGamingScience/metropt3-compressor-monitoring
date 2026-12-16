@@ -1,10 +1,13 @@
-\documentclass[11pt,a4paper,twoside]{article}
+\documentclass[10pt,a4paper,twoside]{article}
 
 \usepackage{fontspec}
 \setmainfont{Times New Roman}
 \setmonofont[Scale=0.86]{Consolas}
 
-\usepackage[inner=2.6cm,outer=1.8cm,top=2.4cm,bottom=2.3cm,headheight=23pt]{geometry}
+\usepackage[inner=2.1cm,outer=1.5cm,top=1.9cm,bottom=1.9cm,headheight=22pt]{geometry}
+\usepackage{microtype}
+\usepackage{emptypage}
+\usepackage{placeins}
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -12,7 +15,7 @@
 \usepackage{tabularx}
 \usepackage{longtable}
 \usepackage{multirow}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
 \usepackage{fancyhdr}
@@ -23,7 +26,18 @@
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{tcolorbox}
-\usepackage[hidelinks,bookmarks=true,colorlinks=true,linkcolor=hustnavy,urlcolor=hustblue,citecolor=hustnavy]{hyperref}
+\usepackage[
+  bookmarks=true,
+  bookmarksnumbered=true,
+  colorlinks=true,
+  linkcolor=hustnavy,
+  urlcolor=hustblue,
+  citecolor=hustnavy,
+  pdftitle={Phát hiện bất thường trên dữ liệu cảm biến máy nén khí MetroPT-3},
+  pdfauthor={Nguyễn Trí Hiếu, Nguyễn Thế Khải, Nguyễn Đăng Long, Phạm Gia Linh},
+  pdfsubject={IT3190 - Nhập môn Học máy và Khai phá dữ liệu - ĐHBK Hà Nội},
+  pdfkeywords={Anomaly Detection, MetroPT-3, MAD, Isolation Forest, ECOD, Autoencoder, Time Series}
+]{hyperref}
 
 \definecolor{hustnavy}{HTML}{1B365D}
 \definecolor{hustblue}{HTML}{1D4ED8}
@@ -32,30 +46,43 @@
 \definecolor{codebg}{HTML}{F5F7FA}
 \definecolor{codeborder}{HTML}{CBD5E1}
 \definecolor{boxbg}{HTML}{F8FAFC}
+\definecolor{rowhl}{HTML}{EEF3F9}
 
 % Vietnamese labels
 \renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình vẽ}
+\renewcommand{\listtablename}{Danh mục bảng biểu}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\refname}{Tài liệu tham khảo}
 
-% Section formatting matching reference HUST report
-\titleformat{\section}{\Large\bfseries\color{hustnavy}}{\thesection.}{0.6em}{}
-\titleformat{\subsection}{\large\bfseries\color{hustnavy}}{\thesubsection.}{0.5em}{}
-\titleformat{\subsubsection}{\normalsize\bfseries\color{hustnavy}}{\thesubsubsection.}{0.5em}{}
-\titlespacing*{\section}{0pt}{14pt}{6pt}
-\titlespacing*{\subsection}{0pt}{10pt}{4pt}
-\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+% Section-based numbering for equations, figures, and tables
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
 
-% Compact TOC spacing so Mục lục fits cleanly on 1 page
-\titlecontents{section}[1.6em]{\addvspace{2.5pt}\bfseries}{\contentslabel{1.6em}}{\hspace*{-1.6em}}{\titlerule*[0.6pc]{.}\contentspage}
-\titlecontents{subsection}[3.6em]{\addvspace{0.5pt}\small}{\contentslabel{2.2em}}{\hspace*{-2.2em}}{\titlerule*[0.6pc]{.}\contentspage}
+% Section formatting matching HUST academic report (compact)
+\titleformat{\section}{\large\bfseries\color{hustnavy}}{\thesection.}{0.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{hustnavy}}{\thesubsection.}{0.45em}{}
+\titleformat{\subsubsection}{\small\bfseries\color{hustnavy}}{\thesubsubsection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{2.5pt}
+\titlespacing*{\subsubsection}{0pt}{5pt}{2pt}
 
-% Header & Footer (twoside: outer header, centered page number)
+% Compact, clean TOC / LOF / LOT formatting
+\titlecontents{section}[1.8em]{\addvspace{2pt}\bfseries\small}{\contentslabel{1.8em}}{\hspace*{-1.8em}}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[4.0em]{\addvspace{0.3pt}\footnotesize}{\contentslabel{2.4em}}{\hspace*{-2.4em}}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{figure}[4.5em]{\addvspace{1pt}\footnotesize}{\contentslabel[\figurename~\thecontentslabel]{4.5em}}{\hspace*{-4.5em}}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{table}[4.5em]{\addvspace{1pt}\footnotesize}{\contentslabel[\tablename~\thecontentslabel]{4.5em}}{\hspace*{-4.5em}}{\titlerule*[0.6pc]{.}\contentspage}
+
+% Dynamic Header & Footer (twoside: book-style outer headers, centered page number)
+% Using \rightmark (\firstmark) so odd-page headers show the first section starting on that page
+\renewcommand{\sectionmark}[1]{\markright{\thesection.\ #1}}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[RO,LE]{\small\color{hustgray} IT3190: Phát hiện bất thường máy nén khí MetroPT-3}
-\fancyfoot[C]{\small\color{hustgray} \thepage}
+\fancyhead[LE]{\small\color{hustgray}\textit{IT3190 -- Phát hiện bất thường máy nén khí MetroPT-3}}
+\fancyhead[RO]{\small\color{hustgray}\nouppercase{\rightmark}}
+\fancyfoot[C]{\small\color{hustgray}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{codeborder}\leaders\hrule height \headrulewidth\hfill}}
 
@@ -90,11 +117,15 @@
   colbacktitle=hustnavy
 }
 
-\captionsetup{font=small,labelfont=bf}
-\setlength{\parskip}{4pt}
+\captionsetup{font=footnotesize,labelfont={bf,color=hustnavy},skip=4pt}
+\renewcommand{\arraystretch}{1.1}
+\setlength{\parskip}{2.5pt}
 \setlength{\parindent}{0pt}
-\setlist[itemize]{nosep,leftmargin=1.4em,topsep=3pt}
-\setlist[enumerate]{nosep,leftmargin=1.6em,topsep=3pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlist[itemize]{nosep,leftmargin=1.4em,topsep=2pt}
+\setlist[enumerate]{nosep,leftmargin=1.6em,topsep=2pt}
 
 \newcommand{\ind}{\mathbb{I}}
 \newcommand{\R}{\mathbb{R}}
@@ -102,27 +133,33 @@
 \begin{document}
 
 % =========================================================================
-% COVER PAGE (HUST Academic Template)
+% COVER PAGE (HUST Academic Template - Double Border)
 % =========================================================================
 \newgeometry{margin=2.2cm,top=2.4cm,bottom=2.3cm}
 \begin{titlepage}
 \begin{tikzpicture}[remember picture,overlay]
-  \draw[line width=1.1pt,color=black]
-    ($(current page.north west)+(1.6cm,-1.6cm)$)
+  \draw[line width=1.6pt,color=hustnavy]
+    ($(current page.north west)+(1.5cm,-1.5cm)$)
     rectangle
-    ($(current page.south east)+(-1.6cm,1.6cm)$);
+    ($(current page.south east)+(-1.5cm,1.5cm)$);
+  \draw[line width=0.5pt,color=hustnavy]
+    ($(current page.north west)+(1.64cm,-1.64cm)$)
+    rectangle
+    ($(current page.south east)+(-1.64cm,1.64cm)$);
 \end{tikzpicture}
 
 \centering
-\vspace*{0.8cm}
-{\large\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[0.25cm]
-{\normalsize Trường Công nghệ thông tin và Truyền thông}\\[1.4cm]
+\vspace*{0.7cm}
+{\large\bfseries\color{hustnavy} ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[0.22cm]
+{\normalsize\bfseries Trường Công nghệ thông tin và Truyền thông}\\[1.3cm]
 
-\includegraphics[width=2.8cm]{reference/Logo_HUST.png}\\[1.5cm]
+\includegraphics[width=2.8cm]{reference/Logo_HUST.png}\\[1.4cm]
 
-{\Large\bfseries BÁO CÁO ĐỒ ÁN MÔN HỌC}\\[0.6cm]
+{\Large\bfseries\color{hustnavy} BÁO CÁO ĐỒ ÁN MÔN HỌC}\\[0.55cm]
+{\color{hustnavy}\rule{0.72\textwidth}{0.8pt}}\\[0.55cm]
 {\LARGE\bfseries Đề tài: Phát hiện bất thường trên dữ liệu\\cảm biến máy nén khí MetroPT-3}\\[0.35cm]
-{\normalsize\itshape (Anomaly Detection in Railway Air Compressor Sensor Data Using MetroPT-3)}\\[2.0cm]
+{\normalsize\itshape\color{hustgray} (Anomaly Detection in Railway Air Compressor Sensor Data Using MetroPT-3)}\\[0.45cm]
+{\color{hustnavy}\rule{0.72\textwidth}{0.8pt}}\\[1.5cm]
 
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.3cm} c >{\raggedright\arraybackslash}p{8.6cm}@{}}
   Học phần & : & IT3190 -- Nhập môn Học máy và Khai phá dữ liệu \\[0.22cm]
@@ -135,35 +172,89 @@
 \end{tabular}
 
 \vfill
-{\normalsize Hà Nội, tháng 12 năm 2026}
-\vspace*{0.8cm}
+{\normalsize\bfseries Hà Nội, tháng 12 năm 2026}
+\vspace*{0.7cm}
 \end{titlepage}
 \restoregeometry
 
-% Blank back of cover page for double-sided printing
-\clearpage
-\thispagestyle{empty}
-\null
-\clearpage
-
 % =========================================================================
-% TABLE OF CONTENTS
+% FRONT MATTER: TOC, LIST OF FIGURES, LIST OF TABLES, ABBREVIATIONS
 % =========================================================================
+\cleardoublepage
 \pagenumbering{roman}
 \setcounter{page}{1}
+
+\markright{\contentsname}
 {\setlength{\parskip}{0pt}\tableofcontents}
-% Blank back of TOC so Section 1 starts cleanly on page 1 (right-hand odd page)
+
 \clearpage
-\thispagestyle{empty}
-\null
+\phantomsection
+\addcontentsline{toc}{section}{\listfigurename}
+\markright{\listfigurename{} \& \listtablename}
+{\setlength{\parskip}{0pt}\listoffigures}
+
+\vspace{8pt}
+\phantomsection
+\addcontentsline{toc}{section}{\listtablename}
+{\setlength{\parskip}{0pt}\listoftables}
+
 \clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Danh mục ký hiệu và chữ viết tắt}
+\markright{Danh mục ký hiệu và chữ viết tắt}
+\section*{Danh mục ký hiệu và chữ viết tắt}
+
+\subsection*{1. Chữ viết tắt}
+{\small\noindent
+\begin{tabularx}{\textwidth}{@{}p{2.4cm}p{5.5cm}X@{}}
+\toprule
+\textbf{Viết tắt} & \textbf{Tiếng Anh} & \textbf{Ý nghĩa trong báo cáo} \\
+\midrule
+AE & Autoencoder & Mạng nơ-ron tự mã hóa tái tạo đặc trưng \\
+AP & Average Precision & Độ chính xác trung bình (diện tích dưới đường cong PR) \\
+APU & Air Production Unit & Hệ thống sản xuất khí nén trên tàu điện ngầm \\
+ECDF & Empirical Cumulative Distribution Function & Hàm phân phối tích lũy thực nghiệm \\
+ECOD & Empirical Cumulative Distribution-based Outlier Detection & Thuật toán phát hiện ngoại lai dựa trên ECDF hai đuôi \\
+EDA & Exploratory Data Analysis & Phân tích khám phá dữ liệu \\
+FA/ngày & False Alarm Episodes per Valid Day & Số đợt báo giả trên mỗi ngày dữ liệu hợp lệ \\
+IF & Isolation Forest & Rừng cô lập (thuật toán phát hiện bất thường dựa trên cây) \\
+MAD & Median Absolute Deviation & Độ lệch tuyệt đối trung vị \\
+MSE & Mean Squared Error & Sai số bình phương trung bình \\
+OLS & Ordinary Least Squares & Bình phương tối thiểu thông thường (ước lượng độ dốc) \\
+RUL & Remaining Useful Life & Tuổi thọ hữu ích còn lại của thiết bị \\
+SHA256 & Secure Hash Algorithm 256-bit & Hàm băm mật mã kiểm chứng toàn vẹn tệp dữ liệu \\
+TP, FP, FN, TN & True/False Positive/Negative & Các thành phần ma trận nhầm lẫn cấp phút \\
+UCI & UCI Machine Learning Repository & Kho dữ liệu chuẩn học máy lưu trữ bộ MetroPT-3 \\
+\bottomrule
+\end{tabularx}}
+
+\vspace{6pt}
+\subsection*{2. Ký hiệu toán học chính}
+{\small\noindent
+\begin{tabularx}{\textwidth}{@{}p{2.4cm}X@{}}
+\toprule
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\midrule
+$\mathcal{D},\; \mathbf{x}_i \in \R^7$ & Chuỗi quan sát thô đã sắp xếp theo thời gian và vector $7$ cảm biến analog tại thời điểm $\tau_i$ \\
+$W_t,\; L = 5'$ & Cửa sổ lùi nhân quả độ dài $5$ phút kết thúc tại mốc phút $t$ ($\tau_i \in [t - L, t)$) \\
+$v_t \in \{0,1\}$ & Cờ hợp lệ của mốc phút $t$ (đủ mẫu, không gap $>120\,\text{s}$, không flatline $\ge 30'$) \\
+$\mathbf{z}_t \in \R^{35}$ & Vector $35$ đặc trưng thống kê ($5$ thống kê $\times$ $7$ cảm biến) tại mốc phút hợp lệ $t$ \\
+$\mathcal{Z}_{\text{ref}}^{(f)}$ & Tập đặc trưng huấn luyện tham chiếu sạch của Fold $f \in \{1, 2\}$ \\
+$s_t,\; \theta_q$ & Điểm bất thường đầu ra của detector và ngưỡng phân vị mức $q$ trên tập \texttt{calibration} \\
+$m/k,\; a_t$ & Quy tắc lọc cảnh báo nhân quả persistence ($m$ lần vượt ngưỡng trong $k$ phút hợp lệ liên tiếp) và cờ cảnh báo tại phút $t$ \\
+$I_e,\; d_e$ & Khoảng thời gian sự cố $e \in \{\text{E01},\dots,\text{E04}\}$ và độ trễ phát hiện tính bằng phút \\
+\bottomrule
+\end{tabularx}}
+
+% Ensure Section 1 starts cleanly on page 1 (right-hand odd page for twoside print)
+\cleardoublepage
 \pagenumbering{arabic}
 \setcounter{page}{1}
 
 % =========================================================================
 % SECTION 1: ABSTRACT
 % =========================================================================
-\section{Tóm tắt (Abstract)}
+\section{Tóm tắt (Abstract)}\label{sec:abstract}
 
 Báo cáo trình bày cơ sở toán học, thiết kế hệ thống và đánh giá thực nghiệm so sánh bốn thuật toán phát hiện bất thường không giám sát (unsupervised anomaly detection) trên dữ liệu chuỗi thời gian đa biến từ hệ thống máy nén khí tàu điện ngầm \textbf{MetroPT-3} (UCI Machine Learning Repository, $1.516.948$ bản ghi, thu thập từ tháng 02 đến tháng 09/2020): \textbf{MAD} (Median Absolute Deviation), \textbf{Isolation Forest}, \textbf{ECOD} (Empirical Cumulative Distribution-based Outlier Detection) cố định tham chiếu và \textbf{Autoencoder}.
 
@@ -187,19 +278,19 @@ Toàn bộ pipeline (tải dữ liệu kèm SHA256, xây dựng bảng đặc tr
 % =========================================================================
 % SECTION 2: PROBLEM, DATA AUDIT & CLEANING
 % =========================================================================
-\section{Đặt vấn đề, Khảo sát nguồn dữ liệu và Làm sạch}
+\section{Đặt vấn đề, Khảo sát nguồn dữ liệu và Làm sạch}\label{sec:problem_data}
 
 \subsection{Bài toán giám sát máy nén khí và đặc thù đa chế độ}
 Hệ thống sản xuất khí nén (APU -- Air Production Unit) trên tàu điện ngầm chịu trách nhiệm cung cấp khí nén cho hệ thống phanh và cửa tàu. Trong vận hành bình thường, máy nén khí liên tục chuyển đổi giữa hai chế độ chính: \textbf{nạp khí (loaded)} và \textbf{không tải/nghỉ (unloaded)}. Do đặc thù đa chế độ, các tín hiệu áp suất (\texttt{TP2}, \texttt{H1}, \texttt{DV\_pressure}), dòng động cơ (\texttt{Motor\_current}) và nhiệt độ dầu (\texttt{Oil\_temperature}) biến thiên mạnh theo chu kỳ răng cưa ngay cả khi thiết bị hoàn toàn bình thường.
 
-Vì vậy, một phép ngưỡng đơn giản trên từng cảm biến tại một thời điểm đơn lẻ không đủ để phân biệt sự cố rò khí với chu kỳ nạp/xả bình thường. Đề tài giải quyết bài toán \textbf{phát hiện bất thường không giám sát trên chuỗi thời gian đa biến}: huấn luyện mô hình chỉ từ giai đoạn vận hành bình thường (không dùng nhãn sự cố khi fit), tổng hợp đặc trưng theo cửa sổ thời gian để nắm bắt động học ngắn hạn, và đối chiếu cảnh báo đầu ra với các khoảng sự cố rò khí đã công bố. Đề tài không đặt mục tiêu dự đoán tuổi thọ còn lại (RUL).
+Vì vậy, một phép ngưỡng đơn giản trên từng cảm biến tại một thời điểm đơn lẻ không đủ để phân biệt sự cố rò khí với chu kỳ nạp/xả bình thường. Theo khung bài toán học máy $(T, P, E)$, đề tài giải quyết nhiệm vụ $T$: \textbf{phát hiện bất thường trên chuỗi thời gian đa biến} (không đặt mục tiêu dự đoán RUL); kinh nghiệm huấn luyện $E$: tập dữ liệu vận hành bình thường sạch $\mathcal{Z}_{\text{ref}}$ (chặt chẽ hơn là thiết lập \emph{one-class / semi-supervised novelty detection} do nhãn sự cố được dùng để lọc sạch biên sự cố khỏi tập tham chiếu và chọn ngưỡng trên Fold 1, còn bản thân $4$ thuật toán đều là detector không giám sát); và thước đo hiệu năng $P$: kết hợp $\text{AP}$, $F_1$ cấp phút, tỷ lệ đợt báo giả $\text{FA/ngày}$, Event Recall và độ trễ phát hiện.
 
 \subsection{Kết quả kiểm định dữ liệu MetroPT-3}
 Bộ dữ liệu \textbf{MetroPT-3}~\cite{metropt3} được tải từ UCI Machine Learning Repository (dataset ID 791, DOI: \path{10.24432/C5VW3R}). Tập tin nén \path{metropt_dataset.zip} có kích thước $218.381.995$ byte ($208{,}27\text{ MB}$, SHA256 \path{aab991a9...8e1721a}); tệp dữ liệu CSV giải nén (\path{MetroPT3(AirCompressor).csv}) gồm \textbf{$1.516.948$ bản ghi} trong giai đoạn \texttt{2020-02-01 00:00:00} đến \texttt{2020-09-01 03:59:50} với $15$ biến cảm biến ($7$ analog và $8$ digital).
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
-\caption{Nhóm 7 cảm biến analog được sử dụng trong MetroPT-3 (các kênh digital không dùng để tránh mã hóa cứng quy tắc vận hành).}
+\caption[Nhóm 7 cảm biến analog sử dụng trong MetroPT-3]{Nhóm 7 cảm biến analog được sử dụng trong MetroPT-3 (các kênh digital không dùng để tránh mã hóa cứng quy tắc vận hành).}
 \label{tab:sensors}
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -223,9 +314,9 @@ Kết quả kiểm định dữ liệu thô (\texttt{scripts/run\_audit.py}, \te
   \item \textbf{Bốn sự cố rò khí có nhãn (\texttt{E01}--\texttt{E04}):} Trong các khoảng sự cố (Bảng~\ref{tab:incidents}, Hình~\ref{fig:eda_incidents}), máy nén chạy liên tục không nghỉ: \texttt{TP2} và \texttt{Motor\_current} duy trì ở mức cao, \texttt{H1} tụt về $0$, \texttt{Oil\_temperature} tăng lên $73\text{--}90^\circ\text{C}$; riêng ở \texttt{E04}, áp suất \texttt{TP3} và \texttt{Reservoirs} tụt dần từ $\sim 10$ xuống $\sim 6\text{ bar}$ vì không giữ được áp.
 \end{enumerate}
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
-\caption{Bốn khoảng sự cố rò khí do UCI công bố và độ phủ phút hợp lệ trên giao thức 2-fold.}
+\caption[Bốn khoảng sự cố rò khí UCI và độ phủ trên giao thức 2-fold]{Bốn khoảng sự cố rò khí do UCI công bố và độ phủ phút hợp lệ trên giao thức 2-fold.}
 \label{tab:incidents}
 \begin{tabular}{@{}llllrrl@{}}
 \toprule
@@ -241,22 +332,22 @@ Kết quả kiểm định dữ liệu thô (\texttt{scripts/run\_audit.py}, \te
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/sampling_interval_dist.png}
-\caption{Phân bố khoảng cách lấy mẫu $\Delta\tau$ (chủ đạo $\approx 10\,\text{s}$, có đuôi gap dài).}
+\includegraphics[width=0.86\textwidth,height=0.30\textheight,keepaspectratio]{figures/sampling_interval_dist.png}
+\caption[Phân bố khoảng cách lấy mẫu $\Delta\tau$]{Phân bố khoảng cách lấy mẫu $\Delta\tau$ (chủ đạo $\approx 10\,\text{s}$, có đuôi gap dài).}
 \label{fig:eda_sampling}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/sensor_distributions.png}
-\caption{Phân bố đa đỉnh của 7 cảm biến analog (chế độ nghỉ vs nạp).}
+\includegraphics[width=0.90\textwidth,height=0.31\textheight,keepaspectratio]{figures/sensor_distributions.png}
+\caption[Phân bố đa đỉnh của 7 cảm biến analog]{Phân bố đa đỉnh của 7 cảm biến analog (chế độ nghỉ vs nạp).}
 \label{fig:eda_dist}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/incident_sensor_profiles.png}
-\caption{Diễn biến 7 cảm biến analog quanh các sự cố rò khí \texttt{E01}--\texttt{E04} so với trạng thái bình thường.}
+\includegraphics[width=0.90\textwidth,height=0.32\textheight,keepaspectratio]{figures/incident_sensor_profiles.png}
+\caption[Diễn biến 7 cảm biến analog quanh các sự cố E01--E04]{Diễn biến 7 cảm biến analog quanh các sự cố rò khí \texttt{E01}--\texttt{E04} so với trạng thái bình thường.}
 \label{fig:eda_incidents}
 \end{figure}
 
@@ -268,7 +359,7 @@ Nếu không loại bỏ, các đoạn flatline làm sai lệch phân phối tha
 % =========================================================================
 % SECTION 3: MATHEMATICAL FORMULATION & EVALUATION FRAMEWORK
 % =========================================================================
-\section{Mô hình hóa toán học của bài toán và Hệ thống độ đo}
+\section{Mô hình hóa toán học của bài toán và Hệ thống độ đo}\label{sec:math_eval}
 
 \subsection{Chuỗi thời gian, lưới phút và điều kiện hợp lệ}
 Gọi dữ liệu cảm biến thô sau khi sắp xếp theo thời gian tăng dần và khử trùng timestamp là chuỗi quan sát đa biến không đều:
@@ -279,7 +370,7 @@ trong đó $7$ chiều tương ứng $7$ cảm biến analog ở Bảng~\ref{tab
 
 Tại mỗi mốc phút $t \in \mathcal{T}$, xác định \textbf{cửa sổ lùi nhân quả} (causal backward window) độ dài $L = 5\text{ phút}$:
 \begin{equation}
-  W_t = \left\{ i \in \{1,\dots,N_{\text{raw}}\} \;:\; t - L < \tau_i \le t \right\}.
+  W_t = \left\{ i \in \{1,\dots,N_{\text{raw}}\} \;:\; t - L \le \tau_i < t \right\}.
 \end{equation}
 Việc chỉ lấy các mẫu thỏa $\tau_i \le t$ đảm bảo tính \emph{nhân quả tuyệt đối} (không rò rỉ dữ liệu tương lai vào vector đặc trưng tại thời điểm $t$). Một mốc phút $t$ được gán cờ hợp lệ $v_t \in \{0,1\}$ theo điều kiện đồng thời:
 \begin{equation}
@@ -307,15 +398,15 @@ Vector đặc trưng đầu vào thống nhất cho cả bốn mô hình là $\m
 \subsection{Giao thức 2-fold Expanding Window và tập tham chiếu sạch}
 Mỗi khoảng sự cố $I_e = [t^{\text{start}}_e, t^{\text{end}}_e]$ ($e \in \{\text{E01},\text{E02},\text{E03},\text{E04}\}$) xác định nhãn đối chiếu cấp phút $y_t = \ind\!\big(t \in \bigcup_e I_e\big)$. Để đánh giá không rò rỉ theo thời gian và tránh phụ thuộc vào một sự cố duy nhất, dự án áp dụng giao thức \textbf{2-fold Expanding Window} (Bảng~\ref{tab:protocol}, Hình~\ref{fig:pipeline} và Hình~\ref{fig:split_coverage}):
 \begin{equation}
-  \mathcal{Z}_{\text{ref}}^{(f)} = \left\{ \mathbf{z}_t \;:\; t \in \mathcal{T}_{\text{train}}^{(f)},\; v_t = 1,\; y_t = 0,\; (t - L,\, t] \cap \bigcup_{e} I_e = \varnothing \right\}.
+  \mathcal{Z}_{\text{ref}}^{(f)} = \left\{ \mathbf{z}_t \;:\; t \in \mathcal{T}_{\text{train}}^{(f)},\; v_t = 1,\; y_t = 0,\; [t - L,\, t) \cap \bigcup_{e} I_e = \varnothing \right\}.
 \end{equation}
-Điều kiện $(t - L, t] \cap I_e = \varnothing$ đảm bảo tập huấn luyện tham chiếu $\mathcal{Z}_{\text{ref}}^{(f)}$ không chứa bất kỳ cửa sổ nào chạm vào biên sự cố \texttt{E01}/\texttt{E02} khi mở rộng sang Fold 2.
+Điều kiện $[t - L, t) \cap I_e = \varnothing$ đảm bảo tập huấn luyện tham chiếu $\mathcal{Z}_{\text{ref}}^{(f)}$ không chứa bất kỳ cửa sổ nào chạm vào biên sự cố \texttt{E01}/\texttt{E02} khi mở rộng sang Fold 2.
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\caption{Phân chia thời gian và số phút hợp lệ của giao thức 2-fold Expanding Window và tập ổn định tháng 8.}
+\caption[Phân chia thời gian giao thức 2-fold Expanding Window và tháng 8]{Phân chia thời gian và số phút hợp lệ của giao thức 2-fold Expanding Window và tập ổn định tháng 8.}
 \label{tab:protocol}
 \begin{tabular}{@{}lllll@{}}
 \toprule
@@ -328,7 +419,7 @@ Mỗi khoảng sự cố $I_e = [t^{\text{start}}_e, t^{\text{end}}_e]$ ($e \in 
 \end{tabular}
 \end{table}
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
   node distance=0.55cm and 0.6cm,
@@ -350,10 +441,10 @@ Mỗi khoảng sự cố $I_e = [t^{\text{start}}_e, t^{\text{end}}_e]$ ($e \in 
 \label{fig:pipeline}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/split_coverage_timeline.png}
-\caption{Độ phủ dữ liệu hợp lệ theo thời gian và vị trí bốn sự cố \texttt{E01}--\texttt{E04}.}
+\includegraphics[width=0.90\textwidth,height=0.28\textheight,keepaspectratio]{figures/split_coverage_timeline.png}
+\caption[Độ phủ dữ liệu hợp lệ theo thời gian và vị trí bốn sự cố]{Độ phủ dữ liệu hợp lệ theo thời gian và vị trí bốn sự cố \texttt{E01}--\texttt{E04}.}
 \label{fig:split_coverage}
 \end{figure}
 
@@ -396,7 +487,7 @@ Trên tập các phút hợp lệ $\mathcal{T}_{\text{valid}} = \{t \in \mathcal
 % =========================================================================
 % SECTION 4: ALGORITHMIC MATH & MATHEMATICAL DESIGN FOR METROPT-3
 % =========================================================================
-\section{Cơ sở toán học các thuật toán và Thiết kế toán học cho MetroPT-3}
+\section{Cơ sở toán học các thuật toán và Thiết kế toán học cho MetroPT-3}\label{sec:algorithms}
 
 Gọi ma trận đặc trưng tập huấn luyện tham chiếu sạch là $\mathbf{X}_{\text{ref}} \in \R^{N \times d}$ với $d = 35$ ($N = 73.482$ ở Fold 1 và $N = 118.854$ ở Fold 2), và điểm truy vấn mới là $\mathbf{x} = (x_1, \dots, x_{35})^\top \in \R^{35}$. Dưới đây trình bày tuần tự cơ sở toán học của từng thuật toán và các điều chỉnh toán học đặc thù cho dữ liệu MetroPT-3.
 
@@ -500,9 +591,9 @@ Khi $E[h(\mathbf{x})] \ll c(\psi)$ (điểm bị cô lập rất sớm), $O_{\te
 \subsection{Tổng hợp đối chiếu lý thuyết và các quyết định thiết kế}
 Bảng~\ref{tab:model_comparison} đối chiếu đặc tính toán học của bốn mô hình; Bảng~\ref{tab:decisions} tóm tắt các quyết định kiến trúc quan trọng xuyên suốt dự án.
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
-\caption{So sánh đặc tính toán học và triển khai của bốn thuật toán trên MetroPT-3.}
+\caption[So sánh đặc tính toán học và triển khai của bốn thuật toán]{So sánh đặc tính toán học và triển khai của bốn thuật toán trên MetroPT-3.}
 \label{tab:model_comparison}
 \begin{tabularx}{\textwidth}{@{}lccccX@{}}
 \toprule
@@ -516,9 +607,9 @@ Bảng~\ref{tab:model_comparison} đối chiếu đặc tính toán học của 
 \end{tabularx}
 \end{table}
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
-\caption{Các quyết định thiết kế chính và phương án không lựa chọn.}
+\caption[Các quyết định thiết kế chính và phương án không lựa chọn]{Các quyết định thiết kế chính và phương án không lựa chọn.}
 \label{tab:decisions}
 \begin{tabularx}{\textwidth}{@{}p{3.1cm}p{5.2cm}X@{}}
 \toprule
@@ -536,16 +627,16 @@ Triển khai ECOD & Cố định ECDF từ \texttt{train} (tự cài). & PyOD EC
 % =========================================================================
 % SECTION 5: PHASE 1 EXPERIMENTS (FOLD 1)
 % =========================================================================
-\section{Thực nghiệm Giai đoạn 1: Chọn và khóa cấu hình trên Fold 1}
+\section{Thực nghiệm Giai đoạn 1: Chọn và khóa cấu hình trên Fold 1}\label{sec:fold1}
 
 \subsection{Lưới tìm kiếm 12 cấu hình và tiêu chí khóa quy tắc chung}
 Trên Fold 1 (\texttt{calibration}: $15.533$ phút hợp lệ; \texttt{validation}: $48.487 / 67.680$ phút hợp lệ, gồm \texttt{E01} và \texttt{E02}), bộ chấm chung khảo sát toàn bộ lưới $4 \times 3 = 12$ cặp $(q, m/k)$ trên cả bốn detector (dùng seed $42$ cho Isolation Forest và Autoencoder). Tiêu chí khóa quy tắc chung: \emph{yêu cầu cả $4$ detector đều phát hiện đủ $2/2$ sự cố, tối đa hóa $F_1$ trung bình với trọng số bằng nhau, sau đó ưu tiên FA/ngày xấu nhất thấp hơn} (Bảng~\ref{tab:grid_shared}).
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{4.5pt}
-\caption{Kết quả lưới 12 cặp $(q, m/k)$ dùng chung trên Fold 1 \texttt{validation} (\texttt{docs/issue9/shared.csv}).}
+\caption[Kết quả lưới 12 cặp $(q, m/k)$ dùng chung trên Fold 1 validation]{Kết quả lưới 12 cặp $(q, m/k)$ dùng chung trên Fold 1 \texttt{validation} (\texttt{docs/issue9/shared.csv}).}
 \label{tab:grid_shared}
 \begin{tabular}{@{}ccrrrr@{}}
 \toprule
@@ -553,7 +644,7 @@ Trên Fold 1 (\texttt{calibration}: $15.533$ phút hợp lệ; \texttt{validatio
 \midrule
 0,900 & 1/1 & 0,4156 & 28,01 & 2/2 & Không \\
 0,900 & 3/5 & 0,4772 & 16,45 & 2/2 & Không \\
-\textbf{0,900} & \textbf{5/10 (Khóa)} & \textbf{0,5269} & \textbf{10,10} & \textbf{2/2} & \textbf{Không} \\
+\rowcolor{rowhl}\textbf{0,900} & \textbf{5/10 (Khóa)} & \textbf{0,5269} & \textbf{10,10} & \textbf{2/2} & \textbf{Không} \\
 0,950 & 1/1 & 0,4131 & 21,00 & 2/2 & Không \\
 0,950 & 3/5 & 0,4187 & 11,85 & 2/2 & Không \\
 0,950 & 5/10 & 0,4218 & 6,24 & 2/2 & Không \\
@@ -576,18 +667,18 @@ Nhận xét quan trọng từ lưới tìm kiếm:
 \subsection{So sánh bốn detector trên Fold 1 và độ ổn định theo seed}
 Bảng~\ref{tab:fold1_results} tổng hợp kết quả tại quy tắc khóa $(q = 0{,}90,\, 5/10)$ trên Fold 1, bao gồm kiểm tra độ ổn định trên $3$ seed $\{42, 7, 123\}$ của hai mô hình ngẫu nhiên.
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{5pt}
-\caption{Kết quả bốn detector trên Fold 1 \texttt{validation} tại quy tắc khóa $q=0{,}90$, persistence $5/10$ (\texttt{validation.csv}).}
+\caption[Kết quả bốn detector trên Fold 1 validation tại quy tắc khóa]{Kết quả bốn detector trên Fold 1 \texttt{validation} tại quy tắc khóa $q=0{,}90$, persistence $5/10$ (\texttt{validation.csv}).}
 \label{tab:fold1_results}
 \begin{tabular}{@{}lcrrrrrr@{}}
 \toprule
 \textbf{Detector} & \textbf{Seed} & \textbf{AP} & \textbf{Precision} & \textbf{Recall} & \textbf{$F_1$} & \textbf{FA/ngày} & \textbf{Trễ E01 / E02} \\
 \midrule
 MAD & fixed & 0,1732 & 0,3196 & 0,5765 & 0,4112 & 10,10 & $31'$ / $0'$ \\
-\textbf{ECOD} & \textbf{fixed} & 0,2366 & \textbf{0,4092} & \textbf{0,9978} & \textbf{0,5804} & \textbf{3,83} & $31'$ / $0'$ \\
+\rowcolor{rowhl}\textbf{ECOD} & \textbf{fixed} & 0,2366 & \textbf{0,4092} & \textbf{0,9978} & \textbf{0,5804} & \textbf{3,83} & $31'$ / $0'$ \\
 Isolation Forest & 42 & 0,2391 & 0,3853 & 0,9978 & 0,5559 & 8,55 & $31'$ / $0'$ \\
 \quad\textit{Isolation Forest (ổn định)} & \textit{7} & \textit{0,2264} & \textit{0,3901} & \textit{0,9972} & \textit{0,5608} & \textit{8,20} & \textit{$31'$ / $0'$} \\
 \quad\textit{Isolation Forest (ổn định)} & \textit{123} & \textit{0,2503} & \textit{0,3920} & \textit{0,9972} & \textit{0,5628} & \textit{7,57} & \textit{$31'$ / $0'$} \\
@@ -598,9 +689,9 @@ Autoencoder & 42 & \textbf{0,3133} & 0,3892 & 0,9972 & 0,5599 & 5,38 & $31'$ / $
 \end{tabular}
 \end{table}
 
-Cả bốn detector đều phát hiện \texttt{E01} sau đúng $31$ phút và \texttt{E02} sau $0$ phút. Độ trễ $31$ phút ở \texttt{E01} bắt nguồn từ dữ liệu thiếu: phút hợp lệ đầu tiên của \texttt{E01} là \texttt{00:27} và phút hợp lệ thứ năm (đủ điều kiện $m=5$) là \texttt{00:31}. Trên Fold 1, biến động $F_1$ qua $3$ seed rất nhỏ ($\le 0{,}007$ ở cả Isolation Forest lẫn Autoencoder); đánh giá độ nhạy theo seed trên Fold 2 sẽ được kiểm chứng tiếp ở Mục~6.5.
+Cả bốn detector đều phát hiện \texttt{E01} sau đúng $31$ phút và \texttt{E02} sau $0$ phút. Độ trễ $31$ phút ở \texttt{E01} bắt nguồn từ dữ liệu thiếu: phút hợp lệ đầu tiên của \texttt{E01} là \texttt{00:27} và phút hợp lệ thứ năm (đủ điều kiện $m=5$) là \texttt{00:31}. Trên Fold 1, biến động $F_1$ qua $3$ seed rất nhỏ ($\le 0{,}007$ ở cả Isolation Forest lẫn Autoencoder); đánh giá độ nhạy theo seed trên Fold 2 sẽ được kiểm chứng tiếp ở Mục~\ref{sec:postlock}.
 
-\subsection{Phân tích phụ theo ngân sách báo giả ($\le 5$ FA/ngày)}
+\subsection{Phân tích phụ theo ngân sách báo giả (\texorpdfstring{$\le 5$}{<= 5} FA/ngày)}
 Khi xét riêng từng detector theo ràng buộc ngân sách $\le 5{,}0$ đợt báo giả/ngày và phát hiện đủ $2/2$ sự cố (\texttt{docs/issue9/budget.csv}), ba mô hình đa biến/phi tham số đều đạt ngân sách: \textbf{Autoencoder} tại $(q=0{,}975,\, 5/10)$ đạt $F_1 = 0{,}6309$ với chỉ $0{,}24$ FA/ngày; \textbf{ECOD} tại $(q=0{,}900,\, 5/10)$ đạt $F_1 = 0{,}5804$ ($3{,}83$ FA/ngày); \textbf{Isolation Forest} tại $(q=0{,}950,\, 5/10)$ đạt $F_1 = 0{,}5432$ ($1{,}69$ FA/ngày). Riêng \textbf{MAD} vượt ngân sách ở mọi cấu hình phát hiện đủ $2/2$ sự cố (thấp nhất $10{,}10$ FA/ngày). Vì không tồn tại cặp chung thỏa ngân sách cho cả bốn detector, quy tắc chung $(q=0{,}90,\, 5/10)$ được giữ làm tiêu chuẩn khóa thống nhất cho Fold 2.
 
 \subsection{Trực quan timeline Fold 1 và các đoạn bất thường không nhãn}
@@ -608,46 +699,46 @@ Hình~\ref{fig:fold1_all}, Hình~\ref{fig:fold1_e01} và Hình~\ref{fig:fold1_e0
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/timelines/fold1_compare_validation.png}
-\caption{Timeline so sánh 4 detector trên toàn bộ Fold 1 \texttt{validation} ($q=0{,}90$, $5/10$).}
+\includegraphics[width=0.94\textwidth,height=0.35\textheight,keepaspectratio]{figures/timelines/fold1_compare_validation.png}
+\caption[Timeline so sánh 4 detector trên Fold 1 validation]{Timeline so sánh 4 detector trên toàn bộ Fold 1 \texttt{validation} ($q=0{,}90$, $5/10$).}
 \label{fig:fold1_all}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/timelines/fold1_compare_E01.png}
-\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E01} của Fold 1 (18/04/2020).}
+\includegraphics[width=0.94\textwidth,height=0.35\textheight,keepaspectratio]{figures/timelines/fold1_compare_E01.png}
+\caption[Diễn biến score và cảnh báo quanh sự cố E01 (Fold 1)]{Diễn biến score và cảnh báo quanh sự cố \texttt{E01} của Fold 1 (18/04/2020).}
 \label{fig:fold1_e01}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/timelines/fold1_compare_E02.png}
-\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E02} của Fold 1 (29--30/05/2020).}
+\includegraphics[width=0.94\textwidth,height=0.35\textheight,keepaspectratio]{figures/timelines/fold1_compare_E02.png}
+\caption[Diễn biến score và cảnh báo quanh sự cố E02 (Fold 1)]{Diễn biến score và cảnh báo quanh sự cố \texttt{E02} của Fold 1 (29--30/05/2020).}
 \label{fig:fold1_e02}
 \end{figure}
 
 % =========================================================================
 % SECTION 6: PHASE 2 EXPERIMENTS (FOLD 2 TEST, AUGUST & DEMO)
 % =========================================================================
-\section{Thực nghiệm Giai đoạn 2: Đánh giá khóa trên Fold 2, Tháng 8 và Demo đầu-cuối}
+\section{Thực nghiệm Giai đoạn 2: Đánh giá khóa trên Fold 2, Tháng 8 và Demo đầu-cuối}\label{sec:fold2}
 
-\subsection{Kết quả đánh giá khóa trên Fold 2 \texttt{test} (\texttt{E03}, \texttt{E04})}
+\subsection{Kết quả đánh giá khóa trên Fold 2 \texttt{test} (\texttt{E03}, \texttt{E04})}\label{sec:fold2_test}
 Toàn bộ bốn model refit Fold 2 (train trên $118.854$ phút tham chiếu sạch) cùng ngưỡng $Q_{0{,}90}$ tính từ $13.378$ phút calibration Fold 2 và persistence $5/10$ được giữ nguyên không điều chỉnh khi chấm tập \texttt{test} (\texttt{2020-06-01} đến trước \texttt{2020-08-01}, $67.912 / 87.840$ phút hợp lệ $= 77{,}31\% \approx 47{,}16$ ngày hợp lệ, gồm $3.129$ phút nhãn sự cố hợp lệ). Kết quả được trình bày trong Bảng~\ref{tab:fold2_results}.
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{4.5pt}
-\caption{Kết quả đánh giá khóa trên tập \texttt{test} Fold 2 ($q=0{,}90$, $5/10$; \texttt{docs/issue9/fold2\_test.csv}).}
+\caption[Kết quả đánh giá khóa trên tập test Fold 2]{Kết quả đánh giá khóa trên tập \texttt{test} Fold 2 ($q=0{,}90$, $5/10$; \texttt{docs/issue9/fold2\_test.csv}; SC: số sự cố phát hiện được).}
 \label{tab:fold2_results}
 \begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
 \textbf{Detector} & \textbf{Ngưỡng} & \textbf{AP} & \textbf{Prec.} & \textbf{Rec.} & \textbf{$F_1$} & \textbf{FA (Tổng)} & \textbf{FA/ngày} & \textbf{SC} & \textbf{E03} & \textbf{E04} \\
 \midrule
 MAD & 2,8619 & 0,3140 & 0,8230 & 0,5411 & 0,6529 & 242 (428) & 5,13 & 1/2 & $0'$ & \textit{Bỏ sót} \\
-\textbf{ECOD} & 91,3442 & 0,7055 & 0,8713 & 0,7267 & 0,7925 & 30 (92) & 0,64 & \textbf{2/2} & $44'$ & \textbf{$6'$} \\
-\textbf{Isolation Forest} & 0,6332 & \textbf{0,7560} & \textbf{0,9164} & \textbf{0,7913} & \textbf{0,8493} & \textbf{27 (119)} & \textbf{0,57} & \textbf{2/2} & \textbf{$0'$} & $146'$ \\
+\rowcolor{rowhl}\textbf{ECOD} & 91,3442 & 0,7055 & 0,8713 & 0,7267 & 0,7925 & 30 (92) & 0,64 & \textbf{2/2} & $44'$ & \textbf{$6'$} \\
+\rowcolor{rowhl}\textbf{Isolation Forest} & 0,6332 & \textbf{0,7560} & \textbf{0,9164} & \textbf{0,7913} & \textbf{0,8493} & \textbf{27 (119)} & \textbf{0,57} & \textbf{2/2} & \textbf{$0'$} & $146'$ \\
 Autoencoder & 0,0601 & 0,3824 & 0,5129 & 0,4394 & 0,4733 & 251 (387) & 5,32 & \textbf{2/2} & \textbf{$0'$} & \textbf{$0'$} \\
 \bottomrule
 \end{tabular}
@@ -665,77 +756,79 @@ Hình~\ref{fig:fold2_all}, Hình~\ref{fig:fold2_e03} và Hình~\ref{fig:fold2_e0
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/timelines/fold2_compare_test.png}
-\caption{Timeline so sánh 4 detector trên toàn bộ Fold 2 \texttt{test} ($q=0{,}90$, $5/10$).}
+\includegraphics[width=0.94\textwidth,height=0.35\textheight,keepaspectratio]{figures/timelines/fold2_compare_test.png}
+\caption[Timeline so sánh 4 detector trên Fold 2 test]{Timeline so sánh 4 detector trên toàn bộ Fold 2 \texttt{test} ($q=0{,}90$, $5/10$).}
 \label{fig:fold2_all}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/timelines/fold2_compare_E03.png}
-\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E03} của Fold 2 (05--07/06/2020).}
+\includegraphics[width=0.94\textwidth,height=0.35\textheight,keepaspectratio]{figures/timelines/fold2_compare_E03.png}
+\caption[Diễn biến score và cảnh báo quanh sự cố E03 (Fold 2)]{Diễn biến score và cảnh báo quanh sự cố \texttt{E03} của Fold 2 (05--07/06/2020).}
 \label{fig:fold2_e03}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/timelines/fold2_compare_E04.png}
-\caption{Diễn biến score và cảnh báo quanh sự cố \texttt{E04} của Fold 2 (15/07/2020).}
+\includegraphics[width=0.94\textwidth,height=0.35\textheight,keepaspectratio]{figures/timelines/fold2_compare_E04.png}
+\caption[Diễn biến score và cảnh báo quanh sự cố E04 (Fold 2)]{Diễn biến score và cảnh báo quanh sự cố \texttt{E04} của Fold 2 (15/07/2020).}
 \label{fig:fold2_e04}
 \end{figure}
 
 \subsection{Kiểm chứng ổn định dài hạn trên tháng 8 sạch (\texttt{fold2\_aug\_stability})}
 Để đánh giá gánh nặng báo giả dài hạn khi không có sự cố được báo cáo, nhóm chấm $4$ model và ngưỡng khóa Fold 2 trên toàn bộ giai đoạn \texttt{2020-08-01 00:00} $\to$ \texttt{2020-09-01 04:00} ($36.450 / 44.881$ phút hợp lệ $= 25{,}31$ ngày hợp lệ, $0$ sự cố). Bảng~\ref{tab:aug_stability} xác nhận cả $4$ detector đều dưới ngưỡng $5{,}0$ FA/ngày, trong đó \textbf{Isolation Forest} ($0{,}28$ FA/ngày) và \textbf{ECOD} ($0{,}32$ FA/ngày) duy trì độ ổn định dài hạn xuất sắc.
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
-\caption{Kiểm chứng tỷ lệ báo giả dài hạn trên tháng 8 sạch ($36.450$ phút hợp lệ $= 25{,}31$ ngày, $q=0{,}90$, $5/10$).}
+\caption[Kiểm chứng tỷ lệ báo giả dài hạn trên tháng 8 sạch]{Kiểm chứng tỷ lệ báo giả dài hạn trên tháng 8 sạch ($36.450$ phút hợp lệ $= 25{,}31$ ngày, $q=0{,}90$, $5/10$).}
 \label{tab:aug_stability}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 \textbf{Detector} & \textbf{Phút cảnh báo} & \textbf{Tỷ lệ phút cảnh báo} & \textbf{Số đợt báo giả} & \textbf{FA/ngày hợp lệ} \\
 \midrule
 MAD & 118 & 0,32\% & 110 & 4,35 \\
-\textbf{ECOD} & 49 & 0,13\% & 8 & \textbf{0,32} \\
-\textbf{Isolation Forest (seed 42)} & \textbf{19} & \textbf{0,05\%} & \textbf{7} & \textbf{0,28} \\
+\rowcolor{rowhl}\textbf{ECOD} & 49 & 0,13\% & 8 & \textbf{0,32} \\
+\rowcolor{rowhl}\textbf{Isolation Forest (seed 42)} & \textbf{19} & \textbf{0,05\%} & \textbf{7} & \textbf{0,28} \\
 Autoencoder (seed 42) & 211 & 0,58\% & 61 & 2,41 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Demo đầu-cuối và giải thích đóng góp cảm biến trên sự cố \texttt{E01}}
+\subsection{Demo đầu-cuối và giải thích đóng góp cảm biến trên sự cố \texttt{E01}}\label{sec:demo_e01}
 Để minh họa khả năng vận hành thực tế từ dữ liệu thô đến chẩn đoán cảm biến (\texttt{scripts/demo\_incident.py}, \texttt{docs/demo/E01/}), nhóm đối chiếu $360$ phút bình thường gần nhất trước \texttt{E01} với giai đoạn trong sự cố:
 \begin{itemize}
   \item \textbf{Biến động đặc trưng vật lý:} Trung vị \texttt{TP2\_mean} nhảy từ $-0{,}015$ lên $+8{,}624\text{ bar}$, \texttt{H1\_mean} tụt từ $+8{,}742$ xuống $-0{,}008\text{ bar}$, \texttt{DV\_pressure\_mean} tăng từ $-0{,}025$ lên $+1{,}904\text{ bar}$, nhiệt độ dầu (\texttt{Oil\_temperature}) tăng $+21{,}02^\circ\text{C}$ và dòng động cơ (\texttt{Motor\_current}) tăng từ $0{,}042$ lên $5{,}665\text{ A}$.
-  \item \textbf{Giải thích đóng góp cảm biến (Hình~\ref{fig:demo_e01_raw}, Hình~\ref{fig:demo_e01}):} Nhờ thiết kế cộng tính chính xác ở Mục 4, cả \textbf{MAD} và \textbf{Autoencoder} đều định vị đúng các cảm biến trọng yếu của sự cố rò khí: ở MAD, đóng góp tăng mạnh nhất tại \texttt{DV\_pressure} ($6{,}29\times$) và \texttt{TP2} ($3{,}59\times$); ở Autoencoder, sai số tái tạo tăng vọt tại \texttt{TP2} ($1149{,}9\times$), \texttt{DV\_pressure} ($870{,}4\times$) và \texttt{H1} ($711{,}8\times$).
+  \item \textbf{Giải thích đóng góp cảm biến (Hình~\ref{fig:demo_e01_raw}, Hình~\ref{fig:demo_e01}):} Nhờ thiết kế cộng tính chính xác ở Mục~\ref{sec:algorithms}, cả \textbf{MAD} và \textbf{Autoencoder} đều định vị đúng các cảm biến trọng yếu của sự cố rò khí: ở MAD, đóng góp tăng mạnh nhất tại \texttt{DV\_pressure} ($6{,}29\times$) và \texttt{TP2} ($3{,}59\times$); ở Autoencoder, sai số tái tạo tăng vọt tại \texttt{TP2} ($1149{,}9\times$), \texttt{DV\_pressure} ($870{,}4\times$) và \texttt{H1} ($711{,}8\times$).
 \end{itemize}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.94\textwidth]{demo/E01/raw_sensors_E01.png}
-\caption{Tín hiệu thô 7 cảm biến quanh sự cố \texttt{E01}.}
+\includegraphics[width=0.92\textwidth,height=0.32\textheight,keepaspectratio]{demo/E01/raw_sensors_E01.png}
+\caption[Tín hiệu thô 7 cảm biến quanh sự cố E01]{Tín hiệu thô 7 cảm biến quanh sự cố \texttt{E01}.}
 \label{fig:demo_e01_raw}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{demo/E01/attribution.png}
-\caption{Phân rã đóng góp 7 cảm biến trên sự cố \texttt{E01} (MAD \& Autoencoder).}
+\includegraphics[width=0.88\textwidth,height=0.30\textheight,keepaspectratio]{demo/E01/attribution.png}
+\caption[Phân rã đóng góp 7 cảm biến trên sự cố E01]{Phân rã đóng góp 7 cảm biến trên sự cố \texttt{E01} (MAD \& Autoencoder).}
 \label{fig:demo_e01}
 \end{figure}
 
-\subsection{Phân tích mở rộng và chẩn đoán sau khóa cấu hình}
-Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết quả khóa ở Mục~6.1 và nhằm lý giải hành vi của từng detector trên Fold 2 (\emph{lưu ý: các số liệu ablation và hai hình \texttt{raw\_unlabeled\_may*.png} là phân tích chẩn đoán mở rộng sau khóa, tách biệt với pipeline tái lập chính trong \texttt{scripts/}}):
+\subsection{Phân tích mở rộng và chẩn đoán sau khóa cấu hình}\label{sec:postlock}
+Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết quả khóa ở Mục~\ref{sec:fold2_test} và nhằm lý giải hành vi của từng detector trên Fold 2 (\emph{lưu ý: các số liệu ablation và hai hình \texttt{raw\_unlabeled\_may*.png} là phân tích chẩn đoán mở rộng sau khóa, tách biệt với pipeline tái lập chính trong \texttt{scripts/}}):
 \begin{enumerate}
   \item \textbf{Chẩn đoán hai đoạn không nhãn 13--14/05 và 19--21/05:} Soi trực tiếp $7$ cảm biến thô (\path{docs/figures/timelines/raw_unlabeled_may13_14.png}, \path{raw_unlabeled_may19_21.png}) cho thấy đoạn 19--21/05 (nằm trong tập calibration Fold 2) mang đặc trưng vận hành bất thường giống rò khí nhẹ chưa ghi nhãn: \texttt{H1} $< 0{,}5\text{ bar}$ chiếm $50{,}1\%$ thời gian (bình thường $13{,}9\%$), \texttt{Oil\_temperature} $> 70^\circ\text{C}$ chiếm $45{,}8\%$ (bình thường $7{,}6\%$), \texttt{DV\_pressure} trung bình $0{,}74\text{ bar}$ (bình thường $0{,}07\text{ bar}$). Khi thử loại 19--21/05 khỏi calibration Fold 2 ($9.852$ phút còn lại, $q=0{,}90$, $5/10$), ngưỡng Autoencoder giảm từ $0{,}0601$ về $0{,}0257$ ($F_1$ tăng $0{,}473 \to 0{,}717$, Recall $0{,}996$), ECOD tăng $F_1$ $0{,}792 \to 0{,}844$ (trễ $0'$ cả \texttt{E03}/\texttt{E04}), MAD phát hiện đủ $2/2$ ($F_1 = 0{,}802$), và độ trễ \texttt{E04} của Isolation Forest giảm từ $146'$ về $0'$ (đổi lại FA/ngày tăng do $q=0{,}90$ lỏng trên calibration sạch).
   \item \textbf{Ngưỡng ngân sách riêng và làm mượt score nhân quả (Moving Average):} Áp phân vị ngân sách riêng Fold 1 (IF $q=0{,}95$, AE $q=0{,}975$) lên calibration Fold 2 làm tụt mạnh Recall (IF $F_1=0{,}206$, AE $F_1=0{,}061$) vì 19--21/05 nằm ở đuôi trên calibration --- xác nhận quyết định khóa $q=0{,}90$ từ Fold 1 là hợp lý. Làm mượt score bằng trung bình trượt nhân quả $30$ phút (tính lại $Q_{0{,}90}$ trên calibration đã làm mượt, giữ $5/10$) giúp \textbf{MAD} tăng $F_1$ $0{,}653 \to 0{,}928$ và giảm FA/ngày $5{,}13 \to 0{,}23$ (vẫn bỏ sót \texttt{E04}), \textbf{Isolation Forest} tăng $F_1$ $0{,}849 \to 0{,}907$ ($0{,}61$ FA/ngày), \textbf{ECOD} ổn định ($F_1=0{,}763$, $0{,}66$ FA/ngày), còn \textbf{Autoencoder} giảm FA/ngày $5{,}32 \to 1{,}36$ nhưng $F_1$ giảm ($0{,}197$) do ngưỡng $Q_{0{,}90}$ bị đẩy lên $0{,}0808$.
   \item \textbf{Demo và giải thích cảm biến trên \texttt{E03}/\texttt{E04} (\texttt{docs/demo/E03/}, \texttt{docs/demo/E04/}):} Ở \texttt{E03}, \texttt{DV\_pressure} tăng $+2{,}08\text{ bar}$ (đóng góp MAD tăng $6{,}22\times$) nên cả $4$ detector đều phát hiện. Ngược lại ở \texttt{E04}, \texttt{DV\_pressure} đứng phẳng quanh $-0{,}009\text{ bar}$, nền $6$ giờ trước đó đã nóng sẵn (\texttt{Oil\_temperature} $= 74{,}6^\circ\text{C}$), và độ lệch chuẩn giảm khi rò khí liên tục khiến mọi đóng góp đơn biến của MAD đều $\le 1{,}00\times$ và bỏ sót \texttt{E04}; Autoencoder bắt ngay phút $0$ nhờ sai số tương quan đa biến (\texttt{Oil\_temperature} $3{,}85\times$, \texttt{DV\_pressure} $2{,}49\times$, \texttt{TP3} $1{,}56\times$).
   \item \textbf{Độ ổn định theo seed ($7, 42, 123$) trên Fold 2 \texttt{test} ($q=0{,}90$, $5/10$, Bảng~\ref{tab:fold2_seeds}):} Autoencoder dao động mạnh theo seed ($F_1$ trải $0{,}29$--$0{,}63$), Isolation Forest nhạy theo seed ở sự cố ngắn \texttt{E04} (seed $123$ bỏ sót \texttt{E04} dù $F_1 = 0{,}934$). Đặt cạnh \textbf{ECOD} tất định hoàn toàn ($F_1=0{,}7925$, $0{,}64$ FA/ngày, $2/2$, trễ $44'/6'$), ECOD là mô hình cân bằng và đáng tin cậy nhất về mặt vận hành.
+  \item \textbf{Khảo sát độ dài cửa sổ $L \in \{3, 5, 10, 15\}$ phút trên Fold 1:} Giữ cùng quy tắc $(q=0{,}90,\, 5/10)$ trung bình trên $4$ detector: $L=3'$ đạt $\overline{\text{AP}}=0{,}2260$, $\overline{F_1}=0{,}5645$, $\overline{\text{FA}}=2{,}99$/ngày; $L=5'$ đạt $0{,}2369$, $0{,}5309$, $6{,}33$; $L=10'$ đạt $0{,}2764$, $0{,}5342$, $5{,}42$; $L=15'$ đạt $0{,}2808$, $0{,}5173$, $4{,}22$ (mọi cấu hình đều phát hiện $2/2$ sự cố). Cửa sổ dài hơn giúp tăng $\text{AP}$ nhờ làm mượt chu kỳ nạp/xả nhưng đánh đổi độ trễ tích lũy đầu sự cố và giảm $F_1$ nhẹ ở $15'$; $L=5'$ giữ cân bằng hợp lý giữa độ nhạy tức thời và độ ổn định thống kê.
+  \item \textbf{Đối chứng tuyến tính PCA ($k=8$) với Autoencoder ($k=8$):} Cùng chuẩn hóa \texttt{StandardScaler} trên $\mathcal{Z}_{\text{ref}}$ và quy tắc khóa $(q=0{,}90,\, 5/10)$, trên Fold 1 Autoencoder nhỉnh hơn nhẹ ($\text{AP}=0{,}3133$, $F_1=0{,}5599$, $5{,}38$ FA/ngày so với PCA $\text{AP}=0{,}3069$, $F_1=0{,}5551$, $6{,}98$ FA/ngày, đều $2/2$, trễ $31'/0'$). Tuy nhiên trên Fold 2 dưới dịch chuyển phân phối mùa vụ, \textbf{PCA tổng quát hóa vượt trội} ($\text{AP}=0{,}6094$, $F_1=0{,}8045$, $3{,}01$ FA/ngày, $2/2$, trễ $0'/0'$) so với Autoencoder ($\text{AP}=0{,}3824$, $F_1=0{,}4733$, $5{,}32$ FA/ngày) --- minh chứng thực nghiệm rõ nét rằng mạng phi tuyến có nhiều tham số ($2.155$ tham số, chưa áp dụng L2/dropout regularization) nhạy với dịch chuyển phân phối hơn phép chiếu tuyến tính gọn nhẹ.
 \end{enumerate}
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
-\caption{Độ ổn định theo seed ($7, 42, 123$) trên Fold 2 \texttt{test} với quy tắc khóa $q=0{,}90$, $5/10$ (AP và $F_1$ làm tròn 3 chữ số thập phân).}
+\caption[Độ ổn định theo seed (7, 42, 123) trên Fold 2 test]{Độ ổn định theo seed ($7, 42, 123$) trên Fold 2 \texttt{test} với quy tắc khóa $q=0{,}90$, $5/10$ (AP và $F_1$ làm tròn 3 chữ số thập phân).}
 \label{tab:fold2_seeds}
 \small
 \begin{tabular}{@{}l r r r r c r@{}}
@@ -789,9 +882,9 @@ Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết qu
 \subsection{Vai trò và phân công thành viên}
 Dự án được tổ chức theo mô hình module độc lập với hợp đồng CSV/JSON thống nhất và quy trình review chéo Pull Request giữa bốn thành viên (Bảng~\ref{tab:team}).
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
-\caption{Phân công trách nhiệm và đóng góp của từng thành viên.}
+\caption[Phân công trách nhiệm và đóng góp của từng thành viên]{Phân công trách nhiệm và đóng góp của từng thành viên.}
 \label{tab:team}
 \begin{tabularx}{\textwidth}{@{}llp{2.3cm}X@{}}
 \toprule
@@ -808,8 +901,10 @@ Nguyễn Đăng Long & 202400057 & \#6, \#8, \#9 (B2), \#23, \#24 & Triển khai
 % =========================================================================
 % REFERENCES
 % =========================================================================
-\begin{thebibliography}{9}
+\phantomsection
 \addcontentsline{toc}{section}{Tài liệu tham khảo}
+\markright{Tài liệu tham khảo}
+\begin{thebibliography}{9}
 
 \bibitem{metropt3}
 N. Davari, B. Veloso, R. P. Ribeiro, P. M. Pereira, and J. Gama, ``MetroPT-3 Dataset,'' \textit{UCI Machine Learning Repository}, 2023. DOI: \path{10.24432/C5VW3R}.
@@ -833,11 +928,16 @@ A. Alhammadi, R. Zaiter, and M. Jaradat, ``An Autoencoder-Based Framework for Ti
 % =========================================================================
 \clearpage
 \appendix
-\section*{Phụ lục}
+\renewcommand{\thetable}{PL.\arabic{table}}
+\setcounter{table}{0}
+\phantomsection
 \addcontentsline{toc}{section}{Phụ lục}
+\markright{Phụ lục}
+\section*{Phụ lục}
 
-\subsection*{Phụ lục A. Quy trình tái lập sạch hệ thống và thí nghiệm}
+\phantomsection
 \addcontentsline{toc}{subsection}{Phụ lục A. Quy trình tái lập sạch hệ thống và thí nghiệm}
+\subsection*{Phụ lục A. Quy trình tái lập sạch hệ thống và thí nghiệm}
 
 Toàn bộ thí nghiệm được tái lập từ đầu trên môi trường sạch (Python 3.13, các gói chính cố định phiên bản trong \texttt{requirements.txt}: \texttt{numpy 2.3.5}, \texttt{pandas 2.3.3}, \texttt{scipy 1.16.3}, \texttt{scikit-learn 1.7.2}, \texttt{torch 2.10.0}, \texttt{matplotlib 3.10.6}, \texttt{pytest 8.4.2}):
 
@@ -869,34 +969,39 @@ python -m venv .venv
 
 \textbf{Kết quả kiểm chứng chéo tái lập:} Khi chạy độc lập trên Windows (CPython 3.13.16), \texttt{test\_features.csv} và \texttt{test\_scores.csv} của MAD, ECOD, Isolation Forest khớp SHA256 từng byte; Autoencoder chỉ lệch làm tròn dấu phẩy động rất nhỏ trên PyTorch CPU giữa các hệ điều hành nhưng toàn bộ bảng \texttt{fold2\_test.csv} và \texttt{fold2\_test\_incidents.csv} khớp $100\%$ đến $12$ chữ số có nghĩa.
 
-\subsection*{Phụ lục B. Bảng ánh xạ tiêu chí nghiệm thu và checksum bằng chứng}
+\phantomsection
 \addcontentsline{toc}{subsection}{Phụ lục B. Bảng ánh xạ tiêu chí nghiệm thu và checksum bằng chứng}
+\subsection*{Phụ lục B. Bảng ánh xạ tiêu chí nghiệm thu và checksum bằng chứng}
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
 \footnotesize
+\caption[Ánh xạ tiêu chí nghiệm thu và checksum SHA256 bằng chứng]{Ánh xạ tiêu chí nghiệm thu, mục báo cáo và checksum SHA256 rút gọn của các tệp bằng chứng.}
+\label{tab:appendix_checksums}
 \begin{tabularx}{\textwidth}{@{}p{3.4cm}p{1.9cm}X@{}}
 \toprule
 \textbf{Hạng mục} & \textbf{Mục báo cáo} & \textbf{Tệp bằng chứng \& Checksum SHA256 rút gọn} \\
 \midrule
-Dữ liệu gốc UCI & Mục 2 & \texttt{metropt\_dataset.zip} (\texttt{aab991a9...8e1721a}), \texttt{MetroPT3(AirCompressor).csv} (\texttt{db30ccb4...69793e24}) \\
-Bảng đặc trưng 2-fold & Mục 3 & \texttt{fold1/features.csv} (\texttt{67f7e78e...}), \texttt{fold2/features.csv} (\texttt{5ba2564d...}), \texttt{fold2/timeline.csv} (\texttt{23072d78...}) \\
-4 mô hình \& gói \#24 & Mục 4 & \texttt{src/mad.py}, \texttt{isolation\_forest.py}, \texttt{ecod.py}, \texttt{autoencoder.py}; 4 release ZIP verify SHA256 trong \texttt{locked\_config.json} \\
-Benchmark Fold 1 & Mục 5 & \texttt{scripts/issue9\_validation.py}, \texttt{docs/issue9/} (\texttt{grid.csv}, \texttt{shared.csv}, \texttt{budget.csv}, \texttt{validation.csv}), \texttt{locked\_config.json} \\
-Benchmark Fold 2 \& Tháng 8 & Mục 6 & \texttt{scripts/issue9\_fold2.py}, \texttt{docs/issue9/fold2\_test.csv}, \texttt{fold2\_test\_incidents.csv}, \texttt{fold2\_test\_summary.json} \\
-Trực quan hóa \& Demo & Mục 2, 5, 6 & \texttt{src/visualize.py}, \texttt{scripts/demo\_incident.py}, \texttt{docs/figures/}, \texttt{docs/demo/E01..E04/} \\
+Dữ liệu gốc UCI & Mục~\ref{sec:problem_data} & \texttt{metropt\_dataset.zip} (\texttt{aab991a9...8e1721a}), \texttt{MetroPT3(AirCompressor).csv} (\texttt{db30ccb4...69793e24}) \\
+Bảng đặc trưng 2-fold & Mục~\ref{sec:math_eval} & \texttt{fold1/features.csv} (\texttt{67f7e78e...}), \texttt{fold2/features.csv} (\texttt{5ba2564d...}), \texttt{fold2/timeline.csv} (\texttt{23072d78...}) \\
+4 mô hình \& gói \#24 & Mục~\ref{sec:algorithms} & \texttt{src/mad.py}, \texttt{isolation\_forest.py}, \texttt{ecod.py}, \texttt{autoencoder.py}; 4 release ZIP verify SHA256 trong \texttt{locked\_config.json} \\
+Benchmark Fold 1 & Mục~\ref{sec:fold1} & \texttt{scripts/issue9\_validation.py}, \texttt{docs/issue9/} (\texttt{grid.csv}, \texttt{shared.csv}, \texttt{budget.csv}, \texttt{validation.csv}), \texttt{locked\_config.json} \\
+Benchmark Fold 2 \& Tháng 8 & Mục~\ref{sec:fold2} & \texttt{scripts/issue9\_fold2.py}, \texttt{docs/issue9/fold2\_test.csv}, \texttt{fold2\_test\_incidents.csv}, \texttt{fold2\_test\_summary.json} \\
+Trực quan hóa \& Demo & Mục~\ref{sec:problem_data}, \ref{sec:fold1}, \ref{sec:fold2} & \texttt{src/visualize.py}, \texttt{scripts/demo\_incident.py}, \texttt{docs/figures/}, \texttt{docs/demo/E01..E04/} \\
 Kiểm thử tự động & Toàn bộ & \texttt{tests/test\_*.py} ($10$ file kiểm thử, $196$ passed trên Python 3.13) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\clearpage
-\subsection*{Phụ lục C. Tổ chức kho mã nguồn}
+\phantomsection
 \addcontentsline{toc}{subsection}{Phụ lục C. Tổ chức kho mã nguồn}
+\subsection*{Phụ lục C. Tổ chức kho mã nguồn}
 
-\begin{table}[h!]
+\begin{table}[htbp]
 \centering
 \footnotesize
+\caption[Tổ chức thư mục và vai trò các thành phần trong kho mã nguồn]{Tổ chức thư mục và vai trò các thành phần chính trong kho mã nguồn dự án.}
+\label{tab:appendix_repo}
 \begin{tabularx}{\textwidth}{@{}p{3.2cm}X@{}}
 \toprule
 \textbf{Thư mục / Tệp} & \textbf{Vai trò trong hệ thống} \\
