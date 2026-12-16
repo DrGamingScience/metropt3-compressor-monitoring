@@ -133,7 +133,7 @@
 \end{frame}}
 
 % ------------------------------------------------------------------ 2. Tóm tắt
-\begin{frame}{Đề tài trong một slide}
+\begin{frame}{Tóm tắt}
 \vspace{2pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.315\textwidth}
@@ -160,7 +160,7 @@ Trên dữ liệu kiểm tra, \textbf{ECOD} và \textbf{Isolation Forest} bắt 
 % =========================================================================
 \section{Bài toán \& Dữ liệu}
 % ------------------------------------------------------------------ 3
-\begin{frame}{Bài toán: phát hiện sớm rò khí ở máy nén khí tàu metro}
+\begin{frame}{Bài toán}
 \begin{columns}[T,onlytextwidth]
 \column{0.49\textwidth}
 \hd{Vì sao cần, và vì sao khó?}
@@ -183,7 +183,7 @@ Trên dữ liệu kiểm tra, \textbf{ECOD} và \textbf{Isolation Forest} bắt 
 \end{frame}
 
 % ------------------------------------------------------------------ 4
-\begin{frame}{Dữ liệu MetroPT-3: 7 tháng, 7 cảm biến, chỉ 4 lần rò khí}
+\begin{frame}{Bộ dữ liệu MetroPT-3}
 \begin{columns}[T,onlytextwidth]
 \column{0.40\textwidth}
 \hd{7 cảm biến analog được dùng}
@@ -224,7 +224,7 @@ Trên dữ liệu kiểm tra, \textbf{ECOD} và \textbf{Isolation Forest} bắt 
 \end{frame}
 
 % ------------------------------------------------------------------ 5  (phân phối cảm biến)
-\begin{frame}{Tín hiệu bình thường đã dao động mạnh vì máy nạp rồi nghỉ}
+\begin{frame}{Phân phối cảm biến}
 \begin{columns}[T,onlytextwidth]
 \column{0.53\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/sensor_distributions.png}
@@ -242,7 +242,7 @@ Không dùng được một ngưỡng cố định, cũng không nên giả đ�
 \end{frame}
 
 % ------------------------------------------------------------------ 6  (lấy mẫu, gap, flatline)
-\begin{frame}{Dữ liệu có lỗ hổng: mất tín hiệu và cảm biến "đứng hình"}
+\begin{frame}{Chất lượng dữ liệu}
 \centering\includegraphics[width=0.60\textwidth]{figures/sampling_interval_dist.png}
 \vspace{2pt}
 \begin{columns}[T,onlytextwidth]
@@ -262,7 +262,7 @@ Có lúc mất dữ liệu từ vài phút đến vài ngày $\Rightarrow$ phút
 \end{frame}
 
 % ------------------------------------------------------------------ 7  (cảm biến quanh sự cố)
-\begin{frame}{Khi rò khí, máy nén chạy liên tục không nghỉ}
+\begin{frame}{Tín hiệu khi rò khí}
 \begin{columns}[T,onlytextwidth]
 \column{0.58\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/incident_sensor_profiles.png}
@@ -282,7 +282,7 @@ Dấu hiệu nằm ở \textbf{hình dạng tín hiệu theo thời gian} (mất
 % =========================================================================
 \section{Phương pháp}
 % ------------------------------------------------------------------ 8 idea
-\begin{frame}{Ý tưởng chung: học "bình thường", báo động khi lệch khỏi đó}
+\begin{frame}{Hướng tiếp cận}
 \centering
 \begin{tikzpicture}[st/.style={fill=hlight,draw=hnavy,line width=0.4pt,font=\scriptsize,text width=3.05cm,minimum height=1.25cm,inner sep=4pt,align=left},
   nb/.style={circle,fill=hnavy,text=white,font=\scriptsize\bfseries,inner sep=1.5pt}]
@@ -322,7 +322,7 @@ Chỉ khác ở \textbf{bước 2-3}: cách học "bình thường" và cách t�
 \end{frame}
 
 % ------------------------------------------------------------------ 8a pipeline 1/2
-\begin{frame}{Pipeline (1/2): từ dữ liệu thô đến bảng đặc trưng}
+\begin{frame}{Pipeline (1/2): tiền xử lý}
 \pipestrip{1}{5}
 \par\vspace{4pt}
 \begin{tikzpicture}
@@ -351,7 +351,7 @@ Chỉ khác ở \textbf{bước 2-3}: cách học "bình thường" và cách t�
 \end{frame}
 
 % ------------------------------------------------------------------ 8b window & features
-\begin{frame}{Mỗi phút, tóm tắt 5 phút vừa qua thành 35 con số}
+\begin{frame}{Cửa sổ trượt và đặc trưng}
 \begin{columns}[T,onlytextwidth]
 \column{0.49\textwidth}
 \hd{Cửa sổ $L = 5$ phút, trượt mỗi 1 phút}
@@ -392,7 +392,7 @@ slope $\beta_{t,c}$ & đang tăng hay tụt (đv/phút) \\ \bottomrule
 \end{frame}
 
 % ------------------------------------------------------------------ 9 protocol
-\begin{frame}{Chia dữ liệu theo thời gian: học quá khứ, kiểm tra tương lai}
+\begin{frame}{Giao thức 2-fold}
 \centering
 % trục: 1 ngày = 0.068 cm; 01/02 = 0
 \begin{tikzpicture}[x=0.068cm,y=1cm]
@@ -443,7 +443,7 @@ Chia ngẫu nhiên cho mô hình thấy tương lai. Cách chia cũ chỉ có \t
 % =========================================================================
 \section{Bốn thuật toán}
 % ------------------------------------------------------------------ 13 comparison
-\begin{frame}{Bốn thuật toán, bốn cách hiểu khác nhau về "bất thường"}
+\begin{frame}{So sánh bốn thuật toán}
 \vspace{4pt}
 \centering\footnotesize
 \renewcommand{\arraystretch}{1.25}
@@ -471,7 +471,7 @@ Cùng 35 đặc trưng, cùng dữ liệu học $\mathcal{Z}_{\text{ref}}$, cùn
 \end{frame}
 
 % ------------------------------------------------------------------ 11 MAD & ECOD
-\begin{frame}{MAD và ECOD: đo độ lệch và độ hiếm của từng con số}
+\begin{frame}{MAD và ECOD}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}
 \hd{MAD: lệch bao xa so với trung vị?}
@@ -504,7 +504,7 @@ Cùng 35 đặc trưng, cùng dữ liệu học $\mathcal{Z}_{\text{ref}}$, cùn
 \end{frame}
 
 % ------------------------------------------------------------------ 12 IF & AE
-\begin{frame}{Isolation Forest và Autoencoder: nhìn 35 con số cùng lúc}
+\begin{frame}{Isolation Forest và Autoencoder}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}
 \hd{Isolation Forest: có dễ bị tách riêng?}
@@ -541,7 +541,7 @@ Cùng 35 đặc trưng, cùng dữ liệu học $\mathcal{Z}_{\text{ref}}$, cùn
 % =========================================================================
 \section{Cảnh báo \& đánh giá}
 % ------------------------------------------------------------------ 8c pipeline 2/2
-\begin{frame}{Pipeline (2/2): từ đặc trưng đến cảnh báo \& đánh giá}
+\begin{frame}{Pipeline (2/2): phát hiện và đánh giá}
 \pipestrip{6}{8}
 \par\vspace{5pt}
 \begin{tikzpicture}
@@ -576,7 +576,7 @@ Cùng 35 đặc trưng, cùng dữ liệu học $\mathcal{Z}_{\text{ref}}$, cùn
 \end{frame}
 
 % ------------------------------------------------------------------ 10 thresholds & metrics
-\begin{frame}{Từ điểm số đến báo động, và cách chấm hệ thống}
+\begin{frame}{Ngưỡng, báo động và độ đo}
 \begin{columns}[T,onlytextwidth]
 \column{0.53\textwidth}
 \hd{Từ điểm số $s_t$ đến báo động $a_t$}
@@ -611,7 +611,7 @@ Cùng 35 đặc trưng, cùng dữ liệu học $\mathcal{Z}_{\text{ref}}$, cùn
 % =========================================================================
 \section{Kết quả}
 % ------------------------------------------------------------------ 14 Fold 1 lock
-\begin{frame}{Vòng 1: "chờ xác nhận" 5/10 phút giảm báo nhầm gần 3 lần}
+\begin{frame}{Vòng 1: chọn cấu hình}
 \begin{columns}[T,onlytextwidth]
 \column{0.44\textwidth}
 \hd{Cùng ngưỡng $q = 0{,}90$, đổi quy tắc $m/k$}
@@ -660,7 +660,7 @@ AE (42) & \textbf{0,313} & 0,389 & 0,997 & 0,560 & 5,38 \\ \bottomrule
 \end{frame}
 
 % ------------------------------------------------------------------ 15 Fold 1 timeline
-\begin{frame}{Vòng 1: model báo cả những đoạn lạ chưa có nhãn}
+\begin{frame}{Vòng 1: timeline cảnh báo}
 \begin{columns}[T,onlytextwidth]
 \column{0.60\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/timelines/fold1_compare_validation.png}
@@ -676,7 +676,7 @@ AE (42) & \textbf{0,313} & 0,389 & 0,997 & 0,560 & 5,38 \\ \bottomrule
 \end{frame}
 
 % ------------------------------------------------------------------ 16 Fold 2 table
-\begin{frame}{Vòng 2: ECOD và Isolation Forest tốt nhất trên dữ liệu mới}
+\begin{frame}{Vòng 2: kết quả kiểm tra}
 \vspace{2pt}
 \centering
 {\footnotesize\renewcommand{\arraystretch}{1.3}
@@ -703,7 +703,7 @@ Autoencoder & 0,060 & 0,382 & 0,513 & 0,439 & 0,473 & 251 & 5,32 & 2,41 & \textb
 \end{frame}
 
 % ------------------------------------------------------------------ 17 Fold1 -> Fold2
-\begin{frame}{Có thêm dữ liệu học: ECOD và IF tiến bộ, Autoencoder thì không}
+\begin{frame}{Vòng 1 so với Vòng 2}
 \begin{columns}[T,onlytextwidth]
 \column{0.50\textwidth}
 \begin{tikzpicture}
@@ -735,7 +735,7 @@ Lấy trung bình trên 35 đặc trưng: khi chỉ vài cảm biến áp suất
 \end{frame}
 
 % ------------------------------------------------------------------ 18 Fold 2 timeline
-\begin{frame}{Trên 2 tháng kiểm tra, ECOD và IF chỉ báo đúng lúc rò khí}
+\begin{frame}{Vòng 2: timeline cảnh báo}
 \begin{columns}[T,onlytextwidth]
 \column{0.60\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/timelines/fold2_compare_test.png}
@@ -751,7 +751,7 @@ Lấy trung bình trên 35 đặc trưng: khi chỉ vài cảm biến áp suất
 \end{frame}
 
 % ------------------------------------------------------------------ 19 demo attribution
-\begin{frame}{Hệ thống chỉ ra được cảm biến nào gây bất thường}
+\begin{frame}{Giải thích theo cảm biến}
 \begin{columns}[T,onlytextwidth]
 \column{0.56\textwidth}
 {\scriptsize\bfseries\color{hnavy} E01: rò khí rõ}\par
@@ -774,7 +774,7 @@ Nhìn \textbf{từng cảm biến riêng lẻ} thì không có gì lệch rõ (M
 % =========================================================================
 \section{Chẩn đoán \& Kết luận}
 % ------------------------------------------------------------------ 20 unlabeled
-\begin{frame}{Vì sao Autoencoder kém đi? Một đoạn lạ chưa có nhãn}
+\begin{frame}{Đoạn bất thường chưa gán nhãn}
 \begin{columns}[T,onlytextwidth]
 \column{0.52\textwidth}
 \centering\includegraphics[height=6.15cm,keepaspectratio]{figures/timelines/raw_unlabeled_may19_21.png}
@@ -801,7 +801,7 @@ Nhìn \textbf{từng cảm biến riêng lẻ} thì không có gì lệch rõ (M
 \end{frame}
 
 % ------------------------------------------------------------------ 21 ablations
-\begin{frame}{Thí nghiệm thêm: mô hình đơn giản hơn lại bền hơn}
+\begin{frame}{Thí nghiệm bổ sung}
 \begin{columns}[T,onlytextwidth]
 \column{0.48\textwidth}
 \hd{PCA so với AE (cùng nén còn 8 chiều)}
@@ -846,7 +846,7 @@ IF: $F_1$ $0{,}85\rightarrow0{,}91$. AE: ít báo nhầm hơn nhưng $F_1$ giả
 \end{frame}
 
 % ------------------------------------------------------------------ 22 conclusion
-\begin{frame}{Kết luận: khuyến nghị dùng ECOD}
+\begin{frame}{Kết luận}
 \vspace{2pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.32\textwidth}
@@ -894,7 +894,7 @@ Chạy lại luôn cùng kết quả,\\ chỉ ra được cảm biến lạ
 \end{frame}
 
 % ------------------------------------------------------------------ 24 repro & team
-\begin{frame}{Tái lập kết quả và phân công}
+\begin{frame}{Tái lập và phân công}
 \begin{columns}[T,onlytextwidth]
 \column{0.36\textwidth}
 \begin{columns}[T,onlytextwidth]
@@ -936,7 +936,7 @@ Nguyễn Đăng Long & ECOD cố định tham chiếu, bộ chấm chung \& quy 
 \appendix
 \section{Phụ lục}
 % ------------------------------------------------------------------ A1 budget
-\begin{frame}{Phụ lục A1: ngân sách báo giả riêng từng model ($\le 5$ FA/ngày)}
+\begin{frame}{Phụ lục A1: ngân sách báo nhầm}
 \vspace{4pt}
 \begin{columns}[T,onlytextwidth]
 \column{0.55\textwidth}
@@ -996,7 +996,7 @@ Không có cặp $(q,m/k)$ nào cả 4 model cùng đạt ngân sách và $2/2$.
 \end{frame}
 
 % ------------------------------------------------------------------ A4 coverage
-\begin{frame}{Phụ lục A4: độ phủ dữ liệu hợp lệ theo thời gian}
+\begin{frame}{Phụ lục A4: độ phủ dữ liệu}
 \centering\includegraphics[width=0.86\textwidth]{figures/split_coverage_timeline.png}
 \par\vspace{4pt}
 {\footnotesize Fold 2: train 120.272 phút hợp lệ (118.854 sau khi loại vùng chạm \tf{E01}) · cal 13.378 · test 67.912 / 87.840 phút (77,3\%).}
