@@ -171,32 +171,36 @@ UCI & University of California, Irvine & Kho dữ liệu Học máy UCI \\
 \clearpage
 
 % =========================================================================
-% PREFACE (LỜI NÓI ĐẦU)
+% ABSTRACT (TÓM TẮT) & PREFACE (LỜI NÓI ĐẦU)
 % =========================================================================
+\phantomsection
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+
+\begin{itemize}
+  \item \textbf{Bài toán học máy:} Phát hiện bất thường dạng học một lớp / bán giám sát (\emph{one-class / semi-supervised anomaly detection}, hay \emph{novelty detection}) trên dữ liệu chuỗi thời gian đa biến, quy về phân loại nhị phân cấp phút ($y_t \in \{0,1\}$) nhằm phát hiện sớm sự cố rò rỉ khí nén trên hệ thống máy nén khí tàu điện ngầm (APU). Mô hình chỉ học từ dữ liệu vận hành bình thường ($y_t = 0$); nhãn sự cố chỉ dùng để chọn cấu hình cảnh báo trên tập thẩm định và đánh giá trên tập kiểm thử.
+  \item \textbf{Dữ liệu và đặc trưng:} Bộ dữ liệu MetroPT-3~\cite{veloso2022metropt3} ($1.516.948$ bản ghi, $7$ cảm biến analog), được lọc các đoạn cảm biến bị đứng (flatline $\ge 30$ phút) và trích xuất thành vector $\mathbf{z}_t \in \R^{35}$ trên cửa sổ lùi nhân quả $5$ phút, bước trượt $1$ phút theo giao thức 2-fold Expanding Window chống rò rỉ thời gian.
+  \item \textbf{Các mô hình học máy đối sánh:} Bốn phương pháp thuộc ba họ tiếp cận được đánh giá trên cùng một hợp đồng dữ liệu và bộ chấm chung với quy tắc cảnh báo nhân quả $m/k$: (1) \emph{Thống kê / phi tham số}: MAD (baseline) và ECOD cố định tham chiếu; (2) \emph{Học máy dựa trên cây}: Isolation Forest; (3) \emph{Học sâu tái tạo}: Autoencoder.
+  \item \textbf{Kết quả và mô hình khuyến nghị:} Trên tập kiểm thử khóa Fold 2 (đánh giá hồi cứu với $2$ sự cố \texttt{E03}, \texttt{E04}) và tập kiểm chứng ổn định tháng 8 sạch ($25{,}31$ ngày), \textbf{Isolation Forest (seed 42)} đạt $F_1$ cao nhất ($0{,}8493$; $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04}. \textbf{ECOD cố định tham chiếu} đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'/6'$) và hoàn toàn tất định, nên được \textbf{khuyến nghị làm mô hình triển khai vận hành}.
+\end{itemize}
+
+\clearpage
 \phantomsection
 \section*{Lời nói đầu}
 \addcontentsline{toc}{section}{Lời nói đầu}
 
 Trong bối cảnh vận tải đường sắt đô thị ngày càng phát triển, độ tin cậy của các hệ thống cơ điện trọng yếu như cụm máy nén khí (Air Production Unit -- APU) đóng vai trò quyết định đến an toàn chạy tàu và chi phí bảo trì. Việc phát hiện sớm các dấu hiệu rò rỉ khí nén từ dữ liệu cảm biến vận hành cho phép chuyển dịch từ bảo trì định kỳ sang bảo trì dự đoán, giảm thiểu rủi ro dừng tàu ngoài kế hoạch.
 
-Báo cáo này trình bày phương pháp luận, thiết kế hệ thống và đánh giá thực nghiệm so sánh bốn thuật toán phát hiện bất thường không giám sát (unsupervised anomaly detection) trên bộ dữ liệu chuỗi thời gian đa biến MetroPT-3~\cite{veloso2022metropt3} (UCI Machine Learning Repository, gồm $1.516.948$ bản ghi thu thập từ tháng 02 đến tháng 09/2020): MAD (Median Absolute Deviation), Isolation Forest, ECOD (Empirical Cumulative Distribution-based Outlier Detection) cố định tham chiếu và Autoencoder.
+Báo cáo này trình bày phương pháp luận, thiết kế hệ thống và đánh giá thực nghiệm đối sánh bốn thuật toán phát hiện bất thường (huấn luyện một lớp trên dữ liệu bình thường) trên bộ dữ liệu chuỗi thời gian đa biến MetroPT-3~\cite{veloso2022metropt3} (UCI Machine Learning Repository, thu thập từ tháng 02 đến tháng 09/2020): MAD (baseline thống kê), ECOD cố định tham chiếu (phi tham số), Isolation Forest (học máy dựa trên cây) và Autoencoder (học sâu tái tạo).
 
 Khác với cách đánh giá tách rời từng mô hình hoặc chọn ngưỡng trên cùng tập kiểm thử, toàn bộ hệ thống trong đồ án được chuẩn hóa theo một hợp đồng dữ liệu và giao thức đánh giá chặt chẽ:
 \begin{enumerate}
   \item \textbf{Xây dựng đặc trưng và làm sạch chống rò rỉ:} Trích xuất $35$ đặc trưng thống kê ($5$ thống kê $\times$ $7$ cảm biến analog) trên cửa sổ lùi $5$ phút, bước trượt $1$ phút; loại bỏ các cửa sổ thiếu mẫu ($<15$ mẫu), có khoảng ngắt $>120\,\text{s}$ và các đoạn cảm biến bị đứng (flatline) liên tiếp $\ge 30$ phút trên cả $7$ cảm biến.
-  \item \textbf{Giao thức 2-fold Expanding Window:} Chia theo trục thời gian để bảo đảm mỗi fold có $14$ ngày hiệu chỉnh (calibration) sạch và đúng $2$ sự cố rò khí có nhãn: Fold 1 chọn và khóa cấu hình trên tập thẩm định (\texttt{E01}, \texttt{E02}; $48.487$ phút hợp lệ); Fold 2 đánh giá khóa trên tập kiểm thử (\texttt{E03}, \texttt{E04}; $67.912$ phút hợp lệ); kèm tập kiểm chứng ổn định dài hạn tháng 8 ($36.450$ phút hợp lệ $\approx 25{,}31$ ngày sạch không có sự cố).
+  \item \textbf{Giao thức 2-fold Expanding Window:} Chia theo trục thời gian để bảo đảm mỗi fold có $14$ ngày hiệu chỉnh (calibration) sạch và đúng $2$ sự cố rò khí có nhãn: Fold 1 chọn và khóa cấu hình trên tập thẩm định (\texttt{E01}, \texttt{E02}; $48.487$ phút hợp lệ); Fold 2 đánh giá khóa (theo giao thức hồi cứu) trên tập kiểm thử (\texttt{E03}, \texttt{E04}; $67.912$ phút hợp lệ); kèm tập kiểm chứng ổn định dài hạn tháng 8 ($36.450$ phút hợp lệ $\approx 25{,}31$ ngày sạch không có sự cố).
   \item \textbf{Cơ chế cảnh báo nhân quả $m/k$ và khóa cấu hình:} Trên lưới $12$ cấu hình ($q \in \{0{,}90;\, 0{,}95;\, 0{,}975;\, 0{,}99\}$ và $m/k \in \{1/1,\, 3/5,\, 5/10\}$), quy tắc chung tối đa hóa $F_1$ trung bình đồng thời phát hiện đủ $2/2$ sự cố trên Fold 1 là $q = 0{,}90$, persistence $5/10$ ($F_1$ trung bình $0{,}5269$).
 \end{enumerate}
 
-Các kết quả thực nghiệm chính trên tập kiểm thử khóa Fold 2 (\texttt{E03}, \texttt{E04}) và tháng 8 sạch cho thấy:
-\begin{itemize}
-  \item \textbf{Isolation Forest (seed 42)} đạt hiệu năng tổng thể cao nhất: $\text{AP} = 0{,}7560$, $\text{Precision} = 0{,}9164$, $\text{Recall} = 0{,}7913$, $F_1 = 0{,}8493$, tỷ lệ báo giả thấp nhất ($0{,}57$ đợt/ngày hợp lệ trên Fold 2 và $0{,}28$ đợt/ngày trên tháng 8), phát hiện $2/2$ sự cố (trễ $0$ phút ở \texttt{E03}, $146$ phút ở \texttt{E04}).
-  \item \textbf{ECOD cố định tham chiếu} đạt hiệu năng sát sau ($\text{AP} = 0{,}7055$, $F_1 = 0{,}7925$, $0{,}64$ đợt/ngày trên Fold 2 và $0{,}32$ đợt/ngày trên tháng 8), phát hiện $2/2$ sự cố với độ trễ cân bằng nhất ($44$ phút ở \texttt{E03}, $6$ phút ở \texttt{E04}), hoàn toàn tất định và không cần chuẩn hóa đầu vào.
-  \item \textbf{Autoencoder (seed 42)} phản ứng tức thời ($0$ phút trễ ở cả \texttt{E03} và \texttt{E04}), nhưng $F_1$ giảm còn $0{,}4733$ và báo giả cao ($5{,}32$ đợt/ngày trên Fold 2; $2{,}41$ đợt/ngày trên tháng 8).
-  \item \textbf{MAD (baseline thống kê)} đạt $F_1 = 0{,}6529$, phát hiện \texttt{E03} ngay phút $0$ nhưng bỏ sót hoàn toàn \texttt{E04} ($1/2$ sự cố) và có $5{,}13$ đợt báo giả/ngày ($4{,}35$ đợt/ngày trên tháng 8).
-\end{itemize}
-
-Nội dung báo cáo được tổ chức thành 7 chương: Chương 1 trình bày bài toán, kết quả khảo sát và làm sạch dữ liệu MetroPT-3; Chương 2 xây dựng khung biểu diễn bài toán và hệ thống độ đo đánh giá; Chương 3 trình bày nguyên lý và thiết kế áp dụng của bốn thuật toán phát hiện bất thường; Chương 4 và Chương 5 báo cáo chi tiết thực nghiệm Giai đoạn 1 (Fold 1), Giai đoạn 2 (Fold 2, tháng 8 sạch và chẩn đoán cảm biến); Chương 6 tổng kết các hạn chế và hướng phát triển; Chương 7 nêu phân công thực hiện và liên kết kho mã nguồn. Toàn bộ quy trình thực nghiệm đã được kiểm chứng bằng $196$ ca kiểm thử tự động và tái lập chéo độc lập khớp $100\%$ số liệu.
+Nội dung báo cáo được tổ chức thành 7 chương: Chương 1 trình bày đặt vấn đề, phát biểu bài toán học máy, các nghiên cứu liên quan và kết quả khảo sát, làm sạch dữ liệu MetroPT-3; Chương 2 xây dựng mô hình hóa toán học và hệ thống độ đo đánh giá; Chương 3 trình bày nguyên lý và thiết kế áp dụng của bốn thuật toán; Chương 4 và Chương 5 báo cáo chi tiết thực nghiệm Giai đoạn 1 (Fold 1) và Giai đoạn 2 (Fold 2, tháng 8 sạch và chẩn đoán cảm biến); Chương 6 tổng kết kết luận chính, hạn chế và hướng phát triển; Chương 7 nêu phân công thực hiện và liên kết kho mã nguồn. Toàn bộ quy trình thực nghiệm đã được kiểm chứng bằng $196$ ca kiểm thử tự động và tái lập chéo độc lập khớp $100\%$ số liệu.
 
 \clearpage
 \pagenumbering{arabic}
@@ -209,7 +213,22 @@ Nội dung báo cáo được tổ chức thành 7 chương: Chương 1 trình b
 \subsection{Bài toán giám sát máy nén khí và đặc thù đa chế độ}
 Hệ thống sản xuất khí nén (APU -- Air Production Unit) trên tàu điện ngầm chịu trách nhiệm cung cấp khí nén cho hệ thống phanh và cửa tàu. Trong vận hành bình thường, máy nén khí liên tục chuyển đổi giữa hai chế độ chính: nạp khí (loaded) và không tải/nghỉ (unloaded). Do đặc thù đa chế độ, các tín hiệu áp suất (\texttt{TP2}, \texttt{H1}, \texttt{DV\_pressure}), dòng động cơ (\texttt{Motor\_current}) và nhiệt độ dầu (\texttt{Oil\_temperature}) biến thiên mạnh theo chu kỳ răng cưa ngay cả khi thiết bị hoàn toàn bình thường.
 
-Vì vậy, một phép ngưỡng đơn giản trên từng cảm biến tại một thời điểm đơn lẻ không đủ để phân biệt sự cố rò khí với chu kỳ nạp/xả bình thường. Đề tài giải quyết bài toán phát hiện bất thường không giám sát trên chuỗi thời gian đa biến: huấn luyện mô hình chỉ từ giai đoạn vận hành bình thường (không dùng nhãn sự cố khi huấn luyện), tổng hợp đặc trưng theo cửa sổ thời gian để nắm bắt động học ngắn hạn, và đối chiếu cảnh báo đầu ra với các khoảng sự cố rò khí đã công bố. Đề tài không đặt mục tiêu dự đoán tuổi thọ còn lại (RUL).
+Vì vậy, một phép ngưỡng đơn giản trên từng cảm biến tại một thời điểm đơn lẻ không đủ để phân biệt sự cố rò khí với chu kỳ nạp/xả bình thường. Đề tài không đặt mục tiêu dự đoán tuổi thọ hữu ích còn lại (RUL), mà tập trung vào bài toán phát hiện sớm bất thường rò khí từ chuỗi cảm biến đa biến.
+
+\subsection{Phát biểu bài toán học máy}
+Dưới góc độ Học máy, bài toán của đồ án được phát biểu trực diện như sau:
+\begin{itemize}
+  \item \textbf{Loại bài toán:} \textbf{Phát hiện bất thường dạng học một lớp / bán giám sát} (\emph{One-class / Semi-supervised Anomaly Detection}, hay \emph{Novelty Detection}) trên dữ liệu chuỗi thời gian đa biến, quy về bài toán phân loại nhị phân cấp phút $y_t \in \{0, 1\}$ ($0$: vận hành bình thường, $1$: thuộc khoảng sự cố rò khí).
+  \item \textbf{Đầu vào ($\mathcal{X}$):} Tại mỗi mốc phút hợp lệ $t$, vector đặc trưng $\mathbf{z}_t \in \R^{35}$ được trích xuất từ cửa sổ lùi nhân quả $5$ phút của $7$ cảm biến analog.
+  \item \textbf{Đầu ra ($\mathcal{Y}$):} Hàm chấm điểm bất thường $s_\theta: \R^{35} \to \R$ (điểm càng cao càng bất thường), sau đó ánh xạ qua ngưỡng phân vị $\theta_q$ và bộ lọc nhân quả $m/k$ thành nhãn cảnh báo nhị phân $a_t \in \{0, 1\}$.
+  \item \textbf{Dữ liệu huấn luyện và ranh giới nhãn:} Tập huấn luyện $\mathcal{Z}_{\text{ref}}$ chỉ gồm các mẫu vận hành bình thường ($y_t = 0$, đã loại trừ mọi cửa sổ chạm biên sự cố) để mô hình học phân phối/đa tạp bình thường; tập \texttt{calibration} sạch dùng để xác định ngưỡng $\theta_q$. Nhãn sự cố $y_t \in \{0, 1\}$ tuyệt đối không dùng để huấn luyện tham số mô hình, mà chỉ dùng để chọn siêu tham số cảnh báo $(q, m/k)$ trên Fold 1 \texttt{validation} và đánh giá trên Fold 2 \texttt{test}.
+  \item \textbf{Các mô hình học máy sử dụng:} Đồ án đối sánh $4$ phương pháp thuộc $3$ họ tiếp cận: \emph{thống kê / phi tham số} (MAD làm baseline, ECOD cố định tham chiếu), \emph{học máy dựa trên cây} (Isolation Forest), và \emph{học sâu tái tạo} (Autoencoder).
+\end{itemize}
+
+\subsection{Các nghiên cứu liên quan}
+Bộ dữ liệu MetroPT-3 được Veloso và cộng sự~\cite{veloso2022metropt3} công bố như chuẩn đánh giá cho bài toán bảo trì dự đoán và phát hiện bất thường trên hệ thống APU tàu điện ngầm, đồng thời khuyến nghị đánh giá theo chuỗi thời gian thực tế thay vì chia ngẫu nhiên. Gần đây, Alhammadi và cộng sự~\cite{alhammadi2025ae} đề xuất khung phát hiện bất thường dựa trên Autoencoder cho dữ liệu APU tàu điện ngầm, cho thấy khả năng học quan hệ phi tuyến đa biến nhưng cũng đặt ra bài toán về độ ổn định ngưỡng và cảnh báo giả khi phân phối vận hành thay đổi theo thời gian.
+
+Kế thừa bối cảnh đó, đồ án này bổ sung ba điểm nhấn về phương pháp luận: (1) phát hiện và loại bỏ các đoạn cảm biến bị đứng (flatline $\ge 30$ phút) vốn gây méo phân phối tham chiếu; (2) thiết kế giao thức 2-fold Expanding Window kèm tập kiểm chứng dài hạn tháng 8 sạch và phiên bản ECOD cố định tham chiếu để triệt tiêu hoàn toàn rò rỉ tương lai; và (3) đối sánh công bằng giữa các họ mô hình thống kê, cây cô lập và mạng nơ-ron trên cùng một bộ chấm và quy tắc cảnh báo nhân quả $m/k$.
 
 \subsection{Kết quả kiểm định dữ liệu MetroPT-3}
 Bộ dữ liệu MetroPT-3~\cite{veloso2022metropt3} được tải từ UCI Machine Learning Repository (mã bộ dữ liệu 791, DOI: \texttt{10.24432/C5VW3R}). Gói dữ liệu gốc có kích thước $218.381.995$ byte ($208{,}27\text{ MB}$, mã kiểm tra toàn vẹn SHA256 \texttt{aab991a9...8e1721a}), gồm $1.516.948$ bản ghi trong giai đoạn từ ngày 01/02/2020 (00:00:00) đến ngày 01/09/2020 (03:59:50) với $15$ biến cảm biến ($7$ analog và $8$ digital).
