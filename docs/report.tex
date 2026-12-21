@@ -178,7 +178,7 @@ UCI & University of California, Irvine & Kho dữ liệu Học máy UCI \\
 \addcontentsline{toc}{section}{Tóm tắt}
 
 \begin{itemize}
-  \item \textbf{Bài toán học máy:} Phát hiện bất thường dạng học một lớp / bán giám sát (\emph{one-class / semi-supervised anomaly detection}, hay \emph{novelty detection}) trên dữ liệu chuỗi thời gian đa biến, quy về phân loại nhị phân cấp phút ($y_t \in \{0,1\}$) nhằm phát hiện sớm sự cố rò rỉ khí nén trên hệ thống máy nén khí tàu điện ngầm (APU). Mô hình chỉ học từ dữ liệu vận hành bình thường ($y_t = 0$); nhãn sự cố chỉ dùng để chọn cấu hình cảnh báo trên tập thẩm định và đánh giá trên tập kiểm thử.
+  \item \textbf{Bài toán học máy:} Phát hiện bất thường theo hướng học một lớp (\emph{One-class Anomaly Detection}) trên dữ liệu chuỗi thời gian đa biến nhằm phát hiện sớm sự cố rò rỉ khí nén của hệ thống máy nén khí tàu điện ngầm (APU). Về mặt thuật toán, các mô hình đều học không giám sát (không dùng nhãn trong quá trình huấn luyện) trên tập dữ liệu vận hành bình thường đã lọc sạch sự cố; nhãn sự cố chỉ dùng để chọn cấu hình cảnh báo trên tập thẩm định và đánh giá trên tập kiểm thử.
   \item \textbf{Dữ liệu và đặc trưng:} Bộ dữ liệu MetroPT-3~\cite{veloso2022metropt3} ($1.516.948$ bản ghi, $7$ cảm biến analog), được lọc các đoạn cảm biến bị đứng (flatline $\ge 30$ phút) và trích xuất thành vector $\mathbf{z}_t \in \R^{35}$ trên cửa sổ lùi nhân quả $5$ phút, bước trượt $1$ phút theo giao thức 2-fold Expanding Window chống rò rỉ thời gian.
   \item \textbf{Các mô hình học máy đối sánh:} Bốn phương pháp thuộc ba họ tiếp cận được đánh giá trên cùng một hợp đồng dữ liệu và bộ chấm chung với quy tắc cảnh báo nhân quả $m/k$: (1) \emph{Thống kê / phi tham số}: MAD (baseline) và ECOD cố định tham chiếu; (2) \emph{Học máy dựa trên cây}: Isolation Forest; (3) \emph{Học sâu tái tạo}: Autoencoder.
   \item \textbf{Kết quả và mô hình khuyến nghị:} Trên tập kiểm thử khóa Fold 2 (đánh giá hồi cứu với $2$ sự cố \texttt{E03}, \texttt{E04}) và tập kiểm chứng ổn định tháng 8 sạch ($25{,}31$ ngày), Isolation Forest (seed 42) đạt $F_1$ cao nhất ($0{,}8493$; $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04}. ECOD cố định tham chiếu đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'/6'$) và hoàn toàn tất định, nên được khuyến nghị làm mô hình triển khai vận hành.
@@ -218,7 +218,7 @@ Vì vậy, một phép ngưỡng đơn giản trên từng cảm biến tại m�
 \subsection{Phát biểu bài toán học máy}
 Dưới góc độ Học máy, bài toán của đồ án được phát biểu trực diện như sau:
 \begin{itemize}
-  \item \textbf{Loại bài toán:} Phát hiện bất thường dạng học một lớp / bán giám sát (\emph{One-class / Semi-supervised Anomaly Detection}, hay \emph{Novelty Detection}) trên dữ liệu chuỗi thời gian đa biến, quy về bài toán phân loại nhị phân cấp phút $y_t \in \{0, 1\}$ ($0$: vận hành bình thường, $1$: thuộc khoảng sự cố rò khí).
+  \item \textbf{Loại bài toán:} Phát hiện bất thường theo hướng học một lớp (\emph{One-class Anomaly Detection}) trên chuỗi thời gian đa biến. Các mô hình học không giám sát từ dữ liệu vận hành bình thường để ước lượng độ lệch của mỗi mốc thời gian mới, từ đó đưa ra quyết định cảnh báo rò khí $a_t \in \{0, 1\}$.
   \item \textbf{Đầu vào ($\mathcal{X}$):} Tại mỗi mốc phút hợp lệ $t$, vector đặc trưng $\mathbf{z}_t \in \R^{35}$ được trích xuất từ cửa sổ lùi nhân quả $5$ phút của $7$ cảm biến analog.
   \item \textbf{Đầu ra ($\mathcal{Y}$):} Hàm chấm điểm bất thường $s_\theta: \R^{35} \to \R$ (điểm càng cao càng bất thường), sau đó ánh xạ qua ngưỡng phân vị $\theta_q$ và bộ lọc nhân quả $m/k$ thành nhãn cảnh báo nhị phân $a_t \in \{0, 1\}$.
   \item \textbf{Dữ liệu huấn luyện và ranh giới nhãn:} Tập huấn luyện $\mathcal{Z}_{\text{ref}}$ chỉ gồm các mẫu vận hành bình thường ($y_t = 0$, đã loại trừ mọi cửa sổ chạm biên sự cố) để mô hình học phân phối/đa tạp bình thường; tập \texttt{calibration} sạch dùng để xác định ngưỡng $\theta_q$. Nhãn sự cố $y_t \in \{0, 1\}$ tuyệt đối không dùng để huấn luyện tham số mô hình, mà chỉ dùng để chọn siêu tham số cảnh báo $(q, m/k)$ trên Fold 1 \texttt{validation} và đánh giá trên Fold 2 \texttt{test}.
@@ -805,7 +805,7 @@ Isolation Forest & 123 & 0,810 & 0,934 & 0,38 & 1/2 & $0'$ / Bỏ sót \\
 \section{Kết luận, Hạn chế và Hướng phát triển}
 
 \subsection{Kết luận chính và khuyến nghị mô hình}
-Đồ án đã xây dựng hoàn chỉnh pipeline phát hiện bất thường dạng học một lớp / bán giám sát trên chuỗi thời gian đa biến cho hệ thống máy nén khí MetroPT-3, bao gồm kiểm định và làm sạch dữ liệu (lọc flatline $\ge 30$ phút), trích xuất $35$ đặc trưng nhân quả, giao thức 2-fold Expanding Window chống rò rỉ thời gian và bộ chấm chung với quy tắc persistence $m/k$.
+Đồ án đã xây dựng hoàn chỉnh pipeline phát hiện bất thường theo hướng học một lớp (\emph{One-class Anomaly Detection}) trên chuỗi thời gian đa biến cho hệ thống máy nén khí MetroPT-3, bao gồm kiểm định và làm sạch dữ liệu (lọc flatline $\ge 30$ phút), trích xuất $35$ đặc trưng nhân quả, giao thức 2-fold Expanding Window chống rò rỉ thời gian và bộ chấm chung với quy tắc persistence $m/k$.
 
 Từ kết quả thực nghiệm đối sánh bốn mô hình thuộc ba họ tiếp cận (MAD, ECOD, Isolation Forest, Autoencoder), nhóm rút ra ba kết luận chính:
 \begin{enumerate}
