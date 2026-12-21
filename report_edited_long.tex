@@ -24,7 +24,7 @@
 \usepackage{subcaption}
 \usepackage{enumitem}
 \usepackage{indentfirst}
-\usepackage[hidelinks,bookmarks=true,colorlinks=true,linkcolor=hustnavy,urlcolor=hustblue,citecolor=hustnavy]{hyperref}
+\usepackage[hidelinks,bookmarks=true]{hyperref}
 
 \definecolor{hustnavy}{HTML}{1B365D}
 \definecolor{hustblue}{HTML}{1D4ED8}
@@ -43,9 +43,9 @@
 \renewcommand{\tablename}{Bảng}
 
 % Section formatting matching HUST graduation thesis style
-\titleformat{\section}{\Large\bfseries\color{hustnavy}}{Chương \thesection.}{0.5em}{}
-\titleformat{\subsection}{\large\bfseries\color{hustnavy}}{\thesubsection.}{0.5em}{}
-\titleformat{\subsubsection}{\normalsize\bfseries\color{hustnavy}}{\thesubsubsection.}{0.5em}{}
+\titleformat{\section}{\Large\bfseries}{Chương \thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.5em}{}
 \titlespacing*{\section}{0pt}{12pt}{8pt}
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
@@ -181,7 +181,7 @@ UCI & University of California, Irvine & Kho dữ liệu Học máy UCI \\
   \item \textbf{Bài toán học máy:} Phát hiện bất thường dạng học một lớp / bán giám sát (\emph{one-class / semi-supervised anomaly detection}, hay \emph{novelty detection}) trên dữ liệu chuỗi thời gian đa biến, quy về phân loại nhị phân cấp phút ($y_t \in \{0,1\}$) nhằm phát hiện sớm sự cố rò rỉ khí nén trên hệ thống máy nén khí tàu điện ngầm (APU). Mô hình chỉ học từ dữ liệu vận hành bình thường ($y_t = 0$); nhãn sự cố chỉ dùng để chọn cấu hình cảnh báo trên tập thẩm định và đánh giá trên tập kiểm thử.
   \item \textbf{Dữ liệu và đặc trưng:} Bộ dữ liệu MetroPT-3~\cite{veloso2022metropt3} ($1.516.948$ bản ghi, $7$ cảm biến analog), được lọc các đoạn cảm biến bị đứng (flatline $\ge 30$ phút) và trích xuất thành vector $\mathbf{z}_t \in \R^{35}$ trên cửa sổ lùi nhân quả $5$ phút, bước trượt $1$ phút theo giao thức 2-fold Expanding Window chống rò rỉ thời gian.
   \item \textbf{Các mô hình học máy đối sánh:} Bốn phương pháp thuộc ba họ tiếp cận được đánh giá trên cùng một hợp đồng dữ liệu và bộ chấm chung với quy tắc cảnh báo nhân quả $m/k$: (1) \emph{Thống kê / phi tham số}: MAD (baseline) và ECOD cố định tham chiếu; (2) \emph{Học máy dựa trên cây}: Isolation Forest; (3) \emph{Học sâu tái tạo}: Autoencoder.
-  \item \textbf{Kết quả và mô hình khuyến nghị:} Trên tập kiểm thử khóa Fold 2 (đánh giá hồi cứu với $2$ sự cố \texttt{E03}, \texttt{E04}) và tập kiểm chứng ổn định tháng 8 sạch ($25{,}31$ ngày), \textbf{Isolation Forest (seed 42)} đạt $F_1$ cao nhất ($0{,}8493$; $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04}. \textbf{ECOD cố định tham chiếu} đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'/6'$) và hoàn toàn tất định, nên được \textbf{khuyến nghị làm mô hình triển khai vận hành}.
+  \item \textbf{Kết quả và mô hình khuyến nghị:} Trên tập kiểm thử khóa Fold 2 (đánh giá hồi cứu với $2$ sự cố \texttt{E03}, \texttt{E04}) và tập kiểm chứng ổn định tháng 8 sạch ($25{,}31$ ngày), Isolation Forest (seed 42) đạt $F_1$ cao nhất ($0{,}8493$; $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04}. ECOD cố định tham chiếu đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'/6'$) và hoàn toàn tất định, nên được khuyến nghị làm mô hình triển khai vận hành.
 \end{itemize}
 
 \clearpage
@@ -218,7 +218,7 @@ Vì vậy, một phép ngưỡng đơn giản trên từng cảm biến tại m�
 \subsection{Phát biểu bài toán học máy}
 Dưới góc độ Học máy, bài toán của đồ án được phát biểu trực diện như sau:
 \begin{itemize}
-  \item \textbf{Loại bài toán:} \textbf{Phát hiện bất thường dạng học một lớp / bán giám sát} (\emph{One-class / Semi-supervised Anomaly Detection}, hay \emph{Novelty Detection}) trên dữ liệu chuỗi thời gian đa biến, quy về bài toán phân loại nhị phân cấp phút $y_t \in \{0, 1\}$ ($0$: vận hành bình thường, $1$: thuộc khoảng sự cố rò khí).
+  \item \textbf{Loại bài toán:} Phát hiện bất thường dạng học một lớp / bán giám sát (\emph{One-class / Semi-supervised Anomaly Detection}, hay \emph{Novelty Detection}) trên dữ liệu chuỗi thời gian đa biến, quy về bài toán phân loại nhị phân cấp phút $y_t \in \{0, 1\}$ ($0$: vận hành bình thường, $1$: thuộc khoảng sự cố rò khí).
   \item \textbf{Đầu vào ($\mathcal{X}$):} Tại mỗi mốc phút hợp lệ $t$, vector đặc trưng $\mathbf{z}_t \in \R^{35}$ được trích xuất từ cửa sổ lùi nhân quả $5$ phút của $7$ cảm biến analog.
   \item \textbf{Đầu ra ($\mathcal{Y}$):} Hàm chấm điểm bất thường $s_\theta: \R^{35} \to \R$ (điểm càng cao càng bất thường), sau đó ánh xạ qua ngưỡng phân vị $\theta_q$ và bộ lọc nhân quả $m/k$ thành nhãn cảnh báo nhị phân $a_t \in \{0, 1\}$.
   \item \textbf{Dữ liệu huấn luyện và ranh giới nhãn:} Tập huấn luyện $\mathcal{Z}_{\text{ref}}$ chỉ gồm các mẫu vận hành bình thường ($y_t = 0$, đã loại trừ mọi cửa sổ chạm biên sự cố) để mô hình học phân phối/đa tạp bình thường; tập \texttt{calibration} sạch dùng để xác định ngưỡng $\theta_q$. Nhãn sự cố $y_t \in \{0, 1\}$ tuyệt đối không dùng để huấn luyện tham số mô hình, mà chỉ dùng để chọn siêu tham số cảnh báo $(q, m/k)$ trên Fold 1 \texttt{validation} và đánh giá trên Fold 2 \texttt{test}.
@@ -440,7 +440,7 @@ Trên tập các phút hợp lệ $\mathcal{T}_{\text{valid}} = \{t \in \mathcal
 % =========================================================================
 \section{Các thuật toán phát hiện bất thường}
 
-Để đánh giá toàn diện bài toán học một lớp trên không gian đặc trưng $\R^{35}$, đồ án đối sánh bốn phương pháp đại diện cho \textbf{ba họ tiếp cận} khác nhau: (1) \emph{Thống kê / phi tham số} gồm \textbf{MAD} (baseline thống kê đơn biến) và \textbf{ECOD cố định tham chiếu} (ước lượng phân phối tích lũy thực nghiệm); (2) \emph{Học máy cổ điển dựa trên cây} gồm \textbf{Isolation Forest} (ensemble phân hoạch ngẫu nhiên đa biến); và (3) \emph{Học sâu tái tạo} gồm \textbf{Autoencoder} (mạng nơ-ron học biểu diễn đa tạp phi tuyến).
+Để đánh giá toàn diện bài toán học một lớp trên không gian đặc trưng $\R^{35}$, đồ án đối sánh bốn phương pháp đại diện cho ba họ tiếp cận khác nhau: (1) \emph{Thống kê / phi tham số} gồm MAD (baseline thống kê đơn biến) và ECOD cố định tham chiếu (ước lượng phân phối tích lũy thực nghiệm); (2) \emph{Học máy cổ điển dựa trên cây} gồm Isolation Forest (ensemble phân hoạch ngẫu nhiên đa biến); và (3) \emph{Học sâu tái tạo} gồm Autoencoder (mạng nơ-ron học biểu diễn đa tạp phi tuyến).
 
 Thống nhất với ký hiệu ở Chương~2, gọi ma trận đặc trưng tập huấn luyện tham chiếu sạch là $\mathbf{Z}_{\text{ref}} \in \R^{N \times d}$ với $d = 35$ ($N = 73.482$ ở Fold 1 và $N = 118.854$ ở Fold 2), và vector đặc trưng truy vấn mới là $\mathbf{z} = (z_1, \dots, z_{35})^\top \in \R^{35}$. Dưới đây trình bày tuần tự nguyên lý hoạt động của từng thuật toán và các điều chỉnh thiết kế đặc thù cho dữ liệu MetroPT-3.
 
@@ -785,7 +785,7 @@ Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết qu
 \small
 \begin{tabular}{@{}l c r r r c l@{}}
 \toprule
-\textbf{Detector} & \textbf{Seed} & \textbf{AP} & $\mathbf{F_1}$ & \textbf{FA/ngày} & \textbf{Sự cố} & \textbf{Trễ \texttt{E03} / \texttt{E04}} \\
+\textbf{Detector} & \textbf{Seed} & \textbf{AP} & \textbf{$F_1$} & \textbf{FA/ngày} & \textbf{Sự cố} & \textbf{Trễ \texttt{E03} / \texttt{E04}} \\
 \midrule
 Autoencoder & 7 & 0,362 & 0,627 & 5,64 & 2/2 & $0'$ / $0'$ \\
 Autoencoder & 42 & 0,382 & 0,473 & 5,32 & 2/2 & $0'$ / $0'$ \\
@@ -810,7 +810,7 @@ Isolation Forest & 123 & 0,810 & 0,934 & 0,38 & 1/2 & $0'$ / Bỏ sót \\
 Từ kết quả thực nghiệm đối sánh bốn mô hình thuộc ba họ tiếp cận (MAD, ECOD, Isolation Forest, Autoencoder), nhóm rút ra ba kết luận chính:
 \begin{enumerate}
   \item \textbf{Hiệu quả của tiền xử lý và lọc cảnh báo nhân quả:} Loại bỏ đoạn cảm biến bị đứng và áp dụng persistence $5/10$ giúp giảm gần $2{,}8\times$ tỷ lệ báo giả xấu nhất trên Fold 1 đồng thời tăng $F_1$ trung bình từ $0{,}4156$ lên $0{,}5269$ mà không làm mất sự cố.
-  \item \textbf{Khuyến nghị mô hình triển khai vận hành:} Trên tập kiểm thử Fold 2 (seed 42), \textbf{Isolation Forest} đạt $F_1$ cao nhất ($0{,}8493$, $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04} (seed $123$ bỏ sót \texttt{E04}). Trong khi đó, \textbf{ECOD cố định tham chiếu} đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8 sạch), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'$ ở \texttt{E03}, $6'$ ở \texttt{E04}), hoàn toàn tất định và hỗ trợ giải thích đóng góp cảm biến. Do đó, \textbf{ECOD cố định tham chiếu là lựa chọn khuyến nghị ưu tiên cho triển khai thực tế}, còn Isolation Forest phù hợp làm mô hình bổ trợ trong kiến trúc kết hợp.
+  \item \textbf{Khuyến nghị mô hình triển khai vận hành:} Trên tập kiểm thử Fold 2 (seed 42), Isolation Forest đạt $F_1$ cao nhất ($0{,}8493$, $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04} (seed $123$ bỏ sót \texttt{E04}). Trong khi đó, ECOD cố định tham chiếu đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8 sạch), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'$ ở \texttt{E03}, $6'$ ở \texttt{E04}), hoàn toàn tất định và hỗ trợ giải thích đóng góp cảm biến. Do đó, ECOD cố định tham chiếu là lựa chọn khuyến nghị ưu tiên cho triển khai thực tế, còn Isolation Forest phù hợp làm mô hình bổ trợ trong kiến trúc kết hợp.
   \item \textbf{Giới hạn của Autoencoder và MAD:} Autoencoder nhạy với dịch chuyển phân phối mùa vụ và dao động mạnh theo seed ($F_1 \in [0{,}29;\, 0{,}63]$); MAD bị pha loãng trên sự cố tụt áp chậm nên bỏ sót \texttt{E04}.
 \end{enumerate}
 
