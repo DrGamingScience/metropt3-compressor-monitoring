@@ -588,25 +588,25 @@ Trên Fold 1 (\texttt{calibration}: $15.533$ phút hợp lệ; \texttt{validatio
 \begin{table}[htbp]
 \centering
 \small
-\setlength{\tabcolsep}{5pt}
-\caption{Kết quả lưới 12 cặp $(q, m/k)$ dùng chung trên Fold 1 \texttt{validation}.}
+\setlength{\tabcolsep}{6pt}
+\caption{Kết quả lưới 12 cặp $(q, m/k)$ dùng chung trên Fold 1 \texttt{validation} (không có cấu hình dùng chung nào thỏa đồng thời $\le 5$ FA/ngày cho cả 4 detector).}
 \label{tab:grid_shared}
-\begin{tabular}{@{}ccrrrr@{}}
+\begin{tabular}{@{}ccrrr@{}}
 \toprule
-\textbf{Phân vị $q$} & \textbf{Persistence $m/k$} & \textbf{$F_1$ trung bình} & \textbf{FA/ngày xấu nhất} & \textbf{Số sự cố nhỏ nhất} & \textbf{Cả 4 $\le 5$ FA/ngày} \\
+\textbf{Phân vị $q$} & \textbf{Persistence $m/k$} & \textbf{$F_1$ trung bình} & \textbf{FA/ngày xấu nhất} & \textbf{Số sự cố nhỏ nhất} \\
 \midrule
-0,900 & 1/1 & 0,4156 & 28,01 & 2/2 & Không \\
-0,900 & 3/5 & 0,4772 & 16,45 & 2/2 & Không \\
-\textbf{0,900} & \textbf{5/10 (Khóa)} & \textbf{0,5269} & \textbf{10,10} & \textbf{2/2} & \textbf{Không} \\
-0,950 & 1/1 & 0,4131 & 21,00 & 2/2 & Không \\
-0,950 & 3/5 & 0,4187 & 11,85 & 2/2 & Không \\
-0,950 & 5/10 & 0,4218 & 6,24 & 2/2 & Không \\
-0,975 & 1/1 & 0,3222 & 16,13 & 1/2 & Không \\
-0,975 & 3/5 & 0,3104 & 5,85 & 0/2 & Không \\
-0,975 & 5/10 & 0,3078 & 1,72 & 0/2 & Không \\
-0,990 & 1/1 & 0,2335 & 7,69 & 1/2 & Không \\
-0,990 & 3/5 & 0,2241 & 2,38 & 0/2 & Không \\
-0,990 & 5/10 & 0,2229 & 1,34 & 0/2 & Không \\
+0,900 & 1/1 & 0,4156 & 28,01 & 2/2 \\
+0,900 & 3/5 & 0,4772 & 16,45 & 2/2 \\
+\textbf{0,900} & \textbf{5/10 (Khóa)} & \textbf{0,5269} & \textbf{10,10} & \textbf{2/2} \\
+0,950 & 1/1 & 0,4131 & 21,00 & 2/2 \\
+0,950 & 3/5 & 0,4187 & 11,85 & 2/2 \\
+0,950 & 5/10 & 0,4218 & 6,24 & 2/2 \\
+0,975 & 1/1 & 0,3222 & 16,13 & 1/2 \\
+0,975 & 3/5 & 0,3104 & 5,85 & 0/2 \\
+0,975 & 5/10 & 0,3078 & 1,72 & 0/2 \\
+0,990 & 1/1 & 0,2335 & 7,69 & 1/2 \\
+0,990 & 3/5 & 0,2241 & 2,38 & 0/2 \\
+0,990 & 5/10 & 0,2229 & 1,34 & 0/2 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -678,7 +678,7 @@ Hình~\ref{fig:fold1_all}, Hình~\ref{fig:fold1_e01} và Hình~\ref{fig:fold1_e0
 \section{Thực nghiệm Giai đoạn 2: Đánh giá trên Fold 2 và Tháng 8}
 
 \subsection{Kết quả đánh giá khóa trên Fold 2 \texttt{test} (\texttt{E03}, \texttt{E04})}
-Toàn bộ bốn model refit Fold 2 (train trên $118.854$ phút tham chiếu sạch) cùng ngưỡng $Q_{0{,}90}$ tính từ $13.378$ phút calibration Fold 2 và persistence $5/10$ được giữ nguyên không điều chỉnh khi chấm tập \texttt{test} (\texttt{2020-06-01} đến trước \texttt{2020-08-01}, $67.912 / 87.840$ phút hợp lệ $= 77{,}31\% \approx 47{,}16$ ngày hợp lệ, gồm $3.129$ phút nhãn sự cố hợp lệ). Kết quả được trình bày trong Bảng~\ref{tab:fold2_results}.
+Toàn bộ bốn model refit Fold 2 (train trên $118.854$ phút tham chiếu sạch) cùng ngưỡng $Q_{0{,}90}$ tính từ $13.378$ phút calibration Fold 2 và persistence $5/10$ được giữ nguyên không điều chỉnh khi chấm tập \texttt{test} theo giao thức đánh giá khóa hồi cứu (\texttt{2020-06-01} đến trước \texttt{2020-08-01}, $67.912 / 87.840$ phút hợp lệ $= 77{,}31\% \approx 47{,}16$ ngày hợp lệ, gồm $3.129$ phút nhãn sự cố hợp lệ). Kết quả được trình bày trong Bảng~\ref{tab:fold2_results}.
 
 \begin{table}[htbp]
 \centering
@@ -800,9 +800,21 @@ Isolation Forest & 123 & 0,810 & 0,934 & 0,38 & 1/2 & $0'$ / Bỏ sót \\
 
 \clearpage
 % =========================================================================
-% CHAPTER 6: LIMITATIONS & FUTURE WORK
+% CHAPTER 6: CONCLUSION, LIMITATIONS & FUTURE WORK
 % =========================================================================
-\section{Hạn chế hiện tại và Hướng phát triển}
+\section{Kết luận, Hạn chế và Hướng phát triển}
+
+\subsection{Kết luận chính và khuyến nghị mô hình}
+Đồ án đã xây dựng hoàn chỉnh pipeline phát hiện bất thường dạng học một lớp / bán giám sát trên chuỗi thời gian đa biến cho hệ thống máy nén khí MetroPT-3, bao gồm kiểm định và làm sạch dữ liệu (lọc flatline $\ge 30$ phút), trích xuất $35$ đặc trưng nhân quả, giao thức 2-fold Expanding Window chống rò rỉ thời gian và bộ chấm chung với quy tắc persistence $m/k$.
+
+Từ kết quả thực nghiệm đối sánh bốn mô hình thuộc ba họ tiếp cận (MAD, ECOD, Isolation Forest, Autoencoder), nhóm rút ra ba kết luận chính:
+\begin{enumerate}
+  \item \textbf{Hiệu quả của tiền xử lý và lọc cảnh báo nhân quả:} Loại bỏ đoạn cảm biến bị đứng và áp dụng persistence $5/10$ giúp giảm gần $2{,}8\times$ tỷ lệ báo giả xấu nhất trên Fold 1 đồng thời tăng $F_1$ trung bình từ $0{,}4156$ lên $0{,}5269$ mà không làm mất sự cố.
+  \item \textbf{Khuyến nghị mô hình triển khai vận hành:} Trên tập kiểm thử Fold 2 (seed 42), \textbf{Isolation Forest} đạt $F_1$ cao nhất ($0{,}8493$, $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04} (seed $123$ bỏ sót \texttt{E04}). Trong khi đó, \textbf{ECOD cố định tham chiếu} đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8 sạch), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'$ ở \texttt{E03}, $6'$ ở \texttt{E04}), hoàn toàn tất định và hỗ trợ giải thích đóng góp cảm biến. Do đó, \textbf{ECOD cố định tham chiếu là lựa chọn khuyến nghị ưu tiên cho triển khai thực tế}, còn Isolation Forest phù hợp làm mô hình bổ trợ trong kiến trúc kết hợp.
+  \item \textbf{Giới hạn của Autoencoder và MAD:} Autoencoder nhạy với dịch chuyển phân phối mùa vụ và dao động mạnh theo seed ($F_1 \in [0{,}29;\, 0{,}63]$); MAD bị pha loãng trên sự cố tụt áp chậm nên bỏ sót \texttt{E04}.
+\end{enumerate}
+
+\subsection{Hạn chế hiện tại và Hướng phát triển}
 
 \begin{enumerate}
   \item \textbf{Số lượng sự cố ít và mất cân bằng thời lượng:} Mỗi fold chỉ có $2$ sự cố và cả $4$ sự cố đều thuộc nhóm rò khí. Trên Fold 2, \texttt{E03} dài $52{,}5$ giờ chiếm tới $91{,}4\%$ tổng số phút dương hợp lệ ($2.861/3.129$), khiến các độ đo cấp phút ($\text{AP}, F_1$) bị chi phối mạnh bởi \texttt{E03}. Cần mở rộng kiểm chứng trên các tập dữ liệu có nhiều loại hỏng hóc khác nhau (bạc đạn, quá nhiệt, sụt áp van).
