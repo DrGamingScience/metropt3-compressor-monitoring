@@ -341,7 +341,7 @@ và độ dốc xu hướng tuyến tính (OLS slope theo đơn vị/phút) vớ
   \end{cases}
 \end{equation}
 
-Vector đặc trưng đầu vào thống nhất cho cả bốn mô hình là $\mathbf{z}_t = \big[\mu_{t,c}, \sigma_{t,c}, x^{\min}_{t,c}, x^{\max}_{t,c}, \beta_{t,c}\big]_{c=1}^{7} \in \R^{35}$.
+Vector đặc trưng đầu vào thống nhất cho cả bốn mô hình là $\mathbf{z}_t = \big[\mu_{t,c}, \sigma_{t,c}, x^{\min}_{t,c}, x^{\max}_{t,c}, \beta_{t,c}\big]_{c=1}^{7} \in \R^{35}$. Bộ $5$ thống kê này được chọn nhằm nắm bắt đầy đủ động học ngắn hạn của máy nén: $\mu_{t,c}$ phản ánh mức nền áp suất/nhiệt độ/dòng điện; $\sigma_{t,c}$ phân biệt trạng thái chạy liên tục bất thường ($\sigma$ nhỏ hoặc dịch chuyển) với chu kỳ nạp--xả răng cưa bình thường; $x^{\min}_{t,c}$ và $x^{\max}_{t,c}$ bắt các biên cực trị (như \texttt{H1} tụt về $0$ hoặc \texttt{Oil\_temperature} tăng vọt); còn $\beta_{t,c}$ nắm bắt xu hướng tụt áp chậm kéo dài đặc trưng của sự cố rò khí nhẹ như \texttt{E04}.
 
 \subsection{Giao thức 2-fold Expanding Window và tập tham chiếu sạch}
 Mỗi khoảng sự cố $I_e = [t^{\text{start}}_e, t^{\text{end}}_e]$ ($e \in \{\text{E01},\text{E02},\text{E03},\text{E04}\}$) xác định nhãn đối chiếu cấp phút $y_t = \ind\!\big(t \in \bigcup_e I_e\big)$. Để đánh giá không rò rỉ theo thời gian và tránh phụ thuộc vào một sự cố duy nhất, dự án áp dụng giao thức 2-fold Expanding Window (Bảng~\ref{tab:protocol}, Hình~\ref{fig:pipeline} và Hình~\ref{fig:split_coverage}):
@@ -440,30 +440,32 @@ Trên tập các phút hợp lệ $\mathcal{T}_{\text{valid}} = \{t \in \mathcal
 % =========================================================================
 \section{Các thuật toán phát hiện bất thường}
 
-Gọi ma trận đặc trưng tập huấn luyện tham chiếu sạch là $\mathbf{X}_{\text{ref}} \in \R^{N \times d}$ với $d = 35$ ($N = 73.482$ ở Fold 1 và $N = 118.854$ ở Fold 2), và điểm truy vấn mới là $\mathbf{x} = (x_1, \dots, x_{35})^\top \in \R^{35}$. Dưới đây trình bày tuần tự nguyên lý hoạt động của từng thuật toán và các điều chỉnh thiết kế đặc thù cho dữ liệu MetroPT-3.
+Để đánh giá toàn diện bài toán học một lớp trên không gian đặc trưng $\R^{35}$, đồ án đối sánh bốn phương pháp đại diện cho \textbf{ba họ tiếp cận} khác nhau: (1) \emph{Thống kê / phi tham số} gồm \textbf{MAD} (baseline thống kê đơn biến) và \textbf{ECOD cố định tham chiếu} (ước lượng phân phối tích lũy thực nghiệm); (2) \emph{Học máy cổ điển dựa trên cây} gồm \textbf{Isolation Forest} (ensemble phân hoạch ngẫu nhiên đa biến); và (3) \emph{Học sâu tái tạo} gồm \textbf{Autoencoder} (mạng nơ-ron học biểu diễn đa tạp phi tuyến).
+
+Thống nhất với ký hiệu ở Chương~2, gọi ma trận đặc trưng tập huấn luyện tham chiếu sạch là $\mathbf{Z}_{\text{ref}} \in \R^{N \times d}$ với $d = 35$ ($N = 73.482$ ở Fold 1 và $N = 118.854$ ở Fold 2), và vector đặc trưng truy vấn mới là $\mathbf{z} = (z_1, \dots, z_{35})^\top \in \R^{35}$. Dưới đây trình bày tuần tự nguyên lý hoạt động của từng thuật toán và các điều chỉnh thiết kế đặc thù cho dữ liệu MetroPT-3.
 
 \subsection{MAD Baseline (Median Absolute Deviation)}
 \textbf{Nguyên lý thuật toán~\cite{leys2013mad}:} Khác với z-score cổ điển sử dụng trung bình và độ lệch chuẩn vốn nhạy cảm mạnh với ngoại lai (breakdown point $= 0\%$), MAD ước lượng tâm và độ phân tán bằng trung vị (breakdown point $= 50\%$). Với từng đặc trưng $j \in \{1,\dots,d\}$:
 \begin{equation}
-  m_j = \operatorname{median}_{1 \le i \le N}(X_{\text{ref},i,j}), \qquad
-  \text{MAD}_j = b \cdot \operatorname{median}_{1 \le i \le N}\!\left| X_{\text{ref},i,j} - m_j \right|, \qquad b = 1{,}4826,
+  m_j = \operatorname{median}_{1 \le i \le N}(Z_{\text{ref},i,j}), \qquad
+  \text{MAD}_j = b \cdot \operatorname{median}_{1 \le i \le N}\!\left| Z_{\text{ref},i,j} - m_j \right|, \qquad b = 1{,}4826,
 \end{equation}
-trong đó hằng số $b = 1 / \Phi^{-1}(0{,}75) \approx 1{,}4826$ đảm bảo $\text{MAD}_j$ là ước lượng vững và nhất quán cho độ lệch chuẩn $\sigma_j$ dưới giả thiết phân phối chuẩn. Điểm lệch chuẩn hóa (modified z-score) là $z_j(\mathbf{x}) = |x_j - m_j| / \text{MAD}_j$.
+trong đó hằng số $b = 1 / \Phi^{-1}(0{,}75) \approx 1{,}4826$ đảm bảo $\text{MAD}_j$ là ước lượng vững và nhất quán cho độ lệch chuẩn $\sigma_j$ dưới giả thiết phân phối chuẩn. Điểm lệch chuẩn hóa (modified z-score) là $r_j(\mathbf{z}) = |z_j - m_j| / \text{MAD}_j$.
 
-\textbf{Thiết kế áp dụng cho MetroPT-3:} Máy nén MetroPT-3 ở trạng thái nghỉ $>50\%$ thời gian, khiến một số kênh biến thiên cục bộ có $\text{MAD}_j$ cực nhỏ (ví dụ $\text{MAD}(\texttt{TP2\_std}) \approx 2{,}8 \times 10^{-4}$, $\text{MAD}(\texttt{DV\_pressure\_std}) \approx 1{,}4 \times 10^{-4}$). Nếu gộp tuyến tính $\frac{1}{d}\sum_j z_j$ hoặc $\max_j z_j$, một chu kỳ nạp bình thường tạo $z_j \sim 10^4$ sẽ lấn át hoàn toàn $34$ đặc trưng còn lại.
+\textbf{Thiết kế áp dụng cho MetroPT-3:} Máy nén MetroPT-3 ở trạng thái nghỉ $>50\%$ thời gian, khiến một số kênh biến thiên cục bộ có $\text{MAD}_j$ cực nhỏ (ví dụ $\text{MAD}(\texttt{TP2\_std}) \approx 2{,}8 \times 10^{-4}$, $\text{MAD}(\texttt{DV\_pressure\_std}) \approx 1{,}4 \times 10^{-4}$). Nếu gộp tuyến tính $\frac{1}{d}\sum_j r_j$ hoặc $\max_j r_j$, một chu kỳ nạp bình thường tạo $r_j \sim 10^4$ sẽ lấn át hoàn toàn $34$ đặc trưng còn lại.
 
 Để khắc phục, hệ thống xác định tập đặc trưng hoạt động $\mathcal{A} = \{j : \text{MAD}_j > 0\}$ (loại cột hằng thay vì chia $\varepsilon$ nhỏ gây nổ số; trên MetroPT-3 có $|\mathcal{A}| = 35/35$) và áp dụng phép gộp nén đồng biến lõm theo trung bình logarit:
 \begin{equation}
-  c_j(\mathbf{x}) = \frac{\ln\!\left(1 + z_j(\mathbf{x})\right)}{|\mathcal{A}|} \quad (j \in \mathcal{A}), \qquad
-  O_{\text{MAD}}(\mathbf{x}) = \sum_{j \in \mathcal{A}} c_j(\mathbf{x}) = \frac{1}{|\mathcal{A}|}\sum_{j \in \mathcal{A}} \ln\!\left(1 + \frac{|x_j - m_j|}{\text{MAD}_j}\right).
+  c_j(\mathbf{z}) = \frac{\ln\!\left(1 + r_j(\mathbf{z})\right)}{|\mathcal{A}|} \quad (j \in \mathcal{A}), \qquad
+  O_{\text{MAD}}(\mathbf{z}) = \sum_{j \in \mathcal{A}} c_j(\mathbf{z}) = \frac{1}{|\mathcal{A}|}\sum_{j \in \mathcal{A}} \ln\!\left(1 + \frac{|z_j - m_j|}{\text{MAD}_j}\right).
 \end{equation}
 
-Hàm $\ln(1+z)$ kìm hãm xung đơn kênh cỡ $10^4$ xuống $\approx 9{,}2$, giữ tính hữu hạn, không âm, tất định (không phụ thuộc hạt giống ngẫu nhiên), đồng thời bảo toàn tính cộng tính chính xác cho bài toán giải thích: đóng góp của cảm biến $c$ là $C_c(\mathbf{x}) = \sum_{j \in \mathcal{J}_c} c_j(\mathbf{x})$ với $\sum_{c=1}^{7} C_c(\mathbf{x}) = O_{\text{MAD}}(\mathbf{x})$.
+Hàm $\ln(1+r)$ kìm hãm xung đơn kênh cỡ $10^4$ xuống $\approx 9{,}2$, giữ tính hữu hạn, không âm, tất định (không phụ thuộc hạt giống ngẫu nhiên), đồng thời bảo toàn tính cộng tính chính xác cho bài toán giải thích: đóng góp của cảm biến $c$ là $C_c(\mathbf{z}) = \sum_{j \in \mathcal{J}_c} c_j(\mathbf{z})$ với $\sum_{c=1}^{7} C_c(\mathbf{z}) = O_{\text{MAD}}(\mathbf{z})$.
 
 \subsection{Isolation Forest}
-\textbf{Nguyên lý thuật toán~\cite{liu2008iforest}:} Thay vì ước lượng mật độ phân phối chuẩn tắc, Isolation Forest khai thác tính chất hình học rằng các điểm bất thường vừa ít về số lượng vừa khác biệt về giá trị, nên dễ bị cô lập hơn bằng các siêu phẳng trực giao ngẫu nhiên. Mỗi cây cô lập (iTree) được dựng trên một mẫu con không hoàn lại kích thước $\psi$ từ $\mathbf{X}_{\text{ref}}$ bằng cách chọn ngẫu nhiên một chiều $q \in \{1,\dots,d\}$ và một ngưỡng chia $p \sim \mathcal{U}(\min x_q, \max x_q)$ cho tới khi mọi điểm bị cô lập hoặc đạt độ sâu tối đa $\lceil \log_2 \psi \rceil$.
+\textbf{Nguyên lý thuật toán~\cite{liu2008iforest}:} Thay vì ước lượng mật độ phân phối chuẩn tắc, Isolation Forest khai thác tính chất hình học rằng các điểm bất thường vừa ít về số lượng vừa khác biệt về giá trị, nên dễ bị cô lập hơn bằng các siêu phẳng trực giao ngẫu nhiên. Mỗi cây cô lập (iTree) được dựng trên một mẫu con không hoàn lại kích thước $\psi$ từ $\mathbf{Z}_{\text{ref}}$ bằng cách chọn ngẫu nhiên một chiều $q \in \{1,\dots,d\}$ và một ngưỡng chia $p \sim \mathcal{U}(\min z_q, \max z_q)$ cho tới khi mọi điểm bị cô lập hoặc đạt độ sâu tối đa $\lceil \log_2 \psi \rceil$.
 
-Độ dài đường đi $h(\mathbf{x})$ của điểm $\mathbf{x}$ từ gốc đến lá chứa $n_{\text{leaf}}$ điểm được hiệu chỉnh bằng độ dài đường đi trung bình của tìm kiếm thất bại trên cây tìm kiếm nhị phân (BST):
+Độ dài đường đi $h(\mathbf{z})$ của điểm $\mathbf{z}$ từ gốc đến lá chứa $n_{\text{leaf}}$ điểm được hiệu chỉnh bằng độ dài đường đi trung bình của tìm kiếm thất bại trên cây tìm kiếm nhị phân (BST):
 \begin{equation}
   c(n) = \begin{cases}
     2 H(n-1) - \dfrac{2(n-1)}{n} & \text{nếu } n > 2, \\
@@ -475,41 +477,41 @@ Hàm $\ln(1+z)$ kìm hãm xung đơn kênh cỡ $10^4$ xuống $\approx 9{,}2$, 
 
 Điểm bất thường chuẩn hóa trên rừng gồm $T$ cây là:
 \begin{equation}
-  O_{\text{IF}}(\mathbf{x}) = 2^{-\frac{E[h(\mathbf{x})]}{c(\psi)}} \in (0, 1], \qquad E[h(\mathbf{x})] = \frac{1}{T}\sum_{t=1}^{T} h_t(\mathbf{x}).
+  O_{\text{IF}}(\mathbf{z}) = 2^{-\frac{E[h(\mathbf{z})]}{c(\psi)}} \in (0, 1], \qquad E[h(\mathbf{z})] = \frac{1}{T}\sum_{t=1}^{T} h_t(\mathbf{z}).
 \end{equation}
 
-Khi $E[h(\mathbf{x})] \ll c(\psi)$ (điểm bị cô lập rất sớm), $O_{\text{IF}}(\mathbf{x}) \to 1$; khi $E[h(\mathbf{x})] \approx c(\psi)$, $O_{\text{IF}}(\mathbf{x}) \approx 0{,}5$.
+Khi $E[h(\mathbf{z})] \ll c(\psi)$ (điểm bị cô lập rất sớm), $O_{\text{IF}}(\mathbf{z}) \to 1$; khi $E[h(\mathbf{z})] \approx c(\psi)$, $O_{\text{IF}}(\mathbf{z}) \approx 0{,}5$.
 
 \textbf{Thiết kế áp dụng cho MetroPT-3:}
 \begin{itemize}
   \item \textbf{Siêu tham số chuẩn bài báo:} $T = 100$ cây, kích thước mẫu con $\psi = 256$ lấy mẫu không hoàn lại, sử dụng toàn bộ $35$ đặc trưng để nắm bắt tương tác đa biến giữa áp suất, nhiệt độ và dòng điện (triển khai trên thư viện scikit-learn~\cite{pedregosa2011sklearn}).
-  \item \textbf{Bất biến co giãn tuyến tính:} Do phép chia $p \sim \mathcal{U}(\min, \max)$ chọn theo tỉ lệ vị trí trên từng chiều, mọi biến đổi affine $x_j' = a_j x_j + b_j$ ($a_j > 0$) không làm thay đổi cấu trúc cây; do đó không cần bộ chuẩn hóa dữ liệu.
-  \item \textbf{Đồng bộ chiều điểm và kiểm soát ngẫu nhiên:} Đổi dấu hàm điểm mật độ của rừng cô lập để khớp chính xác công thức $O_{\text{IF}}(\mathbf{x}) \in (0, 1]$ (càng cao càng bất thường); không dùng tham số tỷ lệ ngoại lai mặc định vì ngưỡng được xác định độc lập từ tập calibration. Khảo sát độ ổn định trên $3$ seed $\{42, 7, 123\}$ trên Fold 1 và chốt seed $42$ cho Fold 2.
+  \item \textbf{Bất biến co giãn tuyến tính:} Do phép chia $p \sim \mathcal{U}(\min, \max)$ chọn theo tỉ lệ vị trí trên từng chiều, mọi biến đổi affine $z_j' = a_j z_j + b_j$ ($a_j > 0$) không làm thay đổi cấu trúc cây; do đó không cần bộ chuẩn hóa dữ liệu.
+  \item \textbf{Đồng bộ chiều điểm và kiểm soát ngẫu nhiên:} Đổi dấu hàm điểm mật độ của rừng cô lập để khớp chính xác công thức $O_{\text{IF}}(\mathbf{z}) \in (0, 1]$ (càng cao càng bất thường); không dùng tham số tỷ lệ ngoại lai mặc định vì ngưỡng được xác định độc lập từ tập calibration. Khảo sát độ ổn định trên $3$ seed $\{42, 7, 123\}$ trên Fold 1 và chốt seed $42$ cho Fold 2.
 \end{itemize}
 
 \subsection{ECOD cố định tham chiếu (Empirical Cumulative Distribution-based Outlier Detection)}
 \textbf{Nguyên lý thuật toán~\cite{li2022ecod}:} ECOD ước lượng xác suất nằm ở đuôi phân phối của từng đặc trưng một cách phi tham số thông qua hàm phân phối tích lũy thực nghiệm (ECDF) đuôi trái và đuôi phải, sau đó tính tổng tự thông tin (negative log-likelihood) giả định độc lập từng chiều.
 
-\textbf{Thiết kế áp dụng cho MetroPT-3:} Trong cách cài đặt phổ biến (như PyOD), ECOD ước lượng ECDF trực tiếp trên batch truy vấn, gây ra rò rỉ thông tin tương lai và làm điểm số của một mốc thời gian thay đổi theo kích thước batch. Để loại bỏ hoàn toàn hiện tượng này, nhóm thiết kế phiên bản Fixed-Reference ECOD đóng băng ma trận tham chiếu đã sắp xếp theo từng cột từ $\mathbf{X}_{\text{ref}} \in \R^{N \times 35}$ lúc huấn luyện để chấm độc lập từng mốc thời gian với độ phức tạp $O(d \log N)$ qua tìm kiếm nhị phân:
+\textbf{Thiết kế áp dụng cho MetroPT-3:} Trong cách cài đặt phổ biến (như PyOD), ECOD ước lượng ECDF trực tiếp trên batch truy vấn, gây ra rò rỉ thông tin tương lai và làm điểm số của một mốc thời gian thay đổi theo kích thước batch. Để loại bỏ hoàn toàn hiện tượng này, nhóm thiết kế phiên bản Fixed-Reference ECOD đóng băng ma trận tham chiếu đã sắp xếp theo từng cột từ $\mathbf{Z}_{\text{ref}} \in \R^{N \times 35}$ lúc huấn luyện để chấm độc lập từng mốc thời gian với độ phức tạp $O(d \log N)$ qua tìm kiếm nhị phân:
 \begin{enumerate}
   \item \textbf{ECDF hai đuôi (xử lý đồng hạng bao gồm cả hai phía):}
   \begin{equation}
-    \hat{F}_{L,j}(x_j) = \frac{1}{N}\sum_{i=1}^{N} \ind(X_{\text{ref},i,j} \le x_j), \qquad
-    \hat{F}_{R,j}(x_j) = \frac{1}{N}\sum_{i=1}^{N} \ind(X_{\text{ref},i,j} \ge x_j).
+    \hat{F}_{L,j}(z_j) = \frac{1}{N}\sum_{i=1}^{N} \ind(Z_{\text{ref},i,j} \le z_j), \qquad
+    \hat{F}_{R,j}(z_j) = \frac{1}{N}\sum_{i=1}^{N} \ind(Z_{\text{ref},i,j} \ge z_j).
   \end{equation}
-  \item \textbf{Sàn xác suất $\varepsilon = \frac{1}{N+1}$} tránh $-\ln(0)$ khi $x_j$ vượt ra ngoài miền quan sát của tập huấn luyện:
+  \item \textbf{Sàn xác suất $\varepsilon = \frac{1}{N+1}$} tránh $-\ln(0)$ khi $z_j$ vượt ra ngoài miền quan sát của tập huấn luyện:
   \begin{equation}
-    L_j(x_j) = -\ln\max\!\big(\hat{F}_{L,j}(x_j),\, \varepsilon\big), \qquad
-    R_j(x_j) = -\ln\max\!\big(\hat{F}_{R,j}(x_j),\, \varepsilon\big).
+    L_j(z_j) = -\ln\max\!\big(\hat{F}_{L,j}(z_j),\, \varepsilon\big), \qquad
+    R_j(z_j) = -\ln\max\!\big(\hat{F}_{R,j}(z_j),\, \varepsilon\big).
   \end{equation}
-  \item \textbf{Nhánh chọn đuôi theo độ lệch mẫu $\gamma_j$ trên $\mathbf{X}_{\text{ref}}$ (phương sai mẫu không chệch):}
+  \item \textbf{Nhánh chọn đuôi theo độ lệch mẫu $\gamma_j$ trên $\mathbf{Z}_{\text{ref}}$ (phương sai mẫu không chệch):}
   \begin{equation}
-    \gamma_j = \frac{\frac{1}{N}\sum_{i=1}^N (X_{\text{ref},i,j} - \bar{X}_j)^3}{\left(\frac{1}{N-1}\sum_{i=1}^N (X_{\text{ref},i,j} - \bar{X}_j)^2\right)^{3/2}}, \qquad
-    A_j(x_j) = \begin{cases} L_j(x_j) & \text{nếu } \gamma_j < 0, \\ R_j(x_j) & \text{nếu } \gamma_j \ge 0. \end{cases}
+    \gamma_j = \frac{\frac{1}{N}\sum_{i=1}^N (Z_{\text{ref},i,j} - \bar{Z}_j)^3}{\left(\frac{1}{N-1}\sum_{i=1}^N (Z_{\text{ref},i,j} - \bar{Z}_j)^2\right)^{3/2}}, \qquad
+    A_j(z_j) = \begin{cases} L_j(z_j) & \text{nếu } \gamma_j < 0, \\ R_j(z_j) & \text{nếu } \gamma_j \ge 0. \end{cases}
   \end{equation}
   \item \textbf{Điểm bất thường tổng hợp và phân rã cảm biến:}
   \begin{equation}
-    O_{\text{ECOD}}(\mathbf{x}) = \max\!\left\{ \sum_{j=1}^{35} L_j(x_j),\; \sum_{j=1}^{35} R_j(x_j),\; \sum_{j=1}^{35} A_j(x_j) \right\}.
+    O_{\text{ECOD}}(\mathbf{z}) = \max\!\left\{ \sum_{j=1}^{35} L_j(z_j),\; \sum_{j=1}^{35} R_j(z_j),\; \sum_{j=1}^{35} A_j(z_j) \right\}.
   \end{equation}
 \end{enumerate}
 
@@ -520,37 +522,38 @@ Nhờ bất biến với mọi phép biến đổi đơn điệu tăng theo từ
 
 \textbf{Thiết kế áp dụng cho MetroPT-3:}
 \begin{itemize}
-  \item \textbf{Chia theo thời gian chống rò rỉ nội bộ:} Giữ nguyên thứ tự thời gian của $\mathcal{Z}_{\text{ref}}$; dùng $80\%$ đầu để chuẩn hóa theo phương sai chuẩn ($\tilde{x}_j = (x_j - \mu_j)/\sigma_j$, cột hằng đặt $\sigma_j = 1$) và tối ưu trọng số, còn $20\%$ cuối dùng riêng làm tập giữ lại (holdout) cho dừng sớm (tối đa $200$ epoch, dừng sau $15$ epoch không cải thiện tối thiểu $10^{-6}$). Tuyệt đối không dùng tập calibration hay validation để dừng sớm.
+  \item \textbf{Chia theo thời gian chống rò rỉ nội bộ:} Giữ nguyên thứ tự thời gian của $\mathcal{Z}_{\text{ref}}$; dùng $80\%$ đầu để chuẩn hóa theo phương sai chuẩn ($\tilde{z}_j = (z_j - \mu_j)/\sigma_j$, cột hằng đặt $\sigma_j = 1$) và tối ưu trọng số, còn $20\%$ cuối dùng riêng làm tập giữ lại (holdout) cho dừng sớm (tối đa $200$ epoch, dừng sau $15$ epoch không cải thiện tối thiểu $10^{-6}$). Tuyệt đối không dùng tập calibration hay validation để dừng sớm.
   \item \textbf{Kiến trúc đối xứng thắt cổ chai:} Bộ mã hóa $35 \to 24 \to 8$ và bộ giải mã $8 \to 24 \to 35$, hàm kích hoạt $\text{ReLU}(u) = \max(0, u)$ ở $3$ lớp ẩn, đầu ra tuyến tính (triển khai trên PyTorch~\cite{paszke2019pytorch}):
   \begin{equation}
-    \hat{\tilde{\mathbf{x}}} = g_\psi(f_\phi(\tilde{\mathbf{x}})), \qquad
-    \mathcal{L}(\phi,\psi) = \frac{1}{|\mathcal{B}|}\sum_{\tilde{\mathbf{x}} \in \mathcal{B}} \frac{1}{35}\left\| \tilde{\mathbf{x}} - \hat{\tilde{\mathbf{x}}} \right\|_2^2.
+    \hat{\tilde{\mathbf{z}}} = g_\psi(f_\phi(\tilde{\mathbf{z}})), \qquad
+    \mathcal{L}(\phi,\psi) = \frac{1}{|\mathcal{B}|}\sum_{\tilde{\mathbf{z}} \in \mathcal{B}} \frac{1}{35}\left\| \tilde{\mathbf{z}} - \hat{\tilde{\mathbf{z}}} \right\|_2^2.
   \end{equation}
   Tối ưu bằng Adam ($\eta = 10^{-3}$, kích thước lô tối đa $256$, không suy giảm trọng số, độ chính xác dấu phẩy động 64-bit trên CPU đơn luồng tất định).
   \item \textbf{Điểm bất thường và giải thích sai số cảm biến:}
   \begin{equation}
-    O_{\text{AE}}(\mathbf{x}) = \frac{1}{35}\sum_{j=1}^{35} \left(\tilde{x}_j - \hat{\tilde{x}}_j\right)^2 = \frac{1}{7}\sum_{c=1}^{7} e_c(\mathbf{x}), \qquad
-    e_c(\mathbf{x}) = \frac{1}{5}\sum_{j \in \mathcal{J}_c} \left(\tilde{x}_j - \hat{\tilde{x}}_j\right)^2.
+    O_{\text{AE}}(\mathbf{z}) = \frac{1}{35}\sum_{j=1}^{35} \left(\tilde{z}_j - \hat{\tilde{z}}_j\right)^2 = \frac{1}{7}\sum_{c=1}^{7} e_c(\mathbf{z}), \qquad
+    e_c(\mathbf{z}) = \frac{1}{5}\sum_{j \in \mathcal{J}_c} \left(\tilde{z}_j - \hat{\tilde{z}}_j\right)^2.
   \end{equation}
-  Trung bình $7$ sai số cảm biến $e_c(\mathbf{x})$ bằng chính xác $O_{\text{AE}}(\mathbf{x})$, phục vụ trực tiếp cho bài toán giải thích sự cố.
+  Trung bình $7$ sai số cảm biến $e_c(\mathbf{z})$ bằng chính xác $O_{\text{AE}}(\mathbf{z})$, phục vụ trực tiếp cho bài toán giải thích sự cố.
 \end{itemize}
 
 \subsection{Tổng hợp đối chiếu lý thuyết và các quyết định thiết kế}
-Bảng~\ref{tab:model_comparison} đối chiếu đặc tính của bốn mô hình; Bảng~\ref{tab:decisions} tóm tắt các quyết định kiến trúc quan trọng xuyên suốt dự án.
+Bảng~\ref{tab:model_comparison} đối chiếu đặc tính và siêu tham số chính của bốn mô hình; Bảng~\ref{tab:decisions} tóm tắt các quyết định kiến trúc quan trọng xuyên suốt dự án.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{So sánh đặc tính và triển khai của bốn thuật toán trên MetroPT-3.}
+\setlength{\tabcolsep}{4pt}
+\caption{So sánh họ mô hình, đặc tính và siêu tham số triển khai của bốn thuật toán trên MetroPT-3.}
 \label{tab:model_comparison}
-\begin{tabularx}{\textwidth}{@{}lccccX@{}}
+\begin{tabularx}{\textwidth}{@{}llcccX@{}}
 \toprule
-\textbf{Mô hình} & \textbf{Đa biến?} & \textbf{Scaler} & \textbf{Tất định} & \textbf{Thư viện} & \textbf{Đặc điểm chính} \\
+\textbf{Mô hình} & \textbf{Họ tiếp cận} & \textbf{Đa biến} & \textbf{Scaler} & \textbf{Tất định} & \textbf{Siêu tham số \& đặc điểm chính} \\
 \midrule
-MAD & Không (độc lập) & Không & Có & NumPy & Trung vị + MAD vững; nén $\ln(1+z)$ tránh nổ kênh nghỉ; cộng tính chính xác. \\
-ECOD & Không (độc lập) & Không & Có & NumPy & ECDF cố định trên train + chọn đuôi theo skewness $\gamma_j$; bất biến đơn điệu. \\
-Isolation Forest & Có (cây chia) & Không & Seed 42 & scikit-learn & Độ sâu cô lập $2^{-E[h]/c(\psi)}$; nắm bắt tương tác đa biến, bất biến affine. \\
-Autoencoder & Có (phi tuyến) & Standard & Seed 42 & PyTorch & Nén đa tạp $35\!\to\!24\!\to\!8\!\to\!24\!\to\!35$; MSE không gian chuẩn hóa; nhạy với dịch phân phối. \\
+MAD & Thống kê (baseline) & Không & Không & Có & $b=1{,}4826$, nén $\ln(1+r)$ trên $|\mathcal{A}|=35$ (NumPy); cộng tính chính xác. \\
+ECOD & Phi tham số (ECDF) & Không & Không & Có & Không siêu tham số; ECDF cố định trên train, $\varepsilon=\frac{1}{N+1}$ (NumPy); bất biến đơn điệu. \\
+Isolation Forest & ML dựa trên cây & Có & Không & Seed 42 & $T=100$ cây, $\psi=256$, không hoàn lại (scikit-learn); bất biến affine. \\
+Autoencoder & Học sâu tái tạo & Có & Standard & Seed 42 & $35\!\to\!24\!\to\!8\!\to\!24\!\to\!35$, ReLU, Adam ($\eta=10^{-3}$, batch $256$, patience $15$, PyTorch). \\
 \bottomrule
 \end{tabularx}
 \end{table}
