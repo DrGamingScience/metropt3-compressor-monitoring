@@ -127,7 +127,7 @@
 % =========================================================================
 \pagenumbering{roman}
 \setcounter{page}{1}
-{\setlength{\parskip}{0pt}\setstretch{1.02}\tableofcontents}
+{\setlength{\parskip}{0pt}\setstretch{1.00}\setcounter{tocdepth}{2}\tableofcontents}
 \clearpage
 \phantomsection
 \addcontentsline{toc}{section}{Danh mục hình vẽ}
@@ -182,6 +182,7 @@ UCI & University of California, Irvine & Kho dữ liệu Học máy UCI \\
   \item \textbf{Dữ liệu và đặc trưng:} Bộ dữ liệu MetroPT-3~\cite{veloso2022metropt3} ($1.516.948$ bản ghi, $7$ cảm biến analog), được lọc các đoạn cảm biến bị đứng (flatline $\ge 30$ phút) và trích xuất thành vector $\mathbf{z}_t \in \R^{35}$ trên cửa sổ lùi nhân quả $5$ phút, bước trượt $1$ phút theo giao thức 2-fold Expanding Window theo thứ tự thời gian.
   \item \textbf{Các mô hình học máy đối sánh:} Bốn phương pháp thuộc ba họ tiếp cận được đánh giá trên cùng một hợp đồng dữ liệu và bộ chấm chung với quy tắc cảnh báo nhân quả $m/k$: (1) \emph{Thống kê / phi tham số}: MAD (baseline) và ECOD cố định tham chiếu; (2) \emph{Học máy dựa trên cây}: Isolation Forest; (3) \emph{Học sâu tái tạo}: Autoencoder.
   \item \textbf{Kết quả và mô hình khuyến nghị:} Trên tập kiểm thử khóa Fold 2 (đánh giá hồi cứu với $2$ sự cố \texttt{E03}, \texttt{E04}) và tập kiểm chứng ổn định tháng 8 không có sự cố được ghi nhận ($25{,}31$ ngày), Isolation Forest (seed 42) đạt $F_1$ cao nhất ($0{,}8493$; $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04}. ECOD cố định tham chiếu đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'/6'$) và hoàn toàn tất định, nên được khuyến nghị để kiểm chứng trong triển khai thử nghiệm.
+  \item \textbf{Ứng dụng trình diễn.} Nhóm xây dựng ứng dụng Streamlit để chạy bốn mô hình trên dữ liệu lịch sử, đối chiếu cảnh báo với thời điểm xảy ra sự cố và so sánh độ trễ phát hiện với $F_1$ theo phút.
 \end{itemize}
 
 \clearpage
@@ -200,7 +201,7 @@ Khác với cách đánh giá tách rời từng mô hình hoặc chọn ngưỡ
   \item \textbf{Chọn quy tắc cảnh báo:} Nhóm thử bốn phân vị và ba quy tắc $m/k$ trên Fold 1. Trong các cấu hình giúp cả bốn mô hình phát hiện đủ hai sự cố, $q=0{,}90$ và $5/10$ cho $F_1$ trung bình cao nhất ($0{,}5269$). Nhóm giữ quy tắc này cho Fold 2.
 \end{enumerate}
 
-Nội dung báo cáo được tổ chức thành 7 chương: Chương 1 trình bày đặt vấn đề, phát biểu bài toán học máy, các nghiên cứu liên quan và kết quả khảo sát, làm sạch dữ liệu MetroPT-3; Chương 2 xây dựng mô hình hóa toán học và hệ thống độ đo đánh giá; Chương 3 trình bày nguyên lý và thiết kế áp dụng của bốn thuật toán; Chương 4 và Chương 5 báo cáo chi tiết thực nghiệm Giai đoạn 1 (Fold 1) và Giai đoạn 2 (Fold 2, tháng 8 không có sự cố được ghi nhận và chẩn đoán cảm biến); Chương 6 tổng kết kết luận chính, hạn chế và hướng phát triển; Chương 7 nêu phân công thực hiện và liên kết kho mã nguồn. Phiên bản kèm ứng dụng trình diễn đã vượt qua $203$ ca kiểm thử tự động. Phụ lục A và B trình bày cách kiểm chứng và chạy thử.
+Nội dung báo cáo được tổ chức thành 7 chương: Chương 1 trình bày đặt vấn đề, phát biểu bài toán học máy, các nghiên cứu liên quan và kết quả khảo sát, làm sạch dữ liệu MetroPT-3; Chương 2 xây dựng mô hình hóa toán học và hệ thống độ đo đánh giá; Chương 3 trình bày nguyên lý và thiết kế áp dụng của bốn thuật toán; Chương 4 và Chương 5 báo cáo chi tiết thực nghiệm Giai đoạn 1 (Fold 1) và Giai đoạn 2 (Fold 2, tháng 8, chẩn đoán cảm biến và ứng dụng Streamlit); Chương 6 tổng kết kết luận chính, hạn chế và hướng phát triển; Chương 7 nêu phân công thực hiện và liên kết kho mã nguồn. Phiên bản kèm ứng dụng trình diễn đã vượt qua $203$ ca kiểm thử tự động. Phụ lục A và B trình bày cách kiểm chứng và chạy thử.
 
 \clearpage
 \pagenumbering{arabic}
@@ -749,7 +750,7 @@ Autoencoder (seed 42) & 211 & 0,58\% & 61 & 2,41 \\
 \end{table}
 
 \clearpage
-\subsection{Demo đầu-cuối và giải thích đóng góp cảm biến trên sự cố \texttt{E01}}
+\subsection{Phân tích đóng góp cảm biến trên sự cố \texttt{E01}}
 Để minh họa khả năng vận hành thực tế từ dữ liệu thô đến chẩn đoán cảm biến, nhóm đối chiếu $360$ phút hợp lệ gần nhất trước \texttt{E01} với giai đoạn trong sự cố:
 \begin{itemize}
   \item \textbf{Biến động đặc trưng vật lý:} Xét trung vị các giá trị trung bình trong cửa sổ, áp suất TP2 tăng từ $-0{,}015$ lên $8{,}624$ bar, H1 giảm từ $8{,}742$ xuống $-0{,}008$ bar và DV\_pressure tăng từ $-0{,}025$ lên $1{,}904$ bar. Nhiệt độ dầu tăng $21{,}02^\circ\text{C}$ và dòng điện động cơ tăng từ $0{,}042$ lên $5{,}665$ A.
@@ -770,7 +771,7 @@ Autoencoder (seed 42) & 211 & 0,58\% & 61 & 2,41 \\
 \label{fig:demo_e01_attr}
 \end{figure}
 
-Quy trình chạy dự đoán trên toàn bộ tập kiểm thử và đối chiếu từng sự cố được trình bày ở Phụ lục~\hyperref[app:streamlit]{B}.
+Mục~\ref{sec:streamlit} trình bày cách đối chiếu đóng góp cảm biến với các cảnh báo trên giao diện Streamlit.
 
 \subsection{Phân tích mở rộng và chẩn đoán sau khóa}
 Các thí nghiệm phụ dưới đây giữ nguyên hoàn toàn bảng kết quả khóa ở Mục~5.1 và nhằm lý giải hành vi của từng detector trên Fold 2 (các số liệu ablation này là phân tích chẩn đoán mở rộng sau khóa, tách biệt với quy trình đánh giá chính thức):
@@ -802,15 +803,71 @@ Isolation Forest & 123 & 0,810 & 0,934 & 0,38 & 1/2 & $0'$ / Bỏ sót \\
 \end{table}
 
 \clearpage
+\subsection{Xây dựng và trình diễn ứng dụng phát hiện bất thường}
+\label{sec:streamlit}
+\captionsetup{hypcap=false}
+\subsubsection{Mục tiêu và kiến trúc ứng dụng}
+Trên Fold 2, Isolation Forest đạt $F_1$ cao nhất ở seed 42. Liệu mô hình này cũng phát hiện sớm nhất từng sự cố? Để trả lời, nhóm xây dựng ứng dụng Streamlit cho phép theo dõi từng phút cảnh báo bên cạnh các chỉ số tổng hợp trong Bảng~\ref{tab:fold2_results}.
+
+Giao diện trong \texttt{streamlit\_app.py} nhận lựa chọn tập đánh giá và mô hình. Mô-đun \texttt{src/dashboard.py} gọi các hàm trích xuất đặc trưng, chấm điểm và đánh giá dùng trong thực nghiệm. Ứng dụng kiểm tra mã SHA256 của cấu hình mô hình và tệp điểm hiệu chỉnh trước khi nạp mô hình. Tab 03 tính lại dự đoán từ CSV gốc. Tab 02 và 04 đọc kết quả đã lưu để người dùng đối chiếu.
+
+\subsubsection{Khảo sát dữ liệu và lựa chọn cấu hình}
+Tab 01 đặt tín hiệu của từng cảm biến lên trục thời gian và tô màu khoảng sự cố đã ghi nhận. Ví dụ, áp suất TP3 dao động theo chu kỳ trước \texttt{E04}, sau đó giảm dần trong vùng màu vàng. Với mỗi phút hợp lệ, ứng dụng tính năm thống kê trên từng kênh từ cửa sổ $[t-5\text{ phút},t)$, tạo thành $35$ đặc trưng.
+
+\begin{center}
+\includegraphics[width=0.93\linewidth]{demo/streamlit/tab1.png}
+\captionof{figure}{Tab 01. Áp suất TP3 quanh E04 và các khoảng thời gian dùng trong hai fold.}
+\end{center}
+
+Bảng thời gian dưới biểu đồ cho thấy tập huấn luyện mở rộng từ Fold 1 sang Fold 2. Các cửa sổ huấn luyện chạm sự cố đã ghi nhận bị loại khỏi tập tham chiếu. Phụ lục~\hyperref[app:streamlit]{B} hướng dẫn cài đặt và chạy thử.
+
+\clearpage
+\textbf{Từ thẩm định đến kiểm thử.} Tab 02 tổng hợp $12$ cặp phân vị và quy tắc cảnh báo đã thử trên \texttt{E01} và \texttt{E02}. Biểu đồ thể hiện $F_1$ trung bình của bốn mô hình. Bảng bên cạnh cho biết số đợt báo giả mỗi ngày cao nhất và số sự cố ít nhất mà một mô hình phát hiện được ở từng cấu hình.
+
+\begin{center}
+\includegraphics[width=0.97\linewidth]{demo/streamlit/tab2.png}
+\captionof{figure}{Tab 02. Tra cứu 12 cấu hình trên tập thẩm định gồm E01 và E02.}
+\end{center}
+
+Tại $q=0{,}90$, chuyển từ $1/1$ sang $5/10$ giúp giảm mức báo giả cao nhất từ $28{,}01$ xuống $10{,}10$ đợt/ngày. Cả bốn mô hình vẫn phát hiện đủ hai sự cố. Trong nhóm cấu hình thỏa điều kiện này, $5/10$ tại $q=0{,}90$ cho $F_1$ trung bình cao nhất ($0{,}5269$).
+
+Thao tác trên tab 02 chỉ thay đổi bảng tra cứu. Khi chuyển sang Fold 2, nhóm giữ quy tắc trên, huấn luyện lại từng mô hình trên $118.854$ phút tham chiếu và tính ngưỡng riêng từ $13.378$ phút hiệu chỉnh. Nhờ vậy, mỗi mô hình có ngưỡng phù hợp với thang điểm sau khi huấn luyện lại.
+
+\clearpage
+\subsubsection{Chạy dự đoán và trực quan hóa cảnh báo}
+Tab 03 cho phép chọn toàn bộ tập kiểm thử tháng 6--7 hoặc tập kiểm chứng tháng 8. Với mỗi mô hình, ứng dụng tính điểm trên các phút hợp lệ, áp dụng ngưỡng và quy tắc $5/10$, rồi đối chiếu chuỗi cảnh báo với nhãn sự cố. Trên Fold 2, $67.912$ trong số $87.840$ phút đủ điều kiện để chấm điểm.
+
+\begin{center}
+\includegraphics[width=0.94\linewidth,trim=0 0 0 520,clip]{demo/streamlit/tab3.png}
+\captionof{figure}{Tab 03. Kết quả Fold 2 và cảnh báo của ECOD quanh sự cố E04.}
+\end{center}
+
+Các điểm đỏ là những phút cảnh báo. Trên \texttt{E04}, vùng vàng bắt đầu lúc 14 giờ 30 ngày 15/07. ECOD báo lúc 14 giờ 36, còn Isolation Forest (seed 42) báo lúc 16 giờ 56. Độ trễ lần lượt là $6$ và $146$ phút. Người dùng có thể phóng to từng sự cố sau khi dự đoán. Bảng chỉ số và tệp CSV vẫn phản ánh toàn bộ tập đã chọn.
+
+\clearpage
+\subsubsection{So sánh và giải thích kết quả}
+Trên \texttt{E03}, thứ tự phát hiện đảo lại. Isolation Forest báo ngay phút đầu, còn ECOD trễ $44$ phút. Vì \texttt{E03} chiếm $91{,}4\%$ số phút dương hợp lệ, Isolation Forest vẫn đạt $F_1$ cao hơn dù báo muộn hơn trên \texttt{E04}. Tab 04 đặt kết quả hai fold cạnh nhau và cho phép xem đóng góp của bảy cảm biến vào điểm MAD hoặc sai số tái tạo Autoencoder.
+
+\begin{center}
+\includegraphics[width=0.92\linewidth]{demo/streamlit/tab4.png}
+\captionof{figure}{Tab 04. So sánh $F_1$ giữa hai fold và đóng góp của từng cảm biến vào điểm MAD trên E04.}
+\end{center}
+
+Trên tháng 8, ứng dụng dùng lại mô hình và ngưỡng Fold 2. ECOD phát sinh $8$ đợt báo giả trong $36.450$ phút hợp lệ, tương ứng $0{,}32$ đợt/ngày. Do không có sự cố được ghi nhận, tập này chỉ giúp đánh giá gánh nặng báo giả.
+
+\subsubsection{Phạm vi và giới hạn ứng dụng}
+Ứng dụng phát lại dữ liệu lịch sử và lọc đoạn cảm biến đứng ngoại tuyến. Hệ thống chưa kết nối với máy nén đang vận hành. So sánh với $360$ phút hợp lệ trước sự cố giúp giải thích điểm mô hình, nhưng chưa đủ để kết luận nguyên nhân vật lý của sự cố.
+
+\clearpage
 % =========================================================================
 % CHAPTER 6: CONCLUSION, LIMITATIONS & FUTURE WORK
 % =========================================================================
 \section{Kết luận, Hạn chế và Hướng phát triển}
 
 \subsection{Kết luận chính và khuyến nghị mô hình}
-Đồ án đã xây dựng hoàn chỉnh pipeline phát hiện bất thường theo hướng học một lớp (\emph{One-class Anomaly Detection}) trên chuỗi thời gian đa biến cho hệ thống máy nén khí MetroPT-3, bao gồm kiểm định và làm sạch dữ liệu (lọc flatline $\ge 30$ phút), trích xuất $35$ đặc trưng nhân quả, giao thức 2-fold Expanding Window theo thứ tự thời gian và bộ chấm chung với quy tắc persistence $m/k$.
+Nhóm đã xây dựng quy trình phát hiện bất thường theo hướng học một lớp (\emph{One-class Anomaly Detection}) trên chuỗi thời gian đa biến cho hệ thống máy nén khí MetroPT-3, bao gồm kiểm định và làm sạch dữ liệu (lọc flatline $\ge 30$ phút), trích xuất $35$ đặc trưng nhân quả, giao thức 2-fold Expanding Window theo thứ tự thời gian và bộ chấm chung với quy tắc persistence $m/k$.
 
-Từ kết quả thực nghiệm đối sánh bốn mô hình thuộc ba họ tiếp cận (MAD, ECOD, Isolation Forest, Autoencoder), nhóm rút ra ba kết luận chính:
+Ứng dụng Streamlit cho phép chạy lại bốn mô hình từ dữ liệu gốc và kiểm tra từng cảnh báo trên cùng trục thời gian. Từ kết quả đối sánh, nhóm rút ra ba kết luận chính:
 \begin{enumerate}
   \item \textbf{Hiệu quả của bộ lọc cảnh báo:} Giữ nguyên tiền xử lý và $q=0{,}90$, chuyển từ $1/1$ sang $5/10$ giúp giảm gần $2{,}8\times$ tỷ lệ báo giả xấu nhất trên Fold 1 đồng thời tăng $F_1$ trung bình từ $0{,}4156$ lên $0{,}5269$ mà không làm mất sự cố.
   \item \textbf{Đề xuất mô hình thử nghiệm:} Trên tập kiểm thử Fold 2 (seed 42), Isolation Forest đạt $F_1$ cao nhất ($0{,}8493$, $0{,}57$ FA/ngày), nhưng nhạy theo hạt giống ngẫu nhiên ở sự cố ngắn \texttt{E04} (seed $123$ bỏ sót \texttt{E04}). Trong khi đó, ECOD cố định tham chiếu đạt $F_1 = 0{,}7925$ ($0{,}64$ FA/ngày trên Fold 2; $0{,}32$ FA/ngày trên tháng 8 không có sự cố được ghi nhận), phát hiện đủ $2/2$ sự cố với độ trễ cân bằng ($44'$ ở \texttt{E03}, $6'$ ở \texttt{E04}), và cho kết quả tất định. Với hai sự cố kiểm thử, nhóm đề xuất ưu tiên kiểm chứng ECOD trong triển khai thử nghiệm và đánh giá thêm trên các sự cố mới.
@@ -835,7 +892,7 @@ Từ kết quả thực nghiệm đối sánh bốn mô hình thuộc ba họ ti
 
 \subsection{Liên kết kho mã nguồn}
 \begin{itemize}
-  \item \textbf{Kho mã nguồn GitHub:} \href{https://github.com/DrGamingScience/metropt3-compressor-monitoring}{\texttt{DrGamingScience/metropt3-compressor-monitoring}} (mã nguồn, các ca kiểm thử tự động, tài liệu thiết kế từng mô hình, biểu đồ trực quan và bảng kết quả thực nghiệm).
+  \item \textbf{Kho mã nguồn GitHub:} \href{https://github.com/DrGamingScience/metropt3-compressor-monitoring}{\texttt{DrGamingScience/metropt3-compressor-monitoring}}. Báo cáo và mã nguồn ứng dụng nằm trên nhánh \href{https://github.com/DrGamingScience/metropt3-compressor-monitoring/tree/feature/streamlit-report}{\texttt{feature/streamlit-report}}.
   \item \textbf{Gói kết quả thực nghiệm 2-fold:} Toàn bộ gói bàn giao kết quả huấn luyện và đánh giá 2-fold cho cả bốn mô hình (MAD, ECOD, Isolation Forest và Autoencoder) được lưu trữ kèm mã kiểm tra toàn vẹn SHA256 trên mục Releases của kho mã nguồn.
 \end{itemize}
 
@@ -936,15 +993,12 @@ Toàn bộ thí nghiệm được tái lập từ đầu trên môi trường s�
 
 \clearpage
 \phantomsection
-\subsection*{Phụ lục B. Trình diễn ứng dụng phát hiện bất thường}
-\addcontentsline{toc}{subsection}{Phụ lục B. Trình diễn ứng dụng phát hiện bất thường}
+\subsection*{Phụ lục B. Cài đặt và hướng dẫn sử dụng ứng dụng}
+\addcontentsline{toc}{subsection}{Phụ lục B. Cài đặt và hướng dẫn sử dụng ứng dụng}
 \label{app:streamlit}
-\captionsetup{hypcap=false}
 
-Sau buổi báo cáo trên lớp, nhóm bổ sung ứng dụng Streamlit để người đọc có thể chạy lại các mô hình trên dữ liệu MetroPT-3 và kiểm tra từng cảnh báo. Một câu hỏi xuyên suốt phần trình diễn là liệu mô hình có $F_1$ cao nhất có phát hiện nhanh nhất cả hai sự cố hay không.
-
-\subsubsection*{B.1. Chuẩn bị dữ liệu và khởi động}
-Dùng Python 3.13 trong môi trường ảo riêng. Tại thư mục gốc của phiên bản mã nguồn có \texttt{streamlit\_app.py}, tải bốn gói \texttt{*-issue-24-2fold-v1.zip} từ \href{https://github.com/DrGamingScience/metropt3-compressor-monitoring/releases}{\textbf{GitHub Releases}} vào \texttt{outputs/releases/}. Giữ nguyên tên tệp. Trên máy mới, chạy năm lệnh sau trong môi trường đã kích hoạt. Máy đã chuẩn bị sẵn chỉ cần lệnh cuối.
+\subsubsection*{B.1. Chuẩn bị và khởi động}
+Tải mã nguồn nhánh \href{https://github.com/DrGamingScience/metropt3-compressor-monitoring/tree/feature/streamlit-report}{\texttt{feature/streamlit-report}} và mở thư mục gốc của dự án. Dùng Python 3.13 trong môi trường ảo riêng. Tải bốn gói \texttt{*-issue-24-2fold-v1.zip} từ \href{https://github.com/DrGamingScience/metropt3-compressor-monitoring/releases}{\textbf{GitHub Releases}} vào \texttt{outputs/releases/}. Giữ nguyên tên tệp. Trên máy mới, chạy năm lệnh sau trong môi trường đã kích hoạt. Máy đã chuẩn bị sẵn chỉ cần lệnh cuối.
 
 {\small
 \begin{verbatim}
@@ -955,47 +1009,16 @@ python -c "from scripts.issue9_validation import unpack; unpack()"
 python -m streamlit run streamlit_app.py --server.address 127.0.0.1
 \end{verbatim}
 }
-Mở địa chỉ cục bộ do Streamlit hiển thị, thường là \url{http://127.0.0.1:8501}. Chọn \textbf{Hướng dẫn demo} ở đầu trang. Trong tab \textbf{01}, chọn \texttt{E04} và cảm biến \texttt{TP3}. Quan sát áp suất trước và trong vùng vàng, rồi mở mục \emph{Từ tín hiệu gốc đến 35 đặc trưng} để xem các cửa sổ hợp lệ.
+Mở địa chỉ do Streamlit hiển thị, thường là \url{http://127.0.0.1:8501}. Mục \textbf{Hướng dẫn demo} ở đầu trang tóm tắt các thao tác. Nếu thiếu tệp mô hình, kiểm tra bốn gói trong \texttt{outputs/releases/} và chạy lại lệnh giải nén. Autoencoder yêu cầu PyTorch 2.10.0.
 
-\begin{center}
-\includegraphics[width=0.93\linewidth]{demo/streamlit/tab1.png}
-\captionof{figure}{Tab 01. Áp suất TP3 quanh E04 và các khoảng thời gian dùng trong hai fold.}
-\end{center}
+\subsubsection*{B.2. Kịch bản trình diễn trong năm phút}
+\begin{enumerate}[leftmargin=0.8cm,itemsep=5pt]
+\item \textbf{Khảo sát dữ liệu (45 giây).} Trong tab 01, chọn \texttt{E04} và \texttt{TP3}. Quan sát sự thay đổi áp suất trong vùng vàng. Mở mục \emph{Từ tín hiệu gốc đến 35 đặc trưng} để kiểm tra các giá trị theo phút.
+\item \textbf{Chọn cấu hình (45 giây).} Trong tab 02, giữ $q=0{,}90$ và chuyển từ $1/1$ sang $5/10$. So sánh FA/ngày của từng mô hình và kiểm tra số sự cố phát hiện được.
+\item \textbf{Dự đoán trên Fold 2 (2 phút).} Trong tab 03, chọn \emph{Fold 2 · Kiểm thử tháng 6--7}, giữ cả bốn mô hình và nhấn \textbf{Chạy dự đoán}. Khi có bảng toàn tập, chọn \texttt{E04} trong \emph{Phạm vi biểu đồ}. Chuyển giữa ECOD và Isolation Forest, sau đó chọn \texttt{E03}. Đọc độ trễ từ đầu vùng vàng đến điểm đỏ đầu tiên bên trong vùng đó. Dùng \emph{Tải CSV dự đoán toàn tập} để lưu kết quả từng phút.
+\item \textbf{Kiểm tra báo giả (45 giây).} Chuyển sang \emph{Tháng 8 · Kiểm tra báo giả} và nhấn \textbf{Chạy dự đoán} lần nữa. Đối chiếu số đợt và FA/ngày với Bảng~9.
+\item \textbf{Giải thích kết quả (45 giây).} Trong tab 04, chọn \texttt{E04}. So sánh MAD với Autoencoder trên từng cảm biến. Mở bảng theo seed để xem trường hợp Isolation Forest đạt $F_1$ cao nhưng bỏ sót \texttt{E04}.
+\end{enumerate}
 
-\clearpage
-\subsubsection*{B.2. Chọn cấu hình cảnh báo trên Fold 1}
-Trong tab \textbf{02}, giữ phân vị $q=0{,}90$ và lần lượt chọn $1/1$, $3/5$ và $5/10$. Đọc cột FA/ngày của từng mô hình ở bảng dưới. Bảng trên tổng hợp cả bốn mô hình, trong đó cột FA/ngày max ghi giá trị lớn nhất tại mỗi cấu hình.
-
-\begin{center}
-\includegraphics[width=0.97\linewidth]{demo/streamlit/tab2.png}
-\captionof{figure}{Tab 02. Tra cứu 12 cấu hình trên tập thẩm định gồm E01 và E02.}
-\end{center}
-
-\textbf{Điểm cần đối chiếu.} Khi chuyển từ $1/1$ sang $5/10$, số đợt báo giả cao nhất mỗi ngày giảm từ $28{,}01$ xuống $10{,}10$. Cả bốn mô hình vẫn phát hiện đủ hai sự cố. Cấu hình $5/10$ tại $q=0{,}90$ đạt $F_1$ trung bình cao nhất trong nhóm này ($0{,}5269$).
-
-\textbf{Chuyển sang Fold 2.} Tab 02 tra cứu kết quả đã lưu. Việc đổi lựa chọn trên giao diện không thay đổi quy tắc đã khóa. Nhóm huấn luyện lại từng mô hình trên $118.854$ phút tham chiếu của Fold 2 và xác định ngưỡng riêng từ $13.378$ phút hiệu chỉnh.
-
-\clearpage
-\subsubsection*{B.3. Chạy dự đoán và kiểm tra thời điểm cảnh báo}
-Trong tab \textbf{03}, chọn \emph{Fold 2 · Kiểm thử tháng 6--7}, giữ cả bốn mô hình và nhấn \textbf{Chạy dự đoán}. Ứng dụng đọc CSV gốc, dựng lại 35 đặc trưng cho mỗi phút hợp lệ, nạp các mô hình đã huấn luyện và tính điểm trên toàn tập. Sau khi sinh cảnh báo, ứng dụng đối chiếu với các khoảng sự cố đã ghi nhận.
-
-\begin{center}
-\includegraphics[width=0.94\linewidth,trim=0 0 0 520,clip]{demo/streamlit/tab3.png}
-\captionof{figure}{Tab 03. Kết quả Fold 2 và cảnh báo của ECOD quanh sự cố E04.}
-\end{center}
-
-\textbf{Đọc kết quả.} Kiểm tra có $67.912$ phút hợp lệ trên $87.840$ phút. Chọn \texttt{E04} trong \emph{Phạm vi biểu đồ}, rồi chuyển giữa ECOD và Isolation Forest. Các điểm đỏ đánh dấu phút cảnh báo. Độ trễ tính từ đầu vùng vàng đến điểm đỏ đầu tiên bên trong vùng đó. Chọn \emph{Tải CSV dự đoán toàn tập} để lưu kết quả từng phút. Phóng to biểu đồ không làm thay đổi bảng kết quả hay nội dung CSV.
-
-\clearpage
-\subsubsection*{B.4. Đối chiếu kết quả và giới hạn sử dụng}
-Trên \texttt{E04}, ECOD báo sau $6$ phút, Isolation Forest (seed 42) sau $146$ phút. Chọn \texttt{E03} để thấy thứ tự đảo lại. ECOD trễ $44$ phút, còn Isolation Forest báo ngay phút đầu. E03 chiếm $91{,}4\%$ số phút dương hợp lệ. Vì vậy, $F_1$ theo phút có thể cao dù mô hình phát hiện muộn sự cố ngắn.
-
-Trong tab \textbf{03}, chuyển sang \emph{Tháng 8 · Kiểm tra báo giả} và chạy lại. Với ngưỡng Fold 2, ECOD có $8$ đợt báo giả trên $36.450$ phút hợp lệ, tương ứng $0{,}32$ đợt/ngày. Tháng 8 không có sự cố được ghi nhận.
-
-\begin{center}
-\includegraphics[width=0.92\linewidth]{demo/streamlit/tab4.png}
-\captionof{figure}{Tab 04. So sánh $F_1$ giữa hai fold và đóng góp của từng cảm biến vào điểm MAD trên E04.}
-\end{center}
-
-Trong tab \textbf{04}, chọn \texttt{E04} và chuyển từ MAD sang Autoencoder để so sánh các cảm biến. Tab này dùng kết quả đã lưu. \textbf{Giới hạn.} Đóng góp cảm biến so với $360$ phút hợp lệ trước sự cố giúp giải thích điểm mô hình, chưa đủ để xác định nguyên nhân vật lý. Ứng dụng xử lý dữ liệu lịch sử ngoại tuyến và chưa kết nối trực tiếp với máy nén.
+\textbf{Khi nào cần chạy lại?} Chạy lại khi thay đổi tập đánh giá hoặc danh sách mô hình. Đổi mô hình hiển thị, chọn sự cố hoặc thu hẹp khoảng ngày trên biểu đồ chỉ thay đổi phần kết quả đang xem.
 \end{document}
