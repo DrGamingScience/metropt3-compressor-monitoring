@@ -314,16 +314,16 @@ Gọi dữ liệu cảm biến thô sau khi sắp xếp theo thời gian tăng d
 \end{equation}
 trong đó $7$ chiều tương ứng $7$ cảm biến analog ở Bảng~\ref{tab:sensors}. Ta rời rạc hóa trục thời gian thành lưới đều theo phút $\mathcal{T} = \{t_1, t_2, \dots, t_M\}$ với bước trượt $\Delta t = 1\text{ phút}$.
 
-Tại mỗi mốc phút $t \in \mathcal{T}$, xác định cửa sổ lùi nhân quả (causal backward window) độ dài $L = 5\text{ phút}$:
+Tại mỗi phút $t\in\mathcal{T}$, xét các mẫu còn lại sau khi làm sạch trong cửa sổ lùi $L=5$ phút:
 \begin{equation}
-  W_t = \left\{ i \in \{1,\dots,N_{\text{raw}}\} \;:\; t - L < \tau_i \le t \right\}.
+  W_t = \left\{ i \in \{1,\dots,N_{\text{raw}}\} \;:\; t - L \le \tau_i < t \right\}.
 \end{equation}
 
-Cửa sổ chỉ lấy các mẫu có $\tau_i \le t$. Quy tắc này áp dụng cho bước tính đặc trưng. Bộ lọc flatline quét toàn chuỗi ngoại tuyến nên cờ hợp lệ có thể phụ thuộc vào dữ liệu sau $t$. Một phút hợp lệ ($v_t=1$) phải thỏa đồng thời:
+Cửa sổ chỉ lấy các mẫu có $\tau_i < t$. Quy tắc này áp dụng cho bước tính đặc trưng. Bộ lọc flatline quét toàn chuỗi ngoại tuyến nên cờ hợp lệ có thể phụ thuộc vào dữ liệu sau $t$. Một phút hợp lệ ($v_t=1$) phải thỏa đồng thời:
 \begin{equation}
-  v_t = \ind\!\Big( |W_t| \ge n_{\min} \;\wedge\; \max_{i \in W_t^+} (\tau_i - \tau_{i-1}) \le g_{\max} \;\wedge\; \text{không thuộc đoạn flatline } \ge 30\text{ phút} \Big),
+  v_t = \ind\!\left( |W_t|\ge n_{\min} \;\wedge\; G_t \le g_{\max} \;\wedge\; \tau_{\max}(W_t)>\tau_{\min}(W_t) \;\wedge\; B_t=1 \right),
 \end{equation}
-với $n_{\min} = 15$ mẫu ($\approx 50\%$ số mẫu lý thuyết của cửa sổ $5$ phút ở tần suất $0{,}1\,\text{Hz}$) và khoảng trống cực đại cho phép $g_{\max} = 120\,\text{s}$. Ngoài ra, các cửa sổ $W_t$ cắt qua ranh giới giữa hai tập chia (ví dụ giữa \texttt{train} và \texttt{calibration}) đều bị loại để ngăn dữ liệu thô dùng chung xuyên biên.
+với $n_{\min}=15$ mẫu và $g_{\max}=120$ giây. $G_t$ là khoảng cách thời gian lớn nhất giữa các mẫu liên tiếp, tính cả khoảng từ mỗi biên cửa sổ đến mẫu gần nhất. $B_t=1$ khi toàn bộ cửa sổ thuộc cùng tập chia với $t$. Nếu thiếu mẫu, đặt $v_t=0$ ngay.
 
 \subsection{Ánh xạ trích xuất 35 đặc trưng}
 Với mỗi mốc hợp lệ ($v_t = 1$), ánh xạ đặc trưng $\phi: W_t \mapsto \mathbf{z}_t \in \R^{35}$ tính $5$ thống kê cho từng cảm biến $c \in \{1,\dots,7\}$ trên tập $n_t = |W_t|$ quan sát $\{(\tau_i, x_{i,c})\}_{i \in W_t}$:
@@ -346,10 +346,10 @@ Vector đặc trưng đầu vào thống nhất cho cả bốn mô hình là $\m
 \subsection{Giao thức 2-fold Expanding Window và tập tham chiếu đã lọc}
 Mỗi khoảng sự cố $I_e = [t^{\text{start}}_e, t^{\text{end}}_e]$ ($e \in \{\text{E01},\text{E02},\text{E03},\text{E04}\}$) xác định nhãn đối chiếu cấp phút $y_t = \ind\!\big(t \in \bigcup_e I_e\big)$. Để đánh giá không rò rỉ theo thời gian và tránh phụ thuộc vào một sự cố duy nhất, dự án áp dụng giao thức 2-fold Expanding Window (Bảng~\ref{tab:protocol}, Hình~\ref{fig:pipeline} và Hình~\ref{fig:split_coverage}):
 \begin{equation}
-  \mathcal{Z}_{\text{ref}}^{(f)} = \left\{ \mathbf{z}_t \;:\; t \in \mathcal{T}_{\text{train}}^{(f)},\; v_t = 1,\; y_t = 0,\; (t - L,\, t] \cap \bigcup_{e} I_e = \varnothing \right\}.
+  \mathcal{Z}_{\text{ref}}^{(f)} = \left\{ \mathbf{z}_t \;:\; t \in \mathcal{T}_{\text{train}}^{(f)},\; v_t = 1,\; y_t = 0,\; [t - L,\, t) \cap \bigcup_{e} I_e = \varnothing \right\}.
 \end{equation}
 
-Điều kiện $(t - L, t] \cap I_e = \varnothing$ đảm bảo tập huấn luyện tham chiếu $\mathcal{Z}_{\text{ref}}^{(f)}$ không chứa bất kỳ cửa sổ nào chạm vào biên sự cố \texttt{E01}/\texttt{E02} khi mở rộng sang Fold 2.
+Điều kiện $[t - L, t) \cap I_e = \varnothing$ đảm bảo tập huấn luyện tham chiếu $\mathcal{Z}_{\text{ref}}^{(f)}$ không chứa bất kỳ cửa sổ nào chạm vào biên sự cố \texttt{E01}/\texttt{E02} khi mở rộng sang Fold 2.
 
 \begin{table}[htbp]
 \centering
