@@ -71,10 +71,25 @@ def test_dashboard_interactions():
     assert len(app.tabs) == 4 and not app.exception
     app.button[0].click().run()
     assert not app.exception and not app.error
-    assert len(app.session_state.run[1]) == 991 * 4
+    assert len(app.selectbox(key="dataset").options) == 2
+    _, result, summary, csv = app.session_state.run
+    assert len(result) == 87840 * 4
+    expected = pd.read_csv(demo.REPORT / "fold2_test.csv")
+    for col in ("Precision", "Recall", "F1", "AP"):
+        np.testing.assert_allclose(summary[col], expected[col.lower()])
+    np.testing.assert_allclose(summary["FA/ngày"], expected.false_alarm_episodes_per_day)
+    assert summary["E04"].tolist() == ["Bỏ sót", "6 phút", "146 phút", "0 phút"]
+    for i in [1, 2, 3]:
+        app.radio(key="zoom").set_value(app.radio(key="zoom").options[i]).run()
+        assert not app.exception and not app.error
+        assert app.session_state.run[1] is result
+        assert app.session_state.run[3] == csv
     app.multiselect[0].set_value(["ecod"]).run()
     assert not app.get("download_button")
-    app.selectbox[3].select_index(1).run()
+    app.selectbox(key="dataset").set_value(demo.AUG).run()
     app.button[0].click().run()
     assert not app.exception and not app.error
-    assert demo.summarize(app.session_state.run[1], "E03").iloc[0, -1] == 44
+    assert len(app.session_state.run[1]) == 44881
+    assert app.session_state.run[2]["Đợt báo giả"].tolist() == [8]
+    assert "F1" not in app.session_state.run[2]
+    assert "E04" not in app.radio(key="zoom").options

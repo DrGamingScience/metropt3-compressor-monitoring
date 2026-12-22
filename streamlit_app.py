@@ -24,6 +24,14 @@ st.markdown("""
 <h1>Giám sát máy nén khí</h1>
 <p>Phát hiện rò khí trên dữ liệu lịch sử &nbsp; · &nbsp; 7 cảm biến &nbsp; / &nbsp; 4 mô hình &nbsp; / &nbsp; 2 fold</p></div>
 """, unsafe_allow_html=True)
+with st.expander("Hướng dẫn demo · Bắt đầu tại đây"):
+    st.markdown("""
+1. **01 · Dữ liệu** — Chọn E04 và cảm biến TP3. Xem vùng vàng, rồi mở bảng đặc trưng để thấy cách 7 kênh tạo ra 35 giá trị mỗi phút.
+2. **02 · Fold 1** — Giữ q = 0,90, thử 1/1 rồi 5/10 để so sánh báo giả. Bảng này tra cứu kết quả đã lưu. Quy tắc chuyển sang Fold 2 luôn là 5/10.
+3. **03 · Fold 2** — Chọn tập kiểm thử tháng 6–7, giữ cả bốn mô hình và bấm **Chạy dự đoán**. Sau khi có bảng toàn tập, chọn **E04** rồi chuyển giữa ECOD và Isolation Forest để so sánh độ trễ. Thử **E03** để xem thứ tự thay đổi ra sao.
+4. **03 · Tháng 8** — Đổi tập đánh giá và chạy lại. Đọc số đợt báo giả trên mỗi ngày hợp lệ.
+5. **04 · So sánh** — Đối chiếu F1 với độ trễ và xem đóng góp cảm biến của MAD hoặc Autoencoder trên E04.
+""")
 data_tab, tune_tab, run_tab, review_tab = st.tabs([
     "01   Dữ liệu", "02   Fold 1 · Chọn cấu hình",
     "03   Fold 2 · Dự đoán", "04   So sánh & giải thích"])
@@ -131,62 +139,88 @@ def grid():
 
 
 def replay(path):
-    st.subheader("Chạy dự đoán trên dữ liệu lịch sử")
-    st.write("Bốn mô hình đã được huấn luyện lại trên 118.854 phút Fold 2. Ngưỡng từng mô hình được tính từ 13.378 điểm hiệu chỉnh. Tháng 8 dùng lại cùng mô hình và ngưỡng.")
+    st.subheader("Dự đoán trên toàn bộ tập đánh giá")
+    st.write("Lần đầu demo, giữ cả bốn mô hình và chọn **Fold 2**. Nhấn **Chạy dự đoán**, sau đó mở E04 để so sánh thời điểm cảnh báo.")
+    datasets = {"fold2": "Fold 2 · Kiểm thử tháng 6–7", demo.AUG: "Tháng 8 · Kiểm tra báo giả"}
     a, b = st.columns([1, 1.35])
-    case = a.selectbox("Kịch bản", ["E04 · 15/07", "E03 · 05–07/06", "Tháng 8 · Kiểm tra báo giả", "Tùy chọn · Tháng 6–7"])
+    protocol = a.selectbox("Tập đánh giá", list(datasets), format_func=datasets.get, key="dataset")
     names = b.multiselect("Mô hình", list(demo.NAMES), default=list(demo.NAMES),
                           format_func=demo.NAMES.get)
-    event = case[:3] if case.startswith("E") else None
-    protocol = demo.AUG if case.startswith("Tháng") else "fold2"
-    if event:
-        start, end = demo.event_bounds(event)
-        start -= pd.Timedelta(hours=6)
-        end += pd.Timedelta(hours=6)
-    else:
-        lo, hi = map(pd.Timestamp, demo.BOUNDS[protocol])
-        dates = st.date_input("Chọn ngày bắt đầu và kết thúc", (lo.date(), hi.date()),
-                              min_value=lo.date(), max_value=hi.date(), key=protocol, format="DD/MM/YYYY")
-        if len(dates) != 2:
-            st.info("Chọn thêm ngày kết thúc.")
-            return
-        start = pd.Timestamp(dates[0])
-        end = min(hi, pd.Timestamp(dates[1]) + pd.Timedelta(hours=23, minutes=59))
+    start, end = map(pd.Timestamp, demo.BOUNDS[protocol])
     st.caption(f"{start:%d/%m %H:%M} — {end:%d/%m %H:%M}   ·   q = 0,90   ·   5/10   ·   seed 42 cho IF và AE")
-    signature = (case, tuple(names), start, end)
+    with st.expander("Chương trình tính gì khi chạy?"):
+        st.write("Ứng dụng đọc CSV gốc, lọc đoạn cảm biến đứng ngoại tuyến và tính 35 đặc trưng mỗi phút. "
+                 "Các mô hình đã học lại trên 118.854 phút tham chiếu của Fold 2. Mỗi ngưỡng lấy từ 13.378 điểm hiệu chỉnh riêng của mô hình. Tháng 8 dùng lại mô hình và ngưỡng này.")
+        st.write("Hệ thống cảnh báo khi phút hiện tại vượt ngưỡng và có ít nhất 5 lần vượt trong tối đa 10 phút hợp lệ liên tiếp gần nhất. Nhãn sự cố chỉ dùng để đối chiếu kết quả.")
+    if not names:
+        st.info("Chọn ít nhất một mô hình.")
+    signature = (protocol, tuple(names))
     if st.button("Chạy dự đoán", type="primary", disabled=not names):
         st.session_state.pop("run", None)
-        with st.spinner("Dựng cửa sổ 5 phút và chấm điểm từng mô hình…"):
+        with st.spinner("Đang tính đặc trưng, chấm điểm và đối chiếu toàn tập…"):
             result = demo.predict(raw(path, path.stat().st_mtime_ns), protocol, start, end, names)
-            st.session_state.run = signature, result
+            summary = demo.evaluate_run(result)
+            csv = result.to_csv(index=False).encode("utf-8-sig")
+            st.session_state.run = signature, result, summary, csv
+            st.session_state.pop("zoom", None)
     if "run" not in st.session_state or st.session_state.run[0] != signature:
-        st.info("Chọn mô hình rồi nhấn Chạy dự đoán. Chương trình tính lại điểm từ CSV gốc. Nhãn chỉ dùng để đối chiếu.")
         return
-    result = st.session_state.run[1]
+    _, result, summary, csv = st.session_state.run
     n = result.timestamp.nunique()
     valid = int(result.is_valid.sum() / len(names))
+    st.markdown("#### Kết quả toàn tập")
     metrics([("Phút hợp lệ", f"{valid:,} / {n:,}"), ("Độ phủ", f"{valid/n:.1%}"),
              ("Mô hình đã chạy", len(names))])
-    table(demo.summarize(result, event))
-    st.caption("Phút cảnh báo tính trên toàn khoảng chọn. Độ trễ chỉ tính từ đầu sự cố đến cảnh báo đầu tiên trong sự cố." if event else
-               "Số đợt chỉ tính trong khoảng chọn. Các phút không hợp lệ ngắt đợt cảnh báo.")
-    label = st.radio("Xem đường điểm", result.model.unique().tolist(), horizontal=True)
-    frame = result[result.model == label]
+    table(summary.round(4))
+    if protocol == demo.AUG:
+        st.caption("Tháng 8 không có sự cố được ghi nhận. Hãy so sánh số đợt báo giả và FA/ngày thay cho các chỉ số cần mẫu dương.")
+    else:
+        st.caption("E03 và E04 ghi độ trễ từ đầu sự cố đến cảnh báo đầu tiên trong sự cố. F1 và AP tính theo phút. FA/ngày là số đợt báo giả trên mỗi 1.440 phút hợp lệ.")
+    with st.expander("Cách đọc kết quả"):
+        st.markdown("""
+- **Precision** cho biết trong các phút cảnh báo, bao nhiêu phần thuộc sự cố. **Recall** cho biết tỷ lệ phút sự cố được cảnh báo.
+- **F1** kết hợp Precision và Recall. **AP** đánh giá khả năng xếp các phút sự cố lên trước theo điểm bất thường qua nhiều ngưỡng.
+- **Sự cố** đếm số sự cố có ít nhất một cảnh báo. Một mô hình có thể đạt F1 cao nhưng phát hiện muộn một sự cố ngắn.
+- **FA/ngày** đếm các đợt cảnh báo liên tiếp không giao với sự cố, chia cho số ngày dữ liệu hợp lệ. Thấp hơn nghĩa là ít đợt báo giả hơn.
+""")
+    st.markdown("#### Xem chi tiết trên biểu đồ")
+    st.caption("Đổi mô hình hoặc phóng to để xem lại kết quả vừa chạy. Bảng và CSV luôn bao gồm toàn tập.")
+    label = st.radio("Mô hình hiển thị", result.model.unique().tolist(), horizontal=True)
+    options = ["Toàn tập", "Chọn khoảng ngày"]
+    if protocol == "fold2":
+        options[1:1] = ["E03", "E04"]
+    zoom = st.radio("Phạm vi biểu đồ", options, horizontal=True, key="zoom")
+    lo, hi = start, end
+    if zoom in EVENTS:
+        onset, finish = demo.event_bounds(zoom)
+        lo, hi = onset - pd.Timedelta(hours=6), finish + pd.Timedelta(hours=6)
+        st.caption(f"{zoom} · {onset:%d/%m %H:%M} — {finish:%d/%m %H:%M} · Hiển thị thêm 6 giờ trước và sau sự cố.")
+    elif zoom == "Chọn khoảng ngày":
+        dates = st.date_input("Khoảng hiển thị", (start.date(), end.date()),
+                              min_value=start.date(), max_value=end.date(),
+                              key=f"dates_{protocol}", format="DD/MM/YYYY")
+        if len(dates) == 2:
+            lo = pd.Timestamp(dates[0])
+            hi = min(end, pd.Timestamp(dates[1]) + pd.Timedelta(hours=23, minutes=59))
+        else:
+            st.info("Chọn thêm ngày kết thúc để thu hẹp biểu đồ.")
+    frame = result[(result.model == label) & result.timestamp.between(lo, hi)]
     hits = frame[frame.alert]
     fig = go.Figure()
-    fig.add_scatter(x=frame.timestamp, y=frame.score, name="Điểm bất thường",
-                    line=dict(color=BLUE, width=1.5), connectgaps=False)
-    fig.add_scatter(x=hits.timestamp, y=hits.score, name="Cảnh báo", mode="markers",
-                    marker=dict(color=RED, size=5))
+    fig.add_scattergl(x=frame.timestamp, y=frame.score, name="Điểm bất thường",
+                      line=dict(color=BLUE, width=1.5), connectgaps=False)
+    fig.add_scattergl(x=hits.timestamp, y=hits.score, name="Cảnh báo", mode="markers",
+                      marker=dict(color=RED, size=5))
     fig.add_hline(y=frame.threshold.iloc[0], line_dash="dash", line_color=TEAL,
                   annotation_text="Ngưỡng")
     for key in frame.event_id.dropna().unique():
         if key in EVENTS:
             a, b = demo.event_bounds(key)
-            fig.add_vrect(x0=max(start,a), x1=min(end,b), fillcolor="#f4af48", opacity=.16, line_width=0)
+            fig.add_vrect(x0=max(lo, a), x1=min(hi, b), fillcolor="#f4af48", opacity=.16, line_width=0)
+    fig.update_xaxes(range=[lo, hi])
     chart(fig)
-    st.caption("Vàng · sự cố đã ghi nhận. Đỏ · cảnh báo. Khoảng đứt · thiếu dữ liệu hợp lệ.")
-    st.download_button("Tải dự đoán từng phút", result.to_csv(index=False).encode("utf-8-sig"),
+    st.caption("Vàng · sự cố đã ghi nhận. Đỏ · cảnh báo. Khoảng đứt · thiếu dữ liệu hợp lệ. Kéo chuột để phóng to, nhấp đúp để đặt lại.")
+    st.download_button("Tải CSV dự đoán toàn tập", csv,
                        f"metropt-{start:%Y%m%d}-{end:%Y%m%d}.csv", "text/csv")
 
 

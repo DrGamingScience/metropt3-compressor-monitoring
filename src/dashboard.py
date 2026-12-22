@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 
 from src.audit import ANALOG_SENSORS, INCIDENTS
-from src.evaluate import compute_alert_mask
+from src.evaluate import (SCORES_COLUMNS, TIMELINE_COLUMNS, compute_alert_mask,
+                          evaluate_split, load_scores)
 from src.features import FEATURE_COLUMNS, FeatureConfig, build_feature_table
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,7 +59,7 @@ def detector(fold, name):
                if r["detector"] == name and r["seed"] in (None, 42))
     config = checked(ROOT / run["config"], run["config_sha256"])
     cal = run["score_files"]["calibration"]
-    scores = pd.read_csv(checked(ROOT / cal["path"], cal["sha256"]))["score"]
+    scores = load_scores(checked(ROOT / cal["path"], cal["sha256"]))["score"]
     threshold = np.quantile(scores, LOCK["quantile"], method="linear")
     if not np.isclose(threshold, run["threshold"], rtol=1e-10):
         raise ValueError(f"Ngưỡng {name} khác cấu hình đã khóa.")
@@ -98,12 +99,39 @@ def predict(raw, protocol, start, end, names):
         module, model, threshold = detector(fold, name)
         aligned = timeline.copy()
         aligned["score"] = np.nan
-        aligned.loc[valid, "score"] = module.score(model, matrix)
+        # Match CLI score export and parsing, including ties used by AP.
+        scored = pd.DataFrame({"timestamp": features.timestamp,
+                               "score": module.score(model, matrix)})
+        fmt = "%.17g" if name == "isolation_forest" else None
+        data = scored.to_csv(index=False, float_format=fmt)
+        aligned.loc[valid, "score"] = load_scores(StringIO(data)).score.to_numpy()
         aligned["alert"] = compute_alert_mask(aligned, threshold, LOCK["persistence"])
         aligned["threshold"] = threshold
         aligned["model"] = NAMES[name]
         frames.append(aligned.loc[visible])
     return pd.concat(frames, ignore_index=True)
+
+
+def evaluate_run(result):
+    """Use the benchmark evaluator on the entire split, before any chart zoom."""
+    rows = []
+    for name, group in result.groupby("model", sort=False):
+        report = evaluate_split(
+            group.loc[group.is_valid.eq(1), SCORES_COLUMNS], group[TIMELINE_COLUMNS],
+            "test", group.threshold.iloc[0], LOCK["persistence"])
+        row = {"Mô hình": name, "Ngưỡng": report["threshold"]}
+        if report["incidents_total"]:
+            row.update({"Precision": report["precision"], "Recall": report["recall"],
+                        "F1": report["f1"], "AP": report["ap"],
+                        "Sự cố": f"{report['incidents_detected']}/{report['incidents_total']}"})
+            for incident in report["incidents"]:
+                row[incident["event_id"]] = (f"{incident['delay_minutes']:.0f} phút"
+                                             if incident["detected"] else "Bỏ sót")
+        row["Phút cảnh báo"] = int(group.alert.sum())
+        row["Đợt báo giả"] = report["false_alarm_episodes"]
+        row["FA/ngày"] = report["false_alarm_episodes_per_day"]
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def summarize(result, event=None):

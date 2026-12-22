@@ -15,12 +15,17 @@ Chạy tại thư mục gốc trong PowerShell trên máy đã chuẩn bị môi
 .\.venv\metro-demo\Scripts\python -m streamlit run streamlit_app.py --server.address 127.0.0.1
 ```
 
-1. **Dữ liệu** — Chọn sự cố và cảm biến. Mở bảng đặc trưng để xem 35 giá trị tính từ các cửa sổ năm phút.
-2. **Fold 1** — Tra cứu 12 cặp phân vị và persistence từ kết quả thẩm định đã lưu. Việc đổi cấu hình ở đây chỉ ảnh hưởng bảng tra cứu.
-3. **Fold 2** — Chọn E04 và bấm **Chạy dự đoán**. So sánh ECOD (6 phút) với Isolation Forest (146 phút ở seed 42), sau đó thử E03 hoặc tháng 8. Có thể chọn khoảng ngày riêng, đổi mô hình, phóng to biểu đồ và tải CSV từng phút.
-4. **So sánh & giải thích** — Đối chiếu kết quả đã lưu từ hai fold, Bảng 9–10 của báo cáo và đóng góp cảm biến của MAD hoặc Autoencoder trong bốn sự cố.
+### Kịch bản trình diễn trong 5 phút
 
-Ứng dụng phát lại dữ liệu lịch sử, lọc flatline ngoại tuyến, dựng đặc trưng từ CSV gốc và tính điểm bằng mô hình đã huấn luyện. Fold 2 có mô hình và ngưỡng hiệu chỉnh riêng, kế thừa quy tắc q = 0,90 và 5/10 từ Fold 1. Tháng 8 dùng lại mô hình và ngưỡng Fold 2. Nhãn sự cố dùng để đối chiếu. Cảnh báo tính cả lịch sử trước khoảng chọn, còn thống kê đợt chỉ tính trong khoảng chọn. Ứng dụng không huấn luyện lại hoặc kết nối máy nén trực tiếp.
+Mở **Hướng dẫn demo · Bắt đầu tại đây** trên đầu ứng dụng để xem các bước trong lúc trình bày.
+
+1. **01 · Dữ liệu (45 giây)** — Chọn E04 và TP3. Vùng vàng đánh dấu sự cố đã ghi nhận. Mở bảng đặc trưng để giới thiệu cách 7 cảm biến tạo 35 giá trị mỗi phút.
+2. **02 · Fold 1 (45 giây)** — Giữ q = 0,90 rồi chuyển từ 1/1 sang 5/10. So sánh FA/ngày trong bảng tra cứu. Cấu hình đã khóa cho Fold 2 luôn là q = 0,90 và 5/10.
+3. **03 · Fold 2 (2 phút)** — Chọn **Fold 2 · Kiểm thử tháng 6–7**, giữ bốn mô hình và nhấn **Chạy dự đoán**. Kiểm tra 67.912 phút hợp lệ trên 87.840 phút. So sánh F1 và số sự cố phát hiện được. Trong **Phạm vi biểu đồ**, chọn **E04** và đổi mô hình hiển thị từ ECOD sang Isolation Forest. ECOD báo sau 6 phút, Isolation Forest sau 146 phút ở seed 42. Chọn **E03** để đối chiếu, lần này ECOD trễ 44 phút và Isolation Forest báo ngay. Có thể chọn khoảng ngày hoặc kéo chuột để phóng to. Bảng và CSV vẫn chứa kết quả toàn tập.
+4. **03 · Tháng 8 (45 giây)** — Chọn **Tháng 8 · Kiểm tra báo giả** rồi chạy lại. Tập này có 36.450 phút hợp lệ và không có sự cố được ghi nhận. So sánh số đợt báo giả và FA/ngày. Một đợt gồm các phút cảnh báo liên tiếp. Mẫu số của FA/ngày là số phút hợp lệ chia cho 1.440.
+5. **04 · So sánh & giải thích (45 giây)** — Mở bảng theo seed, sau đó chọn E04 và Autoencoder để xem đóng góp của từng cảm biến. Kết thúc bằng câu hỏi vì sao mô hình có F1 cao nhất vẫn có thể báo muộn trên sự cố ngắn.
+
+Ứng dụng phát lại dữ liệu lịch sử, lọc flatline ngoại tuyến, dựng đặc trưng từ CSV gốc và tính điểm bằng mô hình đã huấn luyện. Fold 2 có mô hình và ngưỡng hiệu chỉnh riêng, kế thừa quy tắc q = 0,90 và 5/10 từ Fold 1. Tháng 8 dùng lại mô hình và ngưỡng Fold 2. Nhãn sự cố dùng để đối chiếu. Chỉ khi thay đổi tập hoặc danh sách mô hình mới cần chạy lại. Đổi phạm vi biểu đồ chỉ lọc kết quả đã tính. Ứng dụng không huấn luyện lại hoặc kết nối máy nén trực tiếp.
 
 ### Chuẩn bị trên máy mới
 
