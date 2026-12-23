@@ -37,7 +37,18 @@ def test_no_crossing_splits():
         demo.extract(pd.DataFrame(), "fold2", pd.Timestamp("2020-07-31"), pd.Timestamp("2020-08-01"))
 
 
-def test_streamlit_log_toggle_and_tab04_captions(monkeypatch):
+@pytest.fixture
+def isolated_streamlit_cache():
+    import streamlit as st
+
+    st.cache_resource.clear()
+    try:
+        yield
+    finally:
+        st.cache_resource.clear()
+
+
+def test_streamlit_log_toggle_and_tab04_captions(monkeypatch, isolated_streamlit_cache):
     from streamlit.testing.v1 import AppTest
 
     ts = pd.date_range("2020-07-15 14:25", periods=15, freq="1min")
@@ -120,7 +131,7 @@ def test_full_replay():
 
 
 @pytest.mark.skipif(os.getenv("METRO_REPLAY") != "1", reason="Needs Streamlit and real data")
-def test_dashboard_interactions():
+def test_dashboard_interactions(isolated_streamlit_cache):
     from streamlit.testing.v1 import AppTest
 
     app = AppTest.from_file(str(demo.ROOT / "streamlit_app.py"), default_timeout=100).run()
