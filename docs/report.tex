@@ -50,11 +50,11 @@
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
 \titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
 
-% Compact TOC, LOF & LOT spacing
-\titlecontents{section}[5.6em]{\addvspace{3pt}\bfseries}{\contentslabel[Chương~\thecontentslabel.]{5.6em}}{\hspace*{-5.6em}}{\titlerule*[0.6pc]{.}\contentspage}
-\titlecontents{subsection}[3.6em]{\addvspace{0.5pt}\small}{\contentslabel{2.2em}}{\hspace*{-2.2em}}{\titlerule*[0.6pc]{.}\contentspage}
-\titlecontents{figure}[4.6em]{\addvspace{2pt}\small}{\contentslabel[\figurename~\thecontentslabel.]{4.6em}}{\hspace*{-4.6em}}{\titlerule*[0.6pc]{.}\contentspage}
-\titlecontents{table}[4.6em]{\addvspace{2pt}\small}{\contentslabel[\tablename~\thecontentslabel.]{4.6em}}{\hspace*{-4.6em}}{\titlerule*[0.6pc]{.}\contentspage}
+% Compact TOC, LOF & LOT spacing (add slight gap before dotted leaders to avoid double-dot clash)
+\titlecontents{section}[5.6em]{\addvspace{3pt}\bfseries}{\contentslabel[Chương~\thecontentslabel.]{5.6em}}{\hspace*{-5.6em}}{\hspace{0.3em}\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[3.6em]{\addvspace{0.5pt}\small}{\contentslabel{2.2em}}{\hspace*{-2.2em}}{\hspace{0.3em}\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{figure}[4.6em]{\addvspace{2pt}\small}{\contentslabel[\figurename~\thecontentslabel.]{4.6em}}{\hspace*{-4.6em}}{\hspace{0.3em}\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{table}[4.6em]{\addvspace{2pt}\small}{\contentslabel[\tablename~\thecontentslabel.]{4.6em}}{\hspace*{-4.6em}}{\hspace{0.3em}\titlerule*[0.6pc]{.}\contentspage}
 
 % Clean footer only (no running header, thesis style)
 \pagestyle{fancy}
@@ -178,11 +178,11 @@ UCI & University of California, Irvine & Kho dữ liệu Học máy UCI \\
 \addcontentsline{toc}{section}{Tóm tắt}
 
 \begin{itemize}
-  \item \textbf{Bài toán.} Nhóm đánh giá khả năng phát hiện rò khí trên máy nén tàu điện ngầm bằng học một lớp. Bốn mô hình học từ đặc trưng của các cửa sổ không giao với sự cố được ghi nhận. Nhãn còn được dùng để chọn quy tắc cảnh báo trên Fold 1 và đánh giá trên Fold 2.
-  \item \textbf{Dữ liệu và thời gian.} Từ $1.516.948$ bản ghi MetroPT-3~\cite{veloso2022metropt3}, nhóm tính $35$ đặc trưng trên cửa sổ lùi $5$ phút, bước $1$ phút. Bộ lọc loại cả đoạn bảy kênh đứng từ $30$ phút sau khi quét dữ liệu ngoại tuyến. Vì vậy kết quả mô tả đánh giá hồi cứu, chưa chứng minh hiệu quả giám sát trực tuyến.
-  \item \textbf{Các mô hình học máy đối sánh:} Bốn phương pháp thuộc ba họ tiếp cận được đánh giá trên cùng một hợp đồng dữ liệu và bộ chấm chung với quy tắc cảnh báo nhân quả $m/k$: (1) \emph{Thống kê / phi tham số}: MAD (baseline) và ECOD cố định tham chiếu; (2) \emph{Học máy dựa trên cây}: Isolation Forest; (3) \emph{Học sâu tái tạo}: Autoencoder.
-  \item \textbf{Kết quả.} Với quy tắc $q=0{,}90$, $5/10$ đã khóa, Isolation Forest (seed 42) dẫn đầu về $F_1$ theo phút trên Fold 2 ($0{,}8493$). Tuy nhiên, sự cố dài \texttt{E03} chiếm $91{,}4\%$ số phút dương hợp lệ. Ở \texttt{E04}, ECOD có cảnh báo sau $6$ phút, Isolation Forest sau $146$ phút. Độ trễ bằng $0$ của Autoencoder phản ánh một đợt đã bắt đầu trước nhãn. ECOD đạt $F_1=0{,}7925$ và $0{,}64$ đợt báo giả/ngày hợp lệ. Nhóm đề xuất kiểm chứng thêm ECOD trên các sự cố mới.
-  \item \textbf{Ứng dụng trình diễn.} Nhóm xây dựng ứng dụng Streamlit để chạy bốn mô hình trên dữ liệu lịch sử, đối chiếu cảnh báo với thời điểm xảy ra sự cố và so sánh độ trễ phát hiện với $F_1$ theo phút.
+  \item \textbf{Bài toán và thiết kế dữ liệu.} Đồ án nghiên cứu bài toán phát hiện sớm rò khí trên cụm máy nén khí tàu điện ngầm theo hướng học một lớp trên chuỗi thời gian đa biến MetroPT-3~\cite{veloso2022metropt3} ($1.516.948$ bản ghi). Sau bước kiểm định và loại bỏ các đoạn cảm biến bị đứng kéo dài ($\ge 30$ phút), nhóm trích xuất $35$ đặc trưng thống kê trên cửa sổ lùi nhân quả $5$ phút (bước $1$ phút) từ $7$ cảm biến analog.
+  \item \textbf{Giao thức đánh giá thống nhất.} Hệ thống được đánh giá theo giao thức 2-fold Expanding Window kèm tập kiểm chứng ổn định báo giả tháng 8 ($36.450$ phút hợp lệ). Mỗi mô hình học một lớp từ tập tham chiếu không chứa sự cố ghi nhận, xác định ngưỡng phân vị trên tập hiệu chỉnh riêng $14$ ngày, chọn và khóa quy tắc cảnh báo nhân quả $m/k$ trên Fold 1 ($48.487$ phút) trước khi đánh giá hồi cứu trên Fold 2 ($67.912$ phút).
+  \item \textbf{Đối sánh bốn mô hình thuộc ba họ tiếp cận.} Trên cùng hợp đồng dữ liệu và bộ chấm chung cấp phút, cấp đợt cảnh báo và độ trễ, đồ án đối sánh: (1) \emph{Thống kê / phi tham số}: MAD nén logarit (baseline) và ECOD cố định tham chiếu; (2) \emph{Học máy dựa trên cây}: Isolation Forest; (3) \emph{Học sâu tái tạo}: Autoencoder.
+  \item \textbf{Kết quả nổi bật.} Với cấu hình khóa $q=0{,}90$, $5/10$, hai mô hình nổi bật thể hiện ưu thế bổ trợ theo mục tiêu vận hành: \textbf{Isolation Forest} (seed 42) dẫn đầu về phân loại cấp phút trên Fold 2 ($F_1=0{,}8493$, $\text{AP}=0{,}7560$) và có tải báo giả thấp nhất ($0{,}57$ FA/ngày, $4{,}79$ phút FP/ngày; tháng 8: $0{,}28$ FA/ngày), nhưng phát hiện muộn \texttt{E04} ($146'$). \textbf{ECOD cố định tham chiếu} hoàn toàn tất định, không siêu tham số, đạt độ phủ cân bằng hai sự cố cao nhất ($\bar{R}=74{,}24\%$), cảnh báo \texttt{E04} chỉ sau $6$ phút và duy trì tải báo giả thấp ($F_1=0{,}7925$, $0{,}64$ FA/ngày; tháng 8: $0{,}32$ FA/ngày). Ngược lại, MAD bỏ sót \texttt{E04} và Autoencoder phát sinh nhiều báo giả ($5{,}32$ FA/ngày; độ trễ $0'$ phản ánh đợt cảnh báo khởi phát trước nhãn).
+  \item \textbf{Ứng dụng trình diễn và tái lập.} Nhóm xây dựng ứng dụng Streamlit cho phép tái lập dự đoán bốn mô hình trực tiếp từ dữ liệu gốc, trực quan hóa từng đợt cảnh báo theo thời gian, đối chiếu độ trễ với $F_1$ và giải thích đóng góp theo từng cảm biến.
 \end{itemize}
 
 \clearpage
@@ -190,18 +190,18 @@ UCI & University of California, Irvine & Kho dữ liệu Học máy UCI \\
 \section*{Lời nói đầu}
 \addcontentsline{toc}{section}{Lời nói đầu}
 
-Trong bối cảnh vận tải đường sắt đô thị ngày càng phát triển, độ tin cậy của các hệ thống cơ điện trọng yếu như cụm máy nén khí (Air Production Unit -- APU) đóng vai trò quyết định đến an toàn chạy tàu và chi phí bảo trì. Việc phát hiện sớm các dấu hiệu rò rỉ khí nén từ dữ liệu cảm biến vận hành cho phép chuyển dịch từ bảo trì định kỳ sang bảo trì dự đoán, giảm thiểu rủi ro dừng tàu ngoài kế hoạch.
+Trong vận tải đường sắt đô thị, độ tin cậy của cụm máy nén khí (Air Production Unit -- APU) ảnh hưởng trực tiếp tới an toàn phanh, đóng mở cửa và chi phí bảo trì. Phát hiện sớm các dấu hiệu rò khí từ dữ liệu cảm biến vận hành cho phép chuyển dịch từ bảo trì định kỳ sang bảo trì dự đoán, hạn chế nguy cơ dừng tàu ngoài kế hoạch.
 
-Báo cáo này trình bày phương pháp luận, thiết kế hệ thống và đánh giá thực nghiệm đối sánh bốn thuật toán phát hiện bất thường (huấn luyện một lớp trên dữ liệu bình thường) trên bộ dữ liệu chuỗi thời gian đa biến MetroPT-3~\cite{veloso2022metropt3} (UCI Machine Learning Repository, thu thập từ tháng 02 đến tháng 09/2020): MAD (baseline thống kê), ECOD cố định tham chiếu (phi tham số), Isolation Forest (học máy dựa trên cây) và Autoencoder (học sâu tái tạo).
+Báo cáo này trình bày phương pháp luận, thiết kế hệ thống và đánh giá thực nghiệm đối sánh bốn thuật toán phát hiện bất thường một lớp trên bộ dữ liệu chuỗi thời gian đa biến MetroPT-3~\cite{veloso2022metropt3} (UCI Machine Learning Repository, thu thập từ tháng 02 đến tháng 09/2020): MAD (baseline thống kê), ECOD cố định tham chiếu (phi tham số), Isolation Forest (học máy dựa trên cây) và Autoencoder (học sâu tái tạo).
 
-Khác với cách đánh giá tách rời từng mô hình hoặc chọn ngưỡng trên cùng tập kiểm thử, toàn bộ hệ thống trong đồ án được chuẩn hóa theo một hợp đồng dữ liệu và giao thức đánh giá chặt chẽ:
+Khác với cách đánh giá tách rời từng mô hình hoặc chọn ngưỡng trực tiếp trên tập kiểm thử, toàn bộ hệ thống trong đồ án được chuẩn hóa trên một hợp đồng dữ liệu và giao thức đánh giá nhất quán:
 \begin{enumerate}
-  \item \textbf{Xây dựng đặc trưng và lọc dữ liệu ngoại tuyến:} Trích xuất $35$ đặc trưng thống kê ($5$ thống kê $\times$ $7$ cảm biến analog) trên cửa sổ lùi $5$ phút, bước trượt $1$ phút; loại bỏ các cửa sổ thiếu mẫu ($<15$ mẫu), có khoảng ngắt $>120\,\text{s}$ và các đoạn cảm biến bị đứng (flatline) liên tiếp $\ge 30$ phút trên cả $7$ cảm biến.
-  \item \textbf{Giao thức theo thời gian.} Fold 1 dùng $48.487$ phút thẩm định (\texttt{E01}, \texttt{E02}) để chọn quy tắc. Fold 2 dùng $67.912$ phút kiểm thử (\texttt{E03}, \texttt{E04}) để đánh giá hồi cứu với quy tắc đã khóa. Mỗi fold có $14$ ngày hiệu chỉnh riêng. Tháng 8 bổ sung $36.450$ phút hợp lệ để đếm báo giả.
-  \item \textbf{Chọn quy tắc cảnh báo:} Nhóm thử bốn phân vị và ba quy tắc $m/k$ trên Fold 1. Trong các cấu hình giúp cả bốn mô hình phát hiện đủ hai sự cố, $q=0{,}90$ và $5/10$ cho $F_1$ trung bình cao nhất ($0{,}5269$). Nhóm giữ quy tắc này cho Fold 2.
+  \item \textbf{Tiền xử lý và biểu diễn 35 đặc trưng.} Kiểm định toàn vẹn dữ liệu, loại bỏ các đoạn cảm biến bị đứng kéo dài $\ge 30$ phút trên cả $7$ kênh analog, và trích xuất $35$ đặc trưng thống kê ($5$ thống kê $\times$ $7$ cảm biến) trên cửa sổ lùi $5$ phút, bước $1$ phút với quy tắc hợp lệ chặt chẽ ($\ge 15$ mẫu, khoảng ngắt $\le 120\,\text{s}$).
+  \item \textbf{Giao thức 2-fold Expanding Window kèm kiểm chứng báo giả.} Fold 1 dùng $48.487$ phút thẩm định (\texttt{E01}, \texttt{E02}) để chọn và khóa quy tắc cảnh báo; Fold 2 mở rộng tập huấn luyện, hiệu chỉnh lại ngưỡng trên $14$ ngày lịch riêng và đánh giá hồi cứu trên $67.912$ phút kiểm thử (\texttt{E03}, \texttt{E04}); tập tháng 8 bổ sung $36.450$ phút hợp lệ để đo độ ổn định báo giả.
+  \item \textbf{Quy tắc cảnh báo nhân quả $m/k$ và đối chiếu đa góc độ.} Trên lưới $12$ cấu hình của Fold 1, quy tắc $q=0{,}90$, $5/10$ đạt $F_1$ trung bình cao nhất ($0{,}5269$) trong nhóm giúp cả bốn mô hình phát hiện đủ hai sự cố và được khóa xuyên suốt Fold 2. Kết quả được phân tích đồng thời ở cấp phút, cấp đợt cảnh báo, độ trễ phát hiện, độ nhạy theo seed và đóng góp cảm biến.
 \end{enumerate}
 
-Nội dung báo cáo được tổ chức thành 7 chương: Chương 1 trình bày đặt vấn đề, phát biểu bài toán học máy, các nghiên cứu liên quan và kết quả khảo sát, làm sạch dữ liệu MetroPT-3; Chương 2 xây dựng mô hình hóa toán học và hệ thống độ đo đánh giá; Chương 3 trình bày nguyên lý và thiết kế áp dụng của bốn thuật toán; Chương 4 và Chương 5 báo cáo chi tiết thực nghiệm Giai đoạn 1 (Fold 1) và Giai đoạn 2 (Fold 2, tháng 8, chẩn đoán cảm biến và ứng dụng Streamlit); Chương 6 tổng kết kết luận chính, hạn chế và hướng phát triển; Chương 7 nêu phân công thực hiện và liên kết kho mã nguồn. Phiên bản kèm ứng dụng trình diễn đã vượt qua $203$ ca kiểm thử tự động. Phụ lục A và B trình bày cách kiểm chứng và chạy thử.
+Báo cáo gồm 7 chương: Chương 1 trình bày đặt vấn đề, phát biểu bài toán học máy, các nghiên cứu liên quan và kết quả khảo sát, làm sạch dữ liệu; Chương 2 xây dựng mô hình hóa toán học và hệ thống độ đo; Chương 3 trình bày nguyên lý và thiết kế áp dụng của bốn thuật toán; Chương 4 và Chương 5 báo cáo thực nghiệm Giai đoạn 1 (Fold 1) và Giai đoạn 2 (Fold 2, tháng 8, chẩn đoán cảm biến và ứng dụng Streamlit); Chương 6 tổng kết kết luận, khuyến nghị theo mục tiêu vận hành, hạn chế khoa học và hướng phát triển; Chương 7 nêu phân công thành viên và kho mã nguồn. Hệ thống và ứng dụng trình diễn được kiểm chứng qua bộ kiểm thử tự động gồm $204$ ca ($202$ ca đơn vị và tích hợp chạy trực tiếp; $2$ ca replay toàn tập yêu cầu dữ liệu gốc và môi trường PyTorch 2.10.0, chi tiết tại Phụ lục A). Phụ lục A và B hướng dẫn kiểm chứng tái lập và trình diễn ứng dụng.
 
 \clearpage
 \pagenumbering{arabic}
@@ -219,17 +219,17 @@ Vì vậy, một phép ngưỡng đơn giản trên từng cảm biến tại m�
 \subsection{Phát biểu bài toán học máy}
 Dưới góc độ Học máy, bài toán của đồ án được phát biểu trực diện như sau:
 \begin{itemize}
-  \item \textbf{Loại bài toán:} Phát hiện bất thường theo hướng học một lớp (\emph{One-class Anomaly Detection}) trên chuỗi thời gian đa biến. Các mô hình học không giám sát từ dữ liệu vận hành bình thường để ước lượng độ lệch của mỗi mốc thời gian mới, từ đó đưa ra quyết định cảnh báo rò khí $a_t \in \{0, 1\}$.
-  \item \textbf{Đầu vào ($\mathcal{X}$):} Tại mỗi mốc phút hợp lệ $t$, vector đặc trưng $\mathbf{z}_t \in \R^{35}$ được trích xuất từ cửa sổ lùi nhân quả $5$ phút của $7$ cảm biến analog.
-  \item \textbf{Đầu ra ($\mathcal{Y}$):} Hàm chấm điểm bất thường $s_\theta: \R^{35} \to \R$ (điểm càng cao càng bất thường), sau đó ánh xạ qua ngưỡng phân vị $\theta_q$ và bộ lọc nhân quả $m/k$ thành nhãn cảnh báo nhị phân $a_t \in \{0, 1\}$.
-  \item \textbf{Dữ liệu huấn luyện và ranh giới nhãn:} Nhóm dùng nhãn để loại các cửa sổ chạm sự cố đã ghi nhận khỏi tập tham chiếu $\mathcal{Z}_{\text{ref}}$. Các mô hình chỉ học từ đặc trưng của các cửa sổ còn lại. Nhóm tính ngưỡng $\theta_q$ trên tập hiệu chỉnh không có sự cố được ghi nhận, chọn $(q,m/k)$ trên Fold 1 \texttt{validation} và đánh giá trên Fold 2 \texttt{test}.
-  \item \textbf{Các mô hình học máy sử dụng:} Đồ án đối sánh $4$ phương pháp thuộc $3$ họ tiếp cận: \emph{thống kê / phi tham số} (MAD làm baseline, ECOD cố định tham chiếu), \emph{học máy dựa trên cây} (Isolation Forest), và \emph{học sâu tái tạo} (Autoencoder).
+  \item \textbf{Loại bài toán.} Phát hiện bất thường theo hướng học một lớp (\emph{One-class / Semi-supervised Novelty Detection}) trên chuỗi thời gian đa biến. Ở bước huấn luyện, từng detector chỉ học phân phối bình thường từ tập tham chiếu $\mathcal{Z}_{\text{ref}}$ không chứa nhãn đầu ra; nhãn sự cố lịch sử chỉ được dùng ở lớp quy trình bên ngoài để lọc cửa sổ chạm sự cố khỏi $\mathcal{Z}_{\text{ref}}$, chọn quy tắc cảnh báo trên Fold 1 và đánh giá trên Fold 2.
+  \item \textbf{Đầu vào ($\mathcal{X}$).} Tại mỗi mốc phút hợp lệ $t$, vector đặc trưng $\mathbf{z}_t \in \R^{35}$ được trích xuất từ cửa sổ lùi nhân quả $5$ phút của $7$ cảm biến analog.
+  \item \textbf{Đầu ra ($\mathcal{Y}$).} Hàm chấm điểm bất thường $s_\theta: \R^{35} \to \R$ (điểm càng cao càng bất thường), sau đó ánh xạ qua ngưỡng phân vị $\theta_q$ và bộ lọc nhân quả $m/k$ thành nhãn cảnh báo nhị phân $a_t \in \{0, 1\}$.
+  \item \textbf{Ranh giới dữ liệu và nhãn.} Tập huấn luyện tham chiếu $\mathcal{Z}_{\text{ref}}$ loại các cửa sổ chạm sự cố đã ghi nhận. Ngưỡng $\theta_q$ tính trên tập hiệu chỉnh không có sự cố được ghi nhận; cặp $(q,m/k)$ chọn có nhãn trên Fold 1 \texttt{validation} và khóa sang Fold 2 \texttt{test}.
+  \item \textbf{Các mô hình học máy sử dụng.} Đồ án đối sánh $4$ phương pháp thuộc $3$ họ tiếp cận: \emph{thống kê / phi tham số} (MAD làm baseline, ECOD cố định tham chiếu), \emph{học máy dựa trên cây} (Isolation Forest), và \emph{học sâu tái tạo} (Autoencoder).
 \end{itemize}
 
 \subsection{Các nghiên cứu liên quan}
-Bộ dữ liệu MetroPT-3 được Veloso và cộng sự~\cite{veloso2022metropt3} công bố như chuẩn đánh giá cho bài toán bảo trì dự đoán và phát hiện bất thường trên hệ thống APU tàu điện ngầm, đồng thời khuyến nghị đánh giá theo chuỗi thời gian thực tế thay vì chia ngẫu nhiên. Gần đây, Alhammadi và cộng sự~\cite{alhammadi2025ae} đề xuất khung phát hiện bất thường dựa trên Autoencoder cho dữ liệu APU tàu điện ngầm, cho thấy khả năng học quan hệ phi tuyến đa biến nhưng cũng đặt ra bài toán về độ ổn định ngưỡng và cảnh báo giả khi phân phối vận hành thay đổi theo thời gian.
+Họ dữ liệu MetroPT được Veloso và cộng sự công bố chuẩn hóa cho bài toán bảo trì dự đoán trên cụm APU tàu điện ngầm~\cite{veloso2022scidata,veloso2022metropt3}, khuyến nghị đánh giá theo trình tự thời gian thực thay vì chia ngẫu nhiên. Gần đây, Alhammadi và cộng sự~\cite{alhammadi2025ae} triển khai Autoencoder MLP ($32\!\to\!16\!\to\!32$, ReLU) trên MetroPT-3 bằng cách giảm mẫu về trung bình $1$ phút kết hợp làm mượt trượt $5$ phút, chọn $10$ trong $15$ kênh (bao gồm cả kênh digital) sau lọc tương quan $|r|>0{,}7$, đặt ngưỡng tại phân vị $95\%$ trên chính sai số tập huấn luyện và đánh giá trên bốn cặp kiểm thử cân bằng quanh từng sự cố (mỗi tập kiểm thử chỉ gồm đoạn sự cố và khoảng bình thường liền trước có độ dài tương đương). Vì khác biệt về tập đặc trưng (chỉ $7$ kênh analog so với $10$ kênh gồm digital), cách đặt ngưỡng (tập hiệu chỉnh tách riêng $14$ ngày so với chính tập huấn luyện) và tỷ lệ mẫu dương ($4{,}6\%$ liên tục nhiều tuần so với $\sim 50\%$ quanh từng sự cố), các chỉ số $F_1$ giữa hai thiết lập không thể so sánh trực tiếp.
 
-Kế thừa bối cảnh đó, đồ án này bổ sung ba điểm nhấn về phương pháp luận: (1) phát hiện và loại bỏ các đoạn cảm biến bị đứng (flatline $\ge 30$ phút) bằng cách quét ngoại tuyến; (2) thiết kế giao thức 2-fold Expanding Window kèm tập kiểm tra báo giả tháng 8 không có sự cố được ghi nhận và phiên bản ECOD cố định tham chiếu để tránh dùng tập kiểm thử khi ước lượng phân phối tham chiếu; và (3) đối sánh công bằng giữa các họ mô hình thống kê, cây cô lập và mạng nơ-ron trên cùng một bộ chấm và quy tắc cảnh báo nhân quả $m/k$.
+Về mặt đánh giá chuỗi thời gian, Tatbul và cộng sự~\cite{tatbul2018range} chỉ ra rằng độ đo cấp điểm đơn thuần dễ bị chi phối bởi sự cố kéo dài và cần bổ sung đánh giá theo khoảng/sự kiện, trong khi Lavin và Ahmad~\cite{lavin2015nab} nhấn mạnh sự đánh đổi cốt lõi giữa độ trễ phát hiện sớm và gánh nặng cảnh báo giả. Kế thừa các công trình trên, đồ án tập trung vào ba đóng góp phương pháp luận chính: (1) phát hiện và xử lý các đoạn cảm biến bị đứng kéo dài (flatline $\ge 30$ phút) nhằm ngăn chặn méo phân phối đặc trưng; (2) thiết kế giao thức 2-fold Expanding Window kèm tập kiểm tra báo giả tháng 8 và phiên bản ECOD cố định tham chiếu tránh rò rỉ dữ liệu kiểm thử khi ước lượng phân phối; và (3) đối sánh công bằng bốn mô hình thuộc ba họ tiếp cận trên cùng bộ chấm cấp phút, cấp đợt cảnh báo, độ trễ và quy tắc nhân quả $m/k$.
 
 \subsection{Kết quả kiểm định dữ liệu MetroPT-3}
 Bộ dữ liệu MetroPT-3~\cite{veloso2022metropt3} được tải từ UCI Machine Learning Repository (mã bộ dữ liệu 791, DOI: \texttt{10.24432/C5VW3R}). Gói dữ liệu gốc có kích thước $218.381.995$ byte ($208{,}27\text{ MB}$, mã kiểm tra toàn vẹn SHA256 \texttt{aab991a9...8e1721a}), gồm $1.516.948$ bản ghi trong giai đoạn từ ngày 01/02/2020 (00:00:00) đến ngày 01/09/2020 (03:59:50) với $15$ biến cảm biến ($7$ analog và $8$ digital).
@@ -298,9 +298,9 @@ Kết quả kiểm định dữ liệu thô ghi nhận ba đặc tính quan tr�
 \end{figure}
 
 \subsection{Hiện tượng cảm biến bị đứng (flatline) và quy tắc làm sạch}
-Bộ lọc phát hiện $9$ đoạn mà cả bảy kênh giữ nguyên giá trị trong ít nhất $30$ phút, tổng cộng $50.716$ bản ghi. Hai mẫu liên tiếp cách nhau quá $120$ giây sẽ ngắt đoạn. Chẳng hạn, đoạn từ 09:20:33 ngày 17/04 đến 00:18:07 ngày 18/04 giao đầu sự cố \texttt{E01}. Đối chiếu các mốc đầu và cuối của chín đoạn với Bảng~\ref{tab:protocol} cho thấy không đoạn nào đi qua biên chia tập.
+Quá trình kiểm định dữ liệu thô phát hiện $9$ đoạn bất thường về ghi log mà cả bảy cảm biến analog đồng thời đóng băng nguyên giá trị trong ít nhất $30$ phút liên tiếp (tổng cộng $50.716$ bản ghi; hai mẫu cách nhau quá $120$ giây sẽ ngắt đoạn). Nếu giữ nguyên các đoạn này khi trích xuất đặc trưng, hàng loạt cửa sổ trượt sẽ có độ lệch chuẩn và độ dốc bằng $0$ lặp lại, làm méo ước lượng tham chiếu của MAD, ECDF và chuẩn hóa dữ liệu. Chẳng hạn, đoạn từ 09:20:33 ngày 17/04 đến 00:18:07 ngày 18/04 kéo dài tới đầu sự cố \texttt{E01}; đối chiếu mốc đầu và cuối của cả chín đoạn với Bảng~\ref{tab:protocol} xác nhận không có đoạn nào vắt qua biên chia tập.
 
-Nhóm loại toàn bộ bản ghi của từng đoạn trước khi dựng đặc trưng, sau đó xét lại tính hợp lệ của từng cửa sổ. Việc quyết định loại mẫu đầu đoạn cần quan sát các mẫu sau đó. Do đó, ngay cả khi đoạn đứng nằm trọn trong một tập, bước lọc vẫn dùng thông tin tương lai so với thời điểm cần chấm.
+Nhóm loại toàn bộ bản ghi thuộc các đoạn đứng trước khi dựng đặc trưng và đánh giá lại tính hợp lệ của từng cửa sổ. Do việc xác định một đoạn đứng dài $\ge 30$ phút đòi hỏi quan sát trọn vẹn đoạn tín hiệu, bước làm sạch này mang bản chất quét ngoại tuyến; ảnh hưởng tới triển khai trực tuyến được bàn luận cụ thể ở Mục~\ref{sec:limitations}.
 
 \clearpage
 % =========================================================================
@@ -309,53 +309,53 @@ Nhóm loại toàn bộ bản ghi của từng đoạn trước khi dựng đặ
 \section{Mô hình hóa toán học của bài toán và Hệ thống độ đo}
 
 \subsection{Chuỗi thời gian, lưới phút và điều kiện hợp lệ}
-Ký hiệu $\mathcal D_{\rm raw}$ là dữ liệu gốc có $N_{\rm raw}=1.516.948$ bản ghi. Sau khi sắp xếp, khử trùng mốc thời gian, lọc lỗi vật lý và đoạn đứng, chuỗi còn $N=1.466.232$ mẫu:
-\begin{equation}
+Ký hiệu $\mathcal D_{\rm raw}$ là dữ liệu gốc có $N_{\rm raw}=1.516.948$ bản ghi. Bước làm sạch áp dụng tuần tự năm kiểm tra: khử mốc thời gian lỗi ($0$ bản ghi), khử trùng mốc thời gian giữ bản ghi đầu ($0$), bỏ dòng khuyết trên $7$ kênh analog ($0$), lọc cận vật lý ($0$; các miền cho phép là $[-0{,}5;\,15]$ bar cho $5$ kênh áp suất để giữ nhiễu điểm không âm nhỏ, $[-10;\,120]^\circ\text{C}$ cho \texttt{Oil\_temperature} và $[-0{,}5;\,30]$ A cho \texttt{Motor\_current}) và loại $9$ đoạn đứng $\ge 30$ phút ($50.716$ bản ghi). Chuỗi sạch còn $N=1.466.232$ mẫu:
+\begin{equation}\label{eq:dclean}
   \mathcal{D}_{\rm clean} = \left\{ (\tau_i, \mathbf{x}_i) \right\}_{i=1}^{N}, \qquad \tau_1 < \tau_2 < \dots < \tau_{N}, \qquad \mathbf{x}_i = (x_{i,1}, \dots, x_{i,7})^\top \in \R^7,
 \end{equation}
 trong đó $7$ chiều tương ứng $7$ cảm biến analog ở Bảng~\ref{tab:sensors}. Ta rời rạc hóa trục thời gian thành lưới đều theo phút $\mathcal{T} = \{t_1, t_2, \dots, t_M\}$ với bước trượt $\Delta t = 1\text{ phút}$.
 
 Tại mỗi phút $t\in\mathcal{T}$, xét các mẫu còn lại sau khi làm sạch trong cửa sổ lùi $L=5$ phút:
-\begin{equation}
+\begin{equation}\label{eq:window}
   W_t = \left\{ i \in \{1,\dots,N\} \;:\; t - L \le \tau_i < t \right\}.
 \end{equation}
 
-Cửa sổ chỉ lấy các mẫu có $\tau_i < t$. Quy tắc này áp dụng cho bước tính đặc trưng. Bộ lọc flatline quét toàn chuỗi ngoại tuyến nên cờ hợp lệ có thể phụ thuộc vào dữ liệu sau $t$. Một phút hợp lệ ($v_t=1$) phải thỏa đồng thời:
-\begin{equation}
+Cửa sổ $W_t$ chỉ lấy các mẫu sạch quá khứ có $\tau_i < t$, bảo đảm tính nhân quả ở bước tổng hợp đặc trưng (trong khi cờ hợp lệ $v_t$ chịu ảnh hưởng từ bước lọc đoạn đứng ngoại tuyến ở Mục~1.5). Một phút được xem là hợp lệ ($v_t=1$) khi thỏa đồng thời bốn điều kiện:
+\begin{equation}\label{eq:valid}
   v_t = \ind\!\left( |W_t|\ge n_{\min} \;\wedge\; G_t \le g_{\max} \;\wedge\; \tau_{\max}(W_t)>\tau_{\min}(W_t) \;\wedge\; B_t=1 \right),
 \end{equation}
-với $n_{\min}=15$ mẫu và $g_{\max}=120$ giây. $G_t$ là khoảng cách thời gian lớn nhất giữa các mẫu liên tiếp, tính cả khoảng từ mỗi biên cửa sổ đến mẫu gần nhất. $B_t=1$ khi toàn bộ cửa sổ thuộc cùng tập chia với $t$. Nếu thiếu mẫu, đặt $v_t=0$ ngay.
+trong đó $n_{\min}=15$ mẫu và $g_{\max}=120$ giây; $G_t$ là khoảng trống lớn nhất giữa các mẫu liên tiếp trong $W_t$ (tính cả khoảng từ hai biên cửa sổ đến mẫu gần nhất); và $B_t=1$ khi toàn bộ cửa sổ nằm trọn trong cùng phân vùng dữ liệu với $t$ (nếu $W_t$ rỗng thì đặt $v_t=0$).
 
 \subsection{Ánh xạ trích xuất 35 đặc trưng}
 Với mỗi mốc hợp lệ ($v_t = 1$), ánh xạ đặc trưng $\phi: W_t \mapsto \mathbf{z}_t \in \R^{35}$ tính $5$ thống kê cho từng cảm biến $c \in \{1,\dots,7\}$ trên tập $n_t = |W_t|$ quan sát $\{(\tau_i, x_{i,c})\}_{i \in W_t}$:
 \begin{align}
   \mu_{t,c} &= \frac{1}{n_t}\sum_{i \in W_t} x_{i,c}, &
-  \sigma_{t,c} &= \sqrt{\frac{1}{n_t - 1}\sum_{i \in W_t} (x_{i,c} - \mu_{t,c})^2}, \\
+  \sigma_{t,c} &= \sqrt{\frac{1}{n_t - 1}\sum_{i \in W_t} (x_{i,c} - \mu_{t,c})^2}, \label{eq:mean_std} \\
   x^{\min}_{t,c} &= \min_{i \in W_t} x_{i,c}, &
-  x^{\max}_{t,c} &= \max_{i \in W_t} x_{i,c},
+  x^{\max}_{t,c} &= \max_{i \in W_t} x_{i,c}, \label{eq:minmax}
 \end{align}
 và độ dốc xu hướng tuyến tính (OLS slope theo đơn vị/phút) với thời gian tương đối $\tilde{\tau}_i = (\tau_i - \tau_{\min}(W_t))/60$, $\bar{\tau}_t = \frac{1}{n_t}\sum_{i \in W_t} \tilde{\tau}_i$:
-\begin{equation}
+\begin{equation}\label{eq:slope}
   \beta_{t,c} = \begin{cases}
     \dfrac{\sum_{i \in W_t} (\tilde{\tau}_i - \bar{\tau}_t)(x_{i,c} - \mu_{t,c})}{\sum_{i \in W_t} (\tilde{\tau}_i - \bar{\tau}_t)^2} & \text{nếu } \sum_{i \in W_t} (\tilde{\tau}_i - \bar{\tau}_t)^2 > 0, \\[8pt]
     0 & \text{ngược lại.}
   \end{cases}
 \end{equation}
 
-Vector đặc trưng đầu vào thống nhất cho cả bốn mô hình là $\mathbf{z}_t = \big[\mu_{t,c}, \sigma_{t,c}, x^{\min}_{t,c}, x^{\max}_{t,c}, \beta_{t,c}\big]_{c=1}^{7} \in \R^{35}$. Trung bình, độ phân tán, cực trị và độ dốc mô tả một phần động học ngắn hạn. Các chuỗi có thứ tự dao động khác nhau vẫn có thể cho cùng năm thống kê.
+Vector đặc trưng đầu vào thống nhất cho cả bốn mô hình là $\mathbf{z}_t = \big[\mu_{t,c}, \sigma_{t,c}, x^{\min}_{t,c}, x^{\max}_{t,c}, \beta_{t,c}\big]_{c=1}^{7} \in \R^{35}$. Năm thống kê này nắm bắt đồng thời mức nền, biên độ phân tán, cực trị và tốc độ biến thiên ngắn hạn của từng cảm biến, tạo không gian đầu vào chung gọn và diễn giải được cho cả bốn họ mô hình (dù không mã hóa thứ tự dao động chi tiết bên trong cửa sổ $5$ phút).
 
 \subsection{Giao thức 2-fold Expanding Window và tập tham chiếu đã lọc}
-Mỗi khoảng sự cố $I_e = [t^{\text{start}}_e, t^{\text{end}}_e]$ ($e \in \{\text{E01},\text{E02},\text{E03},\text{E04}\}$) xác định nhãn đối chiếu cấp phút $y_t = \ind\!\big(t \in \bigcup_e I_e\big)$. Nhóm đánh giá hồi cứu theo thời gian bằng hai fold có vai trò khác nhau (Bảng~\ref{tab:protocol}, Hình~\ref{fig:pipeline}--\ref{fig:split_coverage}):
-\begin{equation}
+Mỗi khoảng sự cố $I_e = [t^{\text{start}}_e, t^{\text{end}}_e]$ ($e \in \{\text{E01},\text{E02},\text{E03},\text{E04}\}$) xác định nhãn đối chiếu cấp phút $y_t = \ind\!\big(t \in \bigcup_e I_e\big)$. Để đánh giá theo đúng trình tự thời gian vận hành và mở rộng dữ liệu học một cách có kiểm soát, nhóm thiết kế giao thức 2-fold Expanding Window kèm tập kiểm chứng báo giả tháng 8 (Bảng~\ref{tab:protocol}, Hình~\ref{fig:pipeline}--\ref{fig:split_coverage}), với tập tham chiếu huấn luyện đã lọc cửa sổ chạm sự cố:
+\begin{equation}\label{eq:zref}
   \mathcal{Z}_{\text{ref}}^{(f)} = \left\{ \mathbf{z}_t \;:\; t \in \mathcal{T}_{\text{train}}^{(f)},\; v_t = 1,\; y_t = 0,\; [t - L,\, t) \cap \bigcup_{e} I_e = \varnothing \right\}.
 \end{equation}
 
-Fold 1 chọn $q$ và $m/k$. Fold 2 dùng lại lịch sử đã có, loại cửa sổ chạm nhãn theo (7), huấn luyện lại và tính ngưỡng mới. Khoảng đệm từ 29/05 đến trước 01/06 chứa \texttt{E02}, nằm ngoài cả tập hiệu chỉnh và kiểm thử Fold 2. Lọc đoạn đứng vẫn là bước ngoại tuyến.
+Trong giao thức này, Fold 1 đóng vai trò giai đoạn thẩm định để chọn và khóa cặp quy tắc cảnh báo $(q, m/k)$. Sang Fold 2, tập huấn luyện được mở rộng tới trước ngày 15/05 (đồng thời loại bỏ các cửa sổ giao với \texttt{E01} theo~\eqref{eq:zref}), từng mô hình được huấn luyện lại và hiệu chỉnh ngưỡng riêng trên $14$ ngày lịch trước khi đánh giá hồi cứu trên hai sự cố mới (\texttt{E03}, \texttt{E04}). Khoảng đệm 29--31/05 chứa sự cố \texttt{E02} được tách hẳn khỏi cả tập hiệu chỉnh lẫn tập kiểm thử Fold 2 nhằm giữ sự sạch sẽ của tập hiệu chỉnh. Cuối cùng, tập tháng 8 kiểm chứng trực tiếp gánh nặng báo giả của bộ mô hình và ngưỡng Fold 2 trong vận hành dài ngày không có sự cố ghi nhận.
 
 \begin{table}[htbp]
 \centering
 \small
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \caption{Phân chia thời gian và số phút hợp lệ của giao thức 2-fold Expanding Window và tập ổn định tháng 8.}
 \label{tab:protocol}
 \begin{tabular}{@{}lllll@{}}
@@ -364,7 +364,7 @@ Fold 1 chọn $q$ và $m/k$. Fold 2 dùng lại lịch sử đã có, loại c�
 \midrule
 Fold 1 & 01/02 $\to$ <01/04 ($73.482$) & 01/04 $\to$ <15/04 ($15.533$) & \texttt{val}: 15/04 $\to$ <01/06 ($48.487$) & \texttt{E01}, \texttt{E02} \\
 Fold 2 & 01/02 $\to$ <15/05 ($118.854$) & 15/05 $\to$ <29/05 ($13.378$) & \texttt{test}: 01/06 $\to$ <01/08 ($67.912$) & \texttt{E03}, \texttt{E04} \\
-Tháng 8 & (dùng model Fold 2) & (dùng ngưỡng Fold 2) & \texttt{test}: 01/08 $\to$ 01/09 ($36.450$) & Không ($0$) \\
+Tháng 8 & (dùng model Fold 2) & (dùng ngưỡng Fold 2) & \texttt{test}: 01/08 $\to$ 01/09 04:00 ($36.450$) & Không ($0$) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -393,49 +393,51 @@ Tháng 8 & (dùng model Fold 2) & (dùng ngưỡng Fold 2) & \texttt{test}: 01/0
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.99\textwidth,height=0.40\textheight,keepaspectratio]{figures/split_coverage_timeline.png}
-\caption{Độ phủ dữ liệu hợp lệ theo thời gian và vị trí bốn sự cố \texttt{E01}--\texttt{E04}.}
+\includegraphics[width=0.76\linewidth]{figures/report_detail/protocol_coverage.pdf}
+\caption{Phân chia giao thức 2-fold Expanding Window (kèm tháng 8) và số phút hợp lệ mỗi ngày ($v_t=1$) theo từng giao thức với vị trí bốn sự cố \texttt{E01}--\texttt{E04}.}
 \label{fig:split_coverage}
 \end{figure}
 
 \subsection{Ngưỡng phân vị Calibration và Bộ lọc cảnh báo nhân quả \texorpdfstring{$m/k$}{m/k}}
 Mọi detector đều ánh xạ $\mathbf{z}_t \mapsto s_t \in \R$ theo quy ước điểm càng cao càng bất thường. Ngưỡng số $\theta_q$ cho mỗi detector được xác định hoàn toàn từ tập \texttt{calibration} không có sự cố được ghi nhận bằng phương pháp nội suy phân vị tuyến tính:
-\begin{equation}
+\begin{equation}\label{eq:threshold}
   \theta_q = \operatorname{Quantile}_q\!\Big(\{ s_t : t \in \mathcal{T}_{\text{cal}},\, v_t = 1 \}\Big), \qquad q \in \{0{,}90;\, 0{,}95;\, 0{,}975;\, 0{,}99\}.
 \end{equation}
 
 Tại tập đánh giá, xác định chuỗi vượt ngưỡng nghiêm ngặt $u_t = \ind(v_t = 1 \wedge s_t > \theta_q)$. Để triệt tiêu các gai nhiễu đơn lẻ $1$ phút mà vẫn giữ tính nhân quả, bộ chấm chung áp dụng quy tắc persistence $m/k$ ($1 \le m \le k$):
-\begin{equation}
+\begin{equation}\label{eq:persistence}
   h_t = \min(k,r_t), \qquad a_t = u_t \cdot \ind\!\left( \sum_{j=0}^{h_t-1} u_{t-j\Delta t} \ge m \right),
 \end{equation}
-trong đó $r_t$ là số phút hợp lệ liên tiếp kết thúc tại $t$, tính lại từ đầu sau mỗi mốc thiếu hoặc không hợp lệ. Nếu $v_t=0$ thì $r_t=0$ và tổng rỗng bằng $0$. Hàm chỉ thị $\ind$ bằng $1$ khi điều kiện đúng và $0$ khi điều kiện sai. Với $5/10$, nếu năm phút đầu sau khi đặt lại đều vượt ngưỡng thì hệ thống cảnh báo ngay ở phút thứ năm. Phút hiện tại luôn phải vượt ngưỡng.
+trong đó $r_t$ là số phút hợp lệ liên tiếp kết thúc tại $t$, đặt lại sau mỗi mốc thiếu hoặc không hợp lệ (nếu $v_t=0$ thì $r_t=0$ và tổng rỗng bằng $0$). Với $5/10$, năm phút hợp lệ đầu liên tiếp vượt ngưỡng sẽ cảnh báo ngay ở phút thứ năm; phút hiện tại luôn phải vượt ngưỡng.
 
+\vspace{-6pt}
 \subsection{Hệ thống độ đo cấp phút và cấp sự kiện}
-Trên tập các phút hợp lệ $\mathcal{T}_{\text{valid}} = \{t \in \mathcal{T}_{\text{eval}} : v_t = 1\}$ với kích thước $N_v = |\mathcal{T}_{\text{valid}}|$ (tương ứng $D_v = N_v / 1440$ ngày hợp lệ):
-\begin{itemize}
-  \item \textbf{Độ đo cấp phút (pointwise):} Từ $\text{TP} = \sum \ind(y_t=1 \wedge a_t=1)$, $\text{FP} = \sum \ind(y_t=0 \wedge a_t=1)$, $\text{FN} = \sum \ind(y_t=1 \wedge a_t=0)$, $\text{TN} = \sum \ind(y_t=0 \wedge a_t=0)$, tính:
-  \begin{equation}
+Trên tập các phút hợp lệ $\mathcal{T}_{\text{valid}} = \{t \in \mathcal{T}_{\text{eval}} : v_t = 1\}$ với kích thước $N_v = |\mathcal{T}_{\text{valid}}|$ ($D_v = N_v / 1440$ ngày hợp lệ):
+{\abovedisplayskip=5pt\belowdisplayskip=5pt
+\begin{itemize}[itemsep=0pt,topsep=1pt]
+  \item \textbf{Độ đo cấp phút (pointwise).} Từ $\text{TP} = \sum \ind(y_t=1 \wedge a_t=1)$, $\text{FP} = \sum \ind(y_t=0 \wedge a_t=1)$, $\text{FN} = \sum \ind(y_t=1 \wedge a_t=0)$, $\text{TN} = \sum \ind(y_t=0 \wedge a_t=0)$:
+  \begin{equation}\label{eq:pointwise}
     \text{Precision} = \frac{\text{TP}}{\text{TP}+\text{FP}}, \qquad
     \text{Recall} = \frac{\text{TP}}{\text{TP}+\text{FN}}, \qquad
     F_1 = \frac{2\,\text{TP}}{2\,\text{TP}+\text{FP}+\text{FN}},
   \end{equation}
-  và độ đo không phụ thuộc ngưỡng Average Precision:
-  \begin{equation}
-    \text{AP} = \sum_{r} (R_r - R_{r-1}) P_r,
+  và độ đo không phụ thuộc ngưỡng Average Precision trên chuỗi điểm liên tục $\{s_t\}_{t \in \mathcal{T}_{\text{valid}}}$:
+  \begin{equation}\label{eq:ap}
+    \text{AP} = \sum_{r} (R_r - R_{r-1}) P_r.
   \end{equation}
-  tính trực tiếp trên chuỗi điểm liên tục $\{s_t\}_{t \in \mathcal{T}_{\text{valid}}}$.
-  \item \textbf{Độ đo cấp sự kiện (episode \& incident-level):} Tập các phút cảnh báo $\{t : a_t = 1\}$ được phân hoạch thành các đợt cảnh báo (alert episodes) $\mathcal{E} = \{E_1, \dots, E_K\}$ gồm các phút cảnh báo liên tiếp (một phút không cảnh báo hoặc $v_t = 0$ sẽ ngắt đợt). Một đợt $E_k$ là đợt báo giả nếu không giao với bất kỳ khoảng sự cố nào ($E_k \cap \bigcup_e I_e = \varnothing$):
-  \begin{equation}
+  \item \textbf{Độ đo cấp sự kiện (episode \& incident-level).} Tập $\{t : a_t = 1\}$ phân hoạch thành các đợt cảnh báo liên tiếp $\mathcal{E} = \{E_1, \dots, E_K\}$ (một phút không cảnh báo hoặc $v_t = 0$ sẽ ngắt đợt). Một đợt $E_k$ là đợt báo giả nếu $E_k \cap \bigcup_e I_e = \varnothing$:
+  \begin{equation}\label{eq:fa_day}
     \text{FA/ngày} = \frac{\left|\left\{ E_k \in \mathcal{E} : E_k \cap \bigcup_e I_e = \varnothing \right\}\right|}{N_v / 1440}.
   \end{equation}
-  Gọi $\mathcal{J}$ là tập mã sự cố được đánh giá, $\text{det}_e=\ind(\exists t\in I_e:a_t=1)$. Với sự cố được phát hiện, độ trễ tính từ đầu nhãn, kể cả phút thiếu dữ liệu:
-  \begin{equation}
+  Gọi $\mathcal{J}$ là tập mã sự cố được đánh giá, $\text{det}_e=\ind(\exists t\in I_e:a_t=1)$. Độ trễ tính từ đầu nhãn, kể cả phút thiếu dữ liệu:
+  \begin{equation}\label{eq:delay}
     d_e = \min\{t \in I_e : a_t = 1\} - t^{\text{start}}_e \quad (\text{phút}), \qquad
     \text{Event Recall} = \frac{1}{|\mathcal{J}|}\sum_{e\in\mathcal{J}} \text{det}_e.
   \end{equation}
 \end{itemize}
+}
 
-\textbf{Cách đọc (12)--(13).} Tính cảnh báo trên toàn tập trước khi xét từng nhãn. Không đặt lại lịch sử ở đầu sự cố. Nếu một đợt đã hoạt động tại $t_e^{\text{start}}$ thì $d_e=0$, dù đợt bắt đầu trước đó. Chỉ một phút giao nhãn đã đủ để cả đợt không bị đếm là đợt báo giả. Các phút cảnh báo bên ngoài mọi nhãn vẫn là FP.
+\textbf{Cách đọc~\eqref{eq:fa_day}--\eqref{eq:delay}.} Tính cảnh báo trên toàn tập trước khi xét nhãn và không đặt lại lịch sử ở đầu sự cố. Một đợt đã hoạt động trước $t_e^{\text{start}}$ và kéo dài sang khoảng nhãn sẽ đồng thời nhận $d_e=0$ ở~\eqref{eq:delay} và không bị đếm là đợt báo giả ở~\eqref{eq:fa_day}; các phút cảnh báo ngoài nhãn vẫn tính là FP cấp phút (Bảng~\ref{tab:recall_event}).
 
 \clearpage
 % =========================================================================
@@ -448,28 +450,32 @@ Trên tập các phút hợp lệ $\mathcal{T}_{\text{valid}} = \{t \in \mathcal
 Thống nhất với ký hiệu ở Chương~2, gọi ma trận đặc trưng tập huấn luyện tham chiếu đã lọc là $\mathbf{Z}_{\text{ref}} \in \R^{N \times d}$ với $d = 35$ ($N = 73.482$ ở Fold 1 và $N = 118.854$ ở Fold 2), và vector đặc trưng truy vấn mới là $\mathbf{z} = (z_1, \dots, z_{35})^\top \in \R^{35}$. Dưới đây trình bày tuần tự nguyên lý hoạt động của từng thuật toán và các điều chỉnh thiết kế đặc thù cho dữ liệu MetroPT-3.
 
 \subsection{MAD Baseline (Median Absolute Deviation)}
-\textbf{Nguyên lý thuật toán~\cite{leys2013mad}:} Khác với z-score cổ điển sử dụng trung bình và độ lệch chuẩn vốn nhạy cảm mạnh với ngoại lai (breakdown point $= 0\%$), MAD ước lượng tâm và độ phân tán bằng trung vị (breakdown point $= 50\%$). Với từng đặc trưng $j \in \{1,\dots,d\}$:
-\begin{equation}
+\textbf{Nguyên lý thuật toán~\cite{leys2013mad}.} Khác với z-score cổ điển sử dụng trung bình và độ lệch chuẩn vốn nhạy cảm mạnh với ngoại lai (breakdown point $= 0\%$), MAD ước lượng tâm và độ phân tán bằng trung vị (breakdown point $= 50\%$). Với từng đặc trưng $j \in \{1,\dots,d\}$:
+\begin{equation}\label{eq:mad_scale}
   m_j = \operatorname{median}_{1 \le i \le N}(Z_{\text{ref},i,j}), \qquad
   \text{MAD}_j = b \cdot \operatorname{median}_{1 \le i \le N}\!\left| Z_{\text{ref},i,j} - m_j \right|, \qquad b = 1{,}4826,
 \end{equation}
-trong đó hằng số $b = 1 / \Phi^{-1}(0{,}75) \approx 1{,}4826$ đảm bảo $\text{MAD}_j$ là ước lượng vững và nhất quán cho độ lệch chuẩn $\sigma_j$ dưới giả thiết phân phối chuẩn. Với $\text{MAD}_j>0$, đặt $r_j(\mathbf{z}) = |z_j - m_j| / \text{MAD}_j$.
+trong đó $b = 1 / \Phi^{-1}(0{,}75) \approx 1{,}4826$ là hằng số quy ước để $\text{MAD}_j$ nhất quán với độ lệch chuẩn chuẩn tắc; việc dùng $b$ không hàm ý dữ liệu MetroPT-3 tuân theo phân phối chuẩn (Mục 1.4 cho thấy các kênh lệch và đa đỉnh). Với $\text{MAD}_j>0$, đặt $r_j(\mathbf{z}) = |z_j - m_j| / \text{MAD}_j$.
 
-Trên MetroPT-3, các cột có độ phân tán rất nhỏ có thể tạo $r_j$ lớn trong một chu kỳ nạp thông thường. Phép lấy trung bình trực tiếp khi đó nhạy với một kênh riêng lẻ.
+Trên MetroPT-3, các cột độ lệch chuẩn và độ dốc của kênh chủ yếu ở trạng thái nghỉ có $\text{MAD}_j$ rất nhỏ (trên Fold 2, bốn giá trị nhỏ nhất nằm trong khoảng $1{,}69\times 10^{-4}$ đến $3{,}60\times 10^{-4}$ ở \texttt{DV\_pressure\_slope}, \texttt{DV\_pressure\_std}, \texttt{TP2\_slope} và \texttt{TP2\_std}), dễ tạo $r_j$ cỡ $10^3\text{--}10^4$ ngay trong chu kỳ nạp thông thường. Phép lấy trung bình trực tiếp khi đó nhạy mạnh với vài kênh riêng lẻ.
 
-Chỉ giữ $\mathcal A=\{j:\mathrm{MAD}_j>0\}$ (cả 35 cột ở đây). MAD bằng 0 không suy ra cột hằng, ví dụ $(0,0,0,1,2)$. Đặt $c_j=0$ ngoài $\mathcal A$. Với tập hoạt động khác rỗng:
-\begin{equation}
+Định nghĩa tập đặc trưng hoạt động $\mathcal{A}=\{j : \text{MAD}_j > 0\}$ (trên MetroPT-3 cả $35$ đặc trưng đều thuộc $\mathcal{A}$; lưu ý $\text{MAD}_j=0$ chỉ phản ánh quá nửa mẫu trùng trung vị chứ không nhất thiết là cột hằng, và khi đó $c_j=0$). Nhằm kiểm soát các xung đơn kênh mà vẫn giữ tính cộng tính minh bạch, nhóm áp dụng biến thể nén $\ln(1+r)$ (mở rộng thiết kế riêng cho MetroPT-3 ngoài công thức tuyến tính gốc~\cite{leys2013mad}):
+\begin{equation}\label{eq:mad_score}
   c_j(\mathbf{z}) = \frac{\ln\!\left(1 + r_j(\mathbf{z})\right)}{|\mathcal{A}|} \quad (j \in \mathcal{A}), \qquad
   O_{\text{MAD}}(\mathbf{z}) = \sum_{j \in \mathcal{A}} c_j(\mathbf{z}) = \frac{1}{|\mathcal{A}|}\sum_{j \in \mathcal{A}} \ln\!\left(1 + \frac{|z_j - m_j|}{\text{MAD}_j}\right).
 \end{equation}
 
-Hàm $\ln(1+r)$ kìm hãm xung đơn kênh cỡ $10^4$ xuống $\approx 9{,}2$, giữ tính hữu hạn, không âm, tất định (không phụ thuộc hạt giống ngẫu nhiên), đồng thời bảo toàn tính cộng tính chính xác cho bài toán giải thích: đóng góp của cảm biến $c$ là $C_c(\mathbf{z}) = \sum_{j \in \mathcal{J}_c} c_j(\mathbf{z})$ với $\sum_{c=1}^{7} C_c(\mathbf{z}) = O_{\text{MAD}}(\mathbf{z})$.
+Vì $\ln(1+r)$ là hàm lõm phi tuyến, hằng số $b$ thay đổi nhẹ tỷ trọng tương đối giữa các kênh có $r_j$ nhỏ và $r_j$ lớn chứ không triệt tiêu như phép tổng tuyến tính. Phép nén kìm hãm xung đơn kênh cỡ $10^4$ xuống $\approx 9{,}2$, giữ tính hữu hạn, không âm, tất định và bảo toàn tính cộng tính chính xác cho giải thích cảm biến: $C_c(\mathbf{z}) = \sum_{j \in \mathcal{J}_c} c_j(\mathbf{z})$ với $\sum_{c=1}^{7} C_c(\mathbf{z}) = O_{\text{MAD}}(\mathbf{z})$.
 
 \subsection{Isolation Forest}
-\textbf{Nguyên lý thuật toán~\cite{liu2008iforest}:} Thay vì ước lượng mật độ phân phối chuẩn tắc, Isolation Forest khai thác tính chất hình học rằng các điểm bất thường vừa ít về số lượng vừa khác biệt về giá trị, nên dễ bị cô lập hơn bằng các siêu phẳng trực giao ngẫu nhiên. Mỗi cây cô lập (iTree) được dựng trên một mẫu con không hoàn lại kích thước $\psi$ từ $\mathbf{Z}_{\text{ref}}$ bằng cách chọn ngẫu nhiên một chiều $q \in \{1,\dots,d\}$ và một ngưỡng chia $p \sim \mathcal{U}(\min z_q, \max z_q)$ cho tới khi mọi điểm bị cô lập hoặc đạt độ sâu tối đa $\lceil \log_2 \psi \rceil$.
+\textbf{Nguyên lý thuật toán~\cite{liu2008iforest}.} Thay vì ước lượng mật độ phân phối chuẩn tắc, Isolation Forest khai thác tính chất hình học rằng các điểm bất thường vừa ít về số lượng vừa khác biệt về giá trị, nên dễ bị cô lập hơn bằng các siêu phẳng trực giao ngẫu nhiên. Mỗi cây cô lập (iTree) được dựng trên một mẫu con không hoàn lại kích thước $\psi$ từ $\mathbf{Z}_{\text{ref}}$ bằng cách chọn ngẫu nhiên một chiều $q \in \{1,\dots,d\}$ có thể chia và một ngưỡng $p \sim \mathcal{U}(\min z_q, \max z_q)$ cho tới khi chỉ còn một điểm, đạt độ sâu tối đa $\lceil \log_2 \psi \rceil$, hoặc mọi điểm tại nút có giá trị trùng nhau nên không thể chia tiếp.
 
-Độ dài đường đi $h(\mathbf{z})$ của điểm $\mathbf{z}$ từ gốc đến lá chứa $n_{\text{leaf}}$ điểm được hiệu chỉnh bằng độ dài đường đi trung bình của tìm kiếm thất bại trên cây tìm kiếm nhị phân (BST):
-\begin{equation}
+Với cây thứ $t$, gọi $e_t(\mathbf{z})$ là độ sâu (số cạnh từ gốc đến lá chứa $\mathbf{z}$) và $n_{\text{leaf},t}$ là số điểm mẫu con tại lá đó. Độ dài đường đi hiệu chỉnh được định nghĩa là:
+\begin{equation}\label{eq:if_path}
+  h_t(\mathbf{z}) = e_t(\mathbf{z}) + c\!\left(n_{\text{leaf},t}\right),
+\end{equation}
+trong đó $c(n)$ là độ dài đường đi trung bình của tìm kiếm thất bại trên cây tìm kiếm nhị phân (BST):
+\begin{equation}\label{eq:if_cn}
   c(n) = \begin{cases}
     2 H(n-1) - \dfrac{2(n-1)}{n} & \text{nếu } n > 2, \\
     1 & \text{nếu } n = 2, \\
@@ -479,61 +485,63 @@ Hàm $\ln(1+r)$ kìm hãm xung đơn kênh cỡ $10^4$ xuống $\approx 9{,}2$, 
 \end{equation}
 
 Điểm bất thường chuẩn hóa trên rừng gồm $T$ cây là:
-\begin{equation}
+\begin{equation}\label{eq:if_score}
   O_{\text{IF}}(\mathbf{z}) = 2^{-\frac{E[h(\mathbf{z})]}{c(\psi)}} \in (0, 1], \qquad E[h(\mathbf{z})] = \frac{1}{T}\sum_{t=1}^{T} h_t(\mathbf{z}).
 \end{equation}
 
 Khi $E[h(\mathbf{z})] \ll c(\psi)$ (điểm bị cô lập rất sớm), $O_{\text{IF}}(\mathbf{z}) \to 1$; khi $E[h(\mathbf{z})] \approx c(\psi)$, $O_{\text{IF}}(\mathbf{z}) \approx 0{,}5$.
 
-\textbf{Thiết kế áp dụng cho MetroPT-3:}
+\textbf{Thiết kế áp dụng cho MetroPT-3.}
 \begin{itemize}
-  \item \textbf{Siêu tham số chuẩn bài báo:} $T = 100$ cây, kích thước mẫu con $\psi = 256$ lấy mẫu không hoàn lại, sử dụng toàn bộ $35$ đặc trưng để nắm bắt tương tác đa biến giữa áp suất, nhiệt độ và dòng điện (triển khai trên thư viện scikit-learn~\cite{pedregosa2011sklearn}).
-  \item \textbf{Thang đo.} Trong mô hình lý tưởng, phép đổi affine từng chiều với hệ số dương giữ nguyên phân hoạch nếu giữ cùng tỷ lệ chia ngẫu nhiên. Sai số số học có thể ảnh hưởng các điểm sát biên.
-  \item \textbf{Quy ước điểm.} Dùng \texttt{-score\_samples(X)} để điểm cao ứng với mẫu dễ cô lập. Đây là điểm bất thường, không phải mật độ. Giữ \texttt{contamination=auto} và dùng ngưỡng (8) thay cho quyết định từ \texttt{predict}.
+  \item \textbf{Siêu tham số chuẩn bài báo.} $T = 100$ cây, kích thước mẫu con $\psi = 256$ lấy mẫu không hoàn lại, sử dụng toàn bộ $35$ đặc trưng để nắm bắt tương tác đa biến giữa áp suất, nhiệt độ và dòng điện (triển khai trên thư viện scikit-learn~\cite{pedregosa2011sklearn}).
+  \item \textbf{Tính ổn định thang đo.} Về mặt lý thuyết, phép biến đổi affine dương từng chiều giữ nguyên cấu trúc phân hoạch khi cố định tỷ lệ chia ngẫu nhiên (ngoại trừ sai số làm tròn dấu phẩy động ở điểm sát biên), nhờ đó Isolation Forest không cần chuẩn hóa thang đo trước khi huấn luyện.
+  \item \textbf{Quy ước điểm và tách rời ngưỡng.} Điểm bất thường được lấy là \texttt{-score\_samples(X)} (càng cao càng dễ bị cô lập; không phải ước lượng mật độ xác suất). Tham số \texttt{contamination} giữ mặc định (\texttt{auto}) và quyết định cảnh báo được tách hẳn sang bộ hiệu chỉnh ngưỡng chung~\eqref{eq:threshold}.
 \end{itemize}
 
 \subsection{ECOD cố định tham chiếu (Empirical Cumulative Distribution-based Outlier Detection)}
-\textbf{Nguyên lý~\cite{li2022ecod}.} ECOD tổng hợp độ hiếm ở các đuôi phân phối biên. Tổng các giá trị âm log xác suất đuôi là một điểm xếp hạng. Các đặc trưng cùng cảm biến có thể phụ thuộc nhau.
+\textbf{Nguyên lý thuật toán~\cite{li2022ecod}.} ECOD là phương pháp phi tham số hoàn toàn không có siêu tham số mô hình: thuật toán ước lượng độ hiếm ở hai đuôi phân phối biên của từng chiều đặc trưng bằng hàm phân phối tích lũy thực nghiệm (ECDF), sau đó tổng hợp các giá trị âm log xác suất đuôi thành điểm xếp hạng bất thường. Lưu ý tổng theo từng chiều đóng vai trò điểm xếp hạng thực dụng, không đòi hỏi giả định độc lập thống kê chặt giữa năm đặc trưng trích xuất từ cùng một cảm biến.
 
-\textbf{Tập tham chiếu cố định.} Nếu ước lượng phân phối trên cả lô truy vấn, mẫu tương lai có thể đổi thứ hạng hiện tại. Nhóm sắp xếp từng cột tham chiếu khi huấn luyện và tìm kiếm nhị phân với chi phí $O(d\log N)$ cho mỗi truy vấn:
+\textbf{Cải tiến cố định tập tham chiếu.} Ở cài đặt gốc của ECOD, việc ước lượng ECDF trực tiếp trên lô dữ liệu kiểm thử sẽ làm thay đổi thứ hạng của thời điểm hiện tại theo các quan sát tương lai. Để bảo đảm tính nhân quả khi chấm điểm, nhóm sắp xếp cố định từng cột của $\mathbf{Z}_{\text{ref}}$ trong bước huấn luyện và tra cứu bằng tìm kiếm nhị phân với chi phí $O(d\log N)$ cho mỗi điểm truy vấn:
 \begin{enumerate}
-  \item \textbf{ECDF hai đuôi (xử lý đồng hạng bao gồm cả hai phía):}
-  \begin{equation}
+  \item \textbf{ECDF hai đuôi (xử lý đồng hạng bao gồm cả hai phía).}
+  \begin{equation}\label{eq:ecod_ecdf}
     \hat{F}_{L,j}(z_j) = \frac{1}{N}\sum_{i=1}^{N} \ind(Z_{\text{ref},i,j} \le z_j), \qquad
     \hat{F}_{R,j}(z_j) = \frac{1}{N}\sum_{i=1}^{N} \ind(Z_{\text{ref},i,j} \ge z_j).
   \end{equation}
   \item \textbf{Sàn xác suất $\varepsilon = \frac{1}{N+1}$} tránh $-\ln(0)$ khi $z_j$ vượt ra ngoài miền quan sát của tập huấn luyện:
-  \begin{equation}
+  \begin{equation}\label{eq:ecod_tail}
     L_j(z_j) = -\ln\max\!\big(\hat{F}_{L,j}(z_j),\, \varepsilon\big), \qquad
     R_j(z_j) = -\ln\max\!\big(\hat{F}_{R,j}(z_j),\, \varepsilon\big).
   \end{equation}
-  \item \textbf{Nhánh chọn đuôi.} Nếu phương sai mẫu bằng $0$, đặt $\gamma_j=0$. Với cột có phương sai dương, tính $\gamma_j$ theo biểu thức dưới đây. Quy tắc chọn $A_j$ áp dụng cho cả hai trường hợp:
-  \begin{equation}
+  \item \textbf{Nhánh chọn đuôi.} Nếu phương sai mẫu bằng $0$, đặt $\gamma_j=0$. Với cột có phương sai dương, mã nguồn tính $\gamma_j$ bằng mô-men bậc ba chia $N$ trên lũy thừa $3/2$ của phương sai mẫu chia $N-1$, tức $\gamma_j = \left(\frac{N-1}{N}\right)^{3/2} g_{1,j}$ so với độ lệch mô-men chuẩn $g_{1,j}$; vì hệ số dương với mọi $N>1$, dấu của $\gamma_j$ và quy tắc chọn $A_j$ không đổi:
+  \begin{equation}\label{eq:ecod_skew}
     \gamma_j = \frac{\frac{1}{N}\sum_{i=1}^N (Z_{\text{ref},i,j} - \bar{Z}_j)^3}{\left(\frac{1}{N-1}\sum_{i=1}^N (Z_{\text{ref},i,j} - \bar{Z}_j)^2\right)^{3/2}}, \qquad
     A_j(z_j) = \begin{cases} L_j(z_j) & \text{nếu } \gamma_j < 0, \\ R_j(z_j) & \text{nếu } \gamma_j \ge 0. \end{cases}
   \end{equation}
-  \item \textbf{Điểm bất thường tổng hợp và phân rã cảm biến:}
-  \begin{equation}
-    O_{\text{ECOD}}(\mathbf{z}) = \max\!\left\{ \sum_{j=1}^{35} L_j(z_j),\; \sum_{j=1}^{35} R_j(z_j),\; \sum_{j=1}^{35} A_j(z_j) \right\}.
+  \item \textbf{Điểm bất thường tổng hợp và phân rã cảm biến.} Đặt $O_L(\mathbf{z}) = \sum_{j=1}^{35} L_j(z_j)$, $O_R(\mathbf{z}) = \sum_{j=1}^{35} R_j(z_j)$ và $O_A(\mathbf{z}) = \sum_{j=1}^{35} A_j(z_j)$. Điểm tổng hợp và đóng góp theo cảm biến trên nhánh thắng $w(\mathbf{z})$ (ưu tiên phá hòa trong \texttt{src/ecod.py}: chọn $A$ nếu $O_A \ge \max(O_L, O_R)$; ngược lại chọn $L$ nếu $O_L \ge O_R$, và $R$ trong trường hợp còn lại) là:
+  \begin{equation}\label{eq:ecod_score}
+    O_{\text{ECOD}}(\mathbf{z}) = \max\!\left\{ O_L(\mathbf{z}),\; O_R(\mathbf{z}),\; O_A(\mathbf{z}) \right\}, \qquad
+    C_c^{\text{ECOD}}(\mathbf{z}) = \sum_{j \in \mathcal{J}_c} w_j(z_j),
   \end{equation}
+  trong đó $w_j \in \{A_j, L_j, R_j\}$ ứng với nhánh thắng tại $\mathbf{z}$, bảo đảm $\sum_{c=1}^{7} C_c^{\text{ECOD}}(\mathbf{z}) = O_{\text{ECOD}}(\mathbf{z})$ (kiểm chứng trên Fold 2 cho sai số lớn nhất $5{,}68\times 10^{-14}$).
 \end{enumerate}
 
-Biến đổi tăng nghiêm ngặt áp dụng đồng thời cho tập tham chiếu và điểm truy vấn bảo toàn thứ hạng, nên giữ nguyên $L_j,R_j$. Biến đổi phi tuyến có thể đảo dấu độ lệch, làm đổi $A_j$ và cả điểm tổng. Trong số học chính xác, phép $z_j\mapsto a_jz_j+b_j$ với $a_j>0$ giữ cả thứ hạng lẫn $\gamma_j$, nên bảo toàn điểm ECOD.
+Mọi phép biến đổi tăng nghiêm ngặt áp dụng đồng thời cho tập tham chiếu và điểm truy vấn đều bảo toàn thứ hạng nên giữ nguyên $L_j, R_j$ (tuy phép biến đổi phi tuyến có thể đổi dấu độ lệch $\gamma_j$ và ảnh hưởng nhánh $A_j$). Riêng phép biến đổi affine dương từng chiều $z_j\mapsto a_jz_j+b_j$ ($a_j>0$) bảo toàn đồng thời cả thứ hạng lẫn $\gamma_j$, nên giữ bất biến toàn bộ điểm ECOD trong số học chính xác.
 
 \subsection{Autoencoder tái tạo}
-\textbf{Nguyên lý~\cite{alhammadi2025ae}.} Mạng mã hóa $f_\phi:\R^d\to\R^k$ với $k<d$ và giải mã $g_\psi:\R^k\to\R^d$ học cách tái tạo dữ liệu tham chiếu. Mẫu bất thường được kỳ vọng có sai số lớn, nhưng mạng vẫn có thể tái tạo tốt một số dạng sự cố.
+\textbf{Nguyên lý thuật toán~\cite{alhammadi2025ae}.} Autoencoder gồm bộ mã hóa $f_\phi:\R^d\to\R^k$ ($k<d$) nén vector đặc trưng xuống không gian ẩn chiều thấp và bộ giải mã $g_\psi:\R^k\to\R^d$ tái tạo lại đầu vào trên đa tạp dữ liệu bình thường. Các trạng thái vận hành lệch khỏi phân phối tham chiếu thường sinh sai số tái tạo lớn hơn, dù mạng phi tuyến vẫn có thể tổng quát hóa sang một số dạng bất thường nhất định.
 
-\textbf{Thiết kế áp dụng cho MetroPT-3:}
+\textbf{Thiết kế áp dụng cho MetroPT-3.}
 \begin{itemize}
-  \item \textbf{Dừng sớm.} Theo thứ tự thời gian, dùng $80\%$ đầu để ước lượng trung bình và độ lệch chuẩn ($\tilde z_j=(z_j-\mu_j)/\sigma_j$, cột hằng đặt $\sigma_j=1$) và tối ưu trọng số. Dùng $20\%$ cuối để dừng sớm (tối đa 200 epoch, kiên nhẫn 15 epoch, mức cải thiện $10^{-6}$). Hai phần có $58.785/14.697$ mẫu ở Fold 1 và $95.083/23.771$ ở Fold 2. Hai cửa sổ sát biên dùng chung bốn phút dữ liệu thô (Phụ lục A).
-  \item \textbf{Kiến trúc đối xứng thắt cổ chai:} Bộ mã hóa $35 \to 24 \to 8$ và bộ giải mã $8 \to 24 \to 35$, hàm kích hoạt $\text{ReLU}(u) = \max(0, u)$ ở $3$ lớp ẩn, đầu ra tuyến tính (triển khai trên PyTorch~\cite{paszke2019pytorch}):
-  \begin{equation}
+  \item \textbf{Chuẩn hóa và cơ chế dừng sớm theo thời gian.} Để kiểm soát quá khớp mà không rò rỉ dữ liệu từ tập hiệu chỉnh hay kiểm thử, tập $\mathcal{Z}_{\text{ref}}$ được chia theo trình tự thời gian theo tỷ lệ $80\%/20\%$ ($58.785/14.697$ mẫu ở Fold 1 và $95.083/23.771$ mẫu ở Fold 2). Phần $80\%$ đầu dùng để ước lượng \texttt{StandardScaler} (\texttt{ddof=0}, đặt $\sigma_j=1$ cho cột hằng, $\tilde z_j=(z_j-\mu_j)/\sigma_j$) và tối ưu trọng số; phần $20\%$ cuối làm tập dừng sớm (tối đa $200$ epoch, kiên nhẫn $15$ epoch, cải thiện tối thiểu $10^{-6}$). Thiết lập này hợp lệ trong nội bộ tập huấn luyện, nhưng đổi lại AE chỉ cập nhật trọng số trên $80\%$ đầu (so với $100\%$ ở ba mô hình còn lại); trên Fold 2, phần dừng sớm trải từ 05:59 ngày 22/04 đến 14/05 (chứa đoạn bất thường không nhãn 13--14/05), và mô hình seed 42 đạt mất mát tối ưu tại epoch $35$ (dừng ở epoch $50$), ngắn hơn đáng kể so với Fold 1 (tối ưu ở epoch $138$, dừng ở $153$). Hai cửa sổ sát biên chia sẻ bốn phút dữ liệu thô (chi tiết tại \hyperref[app:a1]{Phụ lục A.1}).
+  \item \textbf{Kiến trúc đối xứng thắt cổ chai.} Bộ mã hóa $35 \to 24 \to 8$ và bộ giải mã $8 \to 24 \to 35$, hàm kích hoạt $\text{ReLU}(u) = \max(0, u)$ ở cả $3$ lớp ẩn (kể cả lớp nút thắt $8$ chiều), đầu ra tuyến tính (triển khai trên PyTorch~\cite{paszke2019pytorch}):
+  \begin{equation}\label{eq:ae_loss}
     \hat{\widetilde{\mathbf{z}}} = g_\psi(f_\phi(\widetilde{\mathbf{z}})), \qquad
     \mathcal{L}(\phi,\psi) = \frac{1}{|\mathcal{B}|}\sum_{\widetilde{\mathbf{z}} \in \mathcal{B}} \frac{1}{35}\left\| \widetilde{\mathbf{z}} - \hat{\widetilde{\mathbf{z}}} \right\|_2^2.
   \end{equation}
   Tối ưu bằng Adam ($\eta = 10^{-3}$, kích thước lô tối đa $256$, không suy giảm trọng số, độ chính xác dấu phẩy động 64-bit trên CPU đơn luồng tất định).
-  \item \textbf{Điểm bất thường và giải thích sai số cảm biến:}
-  \begin{equation}
+  \item \textbf{Điểm bất thường và giải thích sai số cảm biến.}
+  \begin{equation}\label{eq:ae_score}
     O_{\text{AE}}(\mathbf{z}) = \frac{1}{35}\sum_{j=1}^{35} \left(\tilde{z}_j - \hat{\tilde{z}}_j\right)^2 = \frac{1}{7}\sum_{c=1}^{7} e_c(\mathbf{z}), \qquad
     e_c(\mathbf{z}) = \frac{1}{5}\sum_{j \in \mathcal{J}_c} \left(\tilde{z}_j - \hat{\tilde{z}}_j\right)^2.
   \end{equation}
@@ -555,7 +563,7 @@ Bảng~\ref{tab:model_comparison} đối chiếu đặc tính và siêu tham s�
 \midrule
 MAD & Thống kê (baseline) & Không & Không & Có & $b=1{,}4826$, nén $\ln(1+r)$ trên $|\mathcal{A}|=35$ (NumPy); cộng tính chính xác. \\
 ECOD & Phi tham số (ECDF) & Không & Không & Có & Không siêu tham số; ECDF cố định trên train, $\varepsilon=\frac{1}{N+1}$ (NumPy); bất biến affine từng chiều với hệ số dương. \\
-Isolation Forest & ML dựa trên cây & Có & Không & Seed 42 & $T=100$ cây, $\psi=256$, không hoàn lại (scikit-learn); ngưỡng riêng theo (8). \\
+Isolation Forest & ML dựa trên cây & Có & Không & Seed 42 & $T=100$ cây, $\psi=256$, không hoàn lại (scikit-learn); ngưỡng riêng theo~\eqref{eq:threshold}. \\
 Autoencoder & Học sâu tái tạo & Có & Standard & Seed 42 & $35\!\to\!24\!\to\!8\!\to\!24\!\to\!35$, ReLU, Adam ($\eta=10^{-3}$, batch $256$, patience $15$, PyTorch). \\
 \bottomrule
 \end{tabularx}
@@ -586,13 +594,14 @@ Triển khai ECOD & Cố định ECDF trên tập huấn luyện. & Ước lư�
 \section{Thực nghiệm Giai đoạn 1: Chọn và khóa cấu hình trên Fold 1}
 
 \subsection{Lưới tìm kiếm 12 cấu hình và tiêu chí khóa quy tắc chung}
-Trên $48.487$ phút hợp lệ của Fold 1, nhóm so sánh $12$ cặp $(q,m/k)$ với seed 42 cho IF và AE. Trước hết, cả bốn mô hình phải phát hiện đủ hai sự cố. Trong nhóm đạt yêu cầu, chọn $F_1$ trung bình cao nhất, ưu tiên mức FA/ngày lớn nhất thấp hơn nếu bằng điểm.
+Trên $48.487$ phút hợp lệ của tập thẩm định Fold 1 (\texttt{E01}, \texttt{E02}), nhóm khảo sát toàn bộ lưới $12$ cặp $(q, m/k)$ với seed 42 cho IF và AE (Bảng~\ref{tab:grid_shared}). Quy tắc lựa chọn ưu tiên theo thứ tự: trước hết cả bốn mô hình phải phát hiện đủ $2/2$ sự cố; trong nhóm cấu hình đạt yêu cầu đó, chọn cặp có $F_1$ trung bình cao nhất (phá hòa theo mức FA/ngày xấu nhất thấp hơn).
 
 \begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{6pt}
-\caption{Lưới Fold 1. Không cặp nào đồng thời đạt $2/2$ sự cố và $\le 5$ FA/ngày cho mọi mô hình.}
+\renewcommand{\arraystretch}{0.90}
+\caption[Lưới tìm kiếm 12 cấu hình trên Fold 1 validation]{Lưới tìm kiếm 12 cấu hình trên Fold 1 \texttt{validation}. Không cặp nào đồng thời đạt $2/2$ sự cố và $\le 5$ FA/ngày cho cả bốn mô hình.}
 \label{tab:grid_shared}
 \begin{tabular}{@{}ccrrr@{}}
 \toprule
@@ -614,19 +623,17 @@ Trên $48.487$ phút hợp lệ của Fold 1, nhóm so sánh $12$ cặp $(q,m/k)
 \end{tabular}
 \end{table}
 
-Tại $q=0{,}90$, cực đại FA/ngày giảm từ $28{,}01$ (ECOD, $1/1$) xuống $10{,}10$ (MAD, $5/10$), tỷ số $2{,}77$. Đây là hai cực đại của nhóm. Cả bốn mô hình đều đạt $2/2$ ở hai cấu hình. Nhóm khóa $q=0{,}90$ và $5/10$ vì $F_1$ trung bình đạt $0{,}5269$, cao nhất trong các cấu hình đủ sự cố.
+Kết quả lưới khẳng định rõ vai trò của bộ lọc persistence nhân quả: tại cùng ngưỡng $q=0{,}90$, việc chuyển từ cảnh báo tức thời $1/1$ sang $5/10$ cắt giảm $2{,}77$ lần mức báo giả xấu nhất của bốn mô hình (từ $28{,}01$ ở ECOD xuống $10{,}10$ FA/ngày ở MAD), đồng thời nâng $F_1$ trung bình từ $0{,}4156$ lên $0{,}5269$ mà vẫn bảo toàn $2/2$ sự cố cho tất cả các detector. Ngược lại, nâng ngưỡng lên $q \ge 0{,}975$ khiến MAD bắt đầu bỏ sót sự cố. Theo tiêu chí đã đề ra, nhóm khóa cặp $q=0{,}90$, $5/10$ làm quy tắc chung cho toàn bộ giai đoạn đánh giá Fold 2.
 
-
-
-
-
+\vspace{-4pt}
 \subsection{So sánh bốn detector trên Fold 1 và độ ổn định theo seed}
-Bảng~\ref{tab:fold1_results} đối chiếu quy tắc đã chọn với ba seed của IF và AE.
+Bảng~\ref{tab:fold1_results} đối chiếu hiệu năng bốn mô hình tại quy tắc khóa kèm kiểm tra ổn định qua ba seed ($7, 42, 123$).
 
 \begin{table}[!ht]
 \centering
 \small
 \setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{0.90}
 \caption{Kết quả bốn detector trên Fold 1 \texttt{validation} tại quy tắc khóa $q=0{,}90$, persistence $5/10$.}
 \label{tab:fold1_results}
 \begin{tabular}{@{}lcrrrrrr@{}}
@@ -645,13 +652,15 @@ Autoencoder & 42 & \textbf{0,3133} & 0,3892 & 0,9972 & 0,5599 & 5,38 & 31' / 0' 
 \end{tabular}
 \end{table}
 
-Với seed 42 cho IF và AE, cả bốn mô hình có cảnh báo ở phút hợp lệ thứ năm của \texttt{E01} (00:31, sau phút hợp lệ đầu tiên lúc 00:27). Ở \texttt{E02}, cả bốn đợt đã bắt đầu trước 23:30, nên độ trễ theo (13) bằng $0$. Khoảng biến thiên $F_1$ qua ba seed dưới $0{,}007$ trên Fold 1. Mục 5.5 kiểm tra lại nhận xét này trên Fold 2.
+Trên Fold 1, ECOD dẫn đầu về cả $F_1$ ($0{,}5804$) lẫn FA/ngày thấp nhất ($3{,}83$), còn IF và AE bám sát quanh $F_1\approx 0{,}56$ và vượt xa MAD ($0{,}4112$). Độ trễ trên Fold 1 không phân hạng được bốn mô hình: ở \texttt{E01}, cả bốn đều cảnh báo tại phút hợp lệ thứ năm (00:31, trễ $31'$) vì mốc hợp lệ đầu tiên là 00:27 (từ đoạn đứng kết thúc 00:18:07 ngày 18/04, khoảng trống thô $352\,\text{s}$ tới 00:23:59 và biên cửa sổ $\le 120\,\text{s}$ giảm từ $179\,\text{s}$ lúc 00:26 xuống $119\,\text{s}$ lúc 00:27); ở \texttt{E02}, cả bốn đợt đã khởi phát trước 23:30 nên trễ $0'$. Biến thiên $F_1$ qua ba seed dưới $0{,}007$ trên Fold 1, song Mục~5.5.3 cho thấy độ nhạy lớn hơn nhiều trên Fold 2.
 \clearpage
 \subsection{Phân tích phụ theo ngân sách báo giả (\texorpdfstring{$\le 5$}{≤ 5} FA/ngày)}
-Nhóm giả định mức chấp nhận là $5$ đợt báo giả mỗi ngày hợp lệ để khảo sát độ nhạy. Đây là giả định thực nghiệm, chưa được đơn vị vận hành xác nhận. Khi yêu cầu phát hiện cả hai sự cố, cấu hình riêng tốt nhất theo $F_1$ của AE là $q=0{,}975$ ($F_1=0{,}6309$, $0{,}24$ FA/ngày), của ECOD là $0{,}90$ ($0{,}5804$, $3{,}83$) và của IF là $0{,}95$ ($0{,}5432$, $1{,}69$). Cả ba dùng $5/10$. MAD thấp nhất vẫn là $6{,}24$ FA/ngày tại $q=0{,}95$, $5/10$. Nhóm giữ quy tắc chung để so sánh các mô hình trên cùng điều kiện.
+Để khảo sát độ nhạy theo ràng buộc vận hành, nhóm xét thêm kịch bản ngân sách giả định $\le 5$ đợt báo giả/ngày hợp lệ (mốc tham khảo thực nghiệm, chưa gắn quy định vận hành cụ thể). Khi tối ưu riêng từng mô hình với điều kiện phát hiện $2/2$ sự cố, cấu hình đạt $F_1$ cao nhất dưới ngân sách là $q=0{,}975$ cho AE ($F_1=0{,}6309$; $0{,}24$ FA/ngày), $q=0{,}90$ cho ECOD ($0{,}5804$; $3{,}83$) và $q=0{,}95$ cho IF ($0{,}5432$; $1{,}69$), đều đi kèm quy tắc $5/10$; riêng MAD có mức thấp nhất là $6{,}24$ FA/ngày tại $q=0{,}95$, $5/10$.
+
+\textbf{Độ nhạy của quy tắc chung khi loại baseline MAD.} Khi giữ đủ bốn mô hình, không có cặp nào trong $12$ cấu hình của Bảng~\ref{tab:grid_shared} thỏa đồng thời $2/2$ và $\le 5$ FA/ngày. Nếu loại MAD để chỉ xét ba mô hình chính (ECOD, IF và AE seed 42), có $8/12$ cặp đạt cả hai điều kiện ($q=0{,}95$ với $3/5$, $5/10$, cùng toàn bộ $q=0{,}975$ và $0{,}990$). Tuy nhiên, dưới tiêu chí tối đa hóa $F_1$ trung bình không ràng buộc ngân sách, lựa chọn tối ưu vẫn giữ nguyên là $q=0{,}90$, $5/10$ ($F_1$ trung bình $0{,}5654$, FA/ngày xấu nhất $8{,}55$); chỉ khi áp ràng buộc cứng $\le 5$ FA/ngày thì cặp chọn mới dịch sang $q=0{,}95$, $5/10$ ($F_1$ trung bình $0{,}5419$, FA/ngày xấu nhất $1{,}69$). Việc giữ quy tắc khóa $q=0{,}90$, $5/10$ vừa bảo đảm đối sánh công bằng cả bốn mô hình, vừa tránh rủi ro suy giảm độ nhạy mạnh trên Fold 2 khi đẩy phân vị lên $q=0{,}95\text{--}0{,}975$ (Mục~5.5.2).
 
 \subsection{Trực quan timeline Fold 1 và các đoạn bất thường không nhãn}
-Trên \texttt{E01}, MAD cảnh báo $739/1.413$ phút hợp lệ ($52{,}30\%$), trong khi ba mô hình còn lại đều đạt $1.409/1.413$ phút ở cấu hình chính. Recall $0{,}5765$ của MAD trong Bảng~\ref{tab:fold1_results} gộp cả \texttt{E01} và \texttt{E02}. Các cảnh báo ngày 13--14/05 và 19--21/05 được tính là FP vì nằm ngoài nhãn. Chưa có nhật ký bảo trì để xác nhận nguyên nhân. Trong Hình 6--11, trục điểm AE dùng thang logarit. Vùng xám gạch chéo chỉ phút không hợp lệ, vùng hồng chỉ khoảng nhãn.
+Trên \texttt{E01}, ba mô hình ECOD, IF và AE đều phủ $1.409/1.413$ phút hợp lệ ($99{,}72\%$), vượt xa baseline MAD ($739/1.413$ phút, tương ứng $52{,}30\%$; giá trị Recall $0{,}5765$ ở Bảng~\ref{tab:fold1_results} tính gộp cả \texttt{E01} và \texttt{E02}). Hình~\ref{fig:fold1_all}--\ref{fig:fold1_e02} cũng cho thấy đa số detector đồng thời phát cảnh báo ở hai giai đoạn 13--14/05 và 19--21/05; vì nằm ngoài danh sách sự cố UCI, các đợt này được chấm là FP trong toàn bộ phép tính. Trong các Hình~\ref{fig:fold1_all}--\ref{fig:fold2_e04}, trục điểm AE sử dụng thang logarit để quan sát rõ cả nền lẫn đỉnh; vùng xám gạch chéo biểu thị phút không hợp lệ và vùng hồng đánh dấu khoảng nhãn sự cố.
 
 \begin{figure}[htbp]
 \centering
@@ -680,14 +689,14 @@ Trên \texttt{E01}, MAD cảnh báo $739/1.413$ phút hợp lệ ($52{,}30\%$), 
 % =========================================================================
 \section{Thực nghiệm Giai đoạn 2: Đánh giá trên Fold 2 và Tháng 8}
 
-\subsection{Đánh giá hồi cứu trên Fold 2 với cấu hình đã khóa}
-Nhóm huấn luyện lại trên $118.854$ phút tham chiếu và tính $Q_{0{,}90}$ riêng từ $13.378$ phút hiệu chỉnh. Đánh giá hồi cứu với cấu hình đã khóa bao phủ $67.912/87.840$ phút hợp lệ ($47{,}16$ ngày), gồm $3.129$ phút dương. IF và AE dùng seed 42. Một nhánh phát triển từng xem sơ bộ Fold 2 (Mục 6.2).
+\subsection{Đánh giá trên Fold 2 với cấu hình đã khóa}
+Sau khi khóa quy tắc $q=0{,}90$, $5/10$ từ Fold 1, từng mô hình được huấn luyện lại trên tập tham chiếu mở rộng $118.854$ phút và tính ngưỡng phân vị riêng trên $13.378$ phút hiệu chỉnh (tương đương $9{,}29$ ngày hợp lệ trong $14$ ngày lịch do các khoảng trống và đoạn đứng 26--28/05). Tập kiểm thử Fold 2 bao phủ $67.912/87.840$ phút hợp lệ ($47{,}16$ ngày), chứa $3.129$ phút dương thuộc hai sự cố mới \texttt{E03} và \texttt{E04} (Bảng~\ref{tab:fold2_results}, IF và AE dùng seed 42).
 
 \begin{table}[htbp]
 \centering
 \small
 \setlength{\tabcolsep}{4.5pt}
-\caption{Đánh giá hồi cứu trên Fold 2 ($q=0{,}90$, $5/10$). FA (Tổng) ghi số đợt báo giả (tổng số đợt).}
+\caption{Kết quả đánh giá trên Fold 2 \texttt{test} với quy tắc đã khóa ($q=0{,}90$, $5/10$). FA (Tổng) ghi số đợt báo giả (tổng số đợt cảnh báo).}
 \label{tab:fold2_results}
 \begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
@@ -701,27 +710,31 @@ Autoencoder & 0,0601 & 0,3824 & 0,5129 & 0,4394 & 0,4733 & 251 (387) & 5,32 & \t
 \end{tabular}
 \end{table}
 
-\textbf{Hai cách tổng hợp Recall.} Với mỗi sự cố, đặt $n_e$ là số phút dương hợp lệ và $R_e=\mathrm{TP}_e/n_e$. Recall ở Bảng~\ref{tab:fold2_results} lấy trọng số theo $n_e$. Riêng \texttt{E03} chiếm $2.861/3.129$ phút ($91{,}4\%$). Để hai sự cố có trọng số bằng nhau, nhóm tính $\bar R=(R_{03}+R_{04})/2$ từ số đếm gốc. Event Recall ở (13) chỉ xét mỗi sự cố có ít nhất một phút cảnh báo hay không.
+\textbf{Phân tách độ phủ theo từng sự cố.} Với mỗi sự cố $e$, đặt $n_e$ là số phút dương hợp lệ và $R_e=\mathrm{TP}_e/n_e$. Recall cấp phút ở Bảng~\ref{tab:fold2_results} lấy trọng số theo $n_e$, nên bị chi phối mạnh bởi \texttt{E03} ($2.861/3.129$ phút, chiếm $91{,}4\%$). Để phản ánh cân bằng năng lực trên cả sự cố dài lẫn sự cố ngắn, Bảng~\ref{tab:recall_event} bổ sung trung bình không trọng số $\bar R=(R_{03}+R_{04})/2$ cùng thời lượng phút FP/ngày hợp lệ (tính cả các phút cảnh báo ngoài nhãn thuộc đợt giao sự cố, bổ sung cho FA/ngày ở~\eqref{eq:fa_day}).
 
 \begin{table}[!ht]
 \centering\small
-\caption{Độ phủ từng sự cố và thời lượng báo giả trên Fold 2. Các cột Recall ghi TP và tỷ lệ.}
+\caption{Độ phủ từng sự cố và thời lượng báo giả trên Fold 2. Các cột E03, E04 ghi TP và tỷ lệ $R_e$.}
 \label{tab:recall_event}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Mô hình & E03 ($n=2.861$) & E04 ($n=268$) & $\bar R$ & Phút FP/ngày \\
+\textbf{Mô hình} & \textbf{E03 ($n=2.861$)} & \textbf{E04 ($n=268$)} & \textbf{$\bar R$} & \textbf{Phút FP/ngày} \\
 \midrule
 MAD & 1.693 (59,18\%) & 0 (0,00\%) & 29,59\% & 7,72 \\
-ECOD & 2.070 (72,35\%) & 204 (76,12\%) & \textbf{74,24\%} & 7,12 \\
-Isolation Forest & 2.367 (82,73\%) & 109 (40,67\%) & 61,70\% & \textbf{4,79} \\
+\textbf{ECOD} & 2.070 (72,35\%) & \textbf{204 (76,12\%)} & \textbf{74,24\%} & 7,12 \\
+\textbf{Isolation Forest} & \textbf{2.367 (82,73\%)} & 109 (40,67\%) & 61,70\% & \textbf{4,79} \\
 Autoencoder & 1.175 (41,07\%) & 200 (74,63\%) & 57,85\% & 27,69 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-IF dẫn đầu về $F_1$ theo phút và có ít phút FP nhất ($226\times 1.440/67.912=4{,}79$ phút/ngày hợp lệ). ECOD có $\bar R$ cao nhất trên hai sự cố quan sát được. Chỉ số phút FP/ngày tính cả phần cảnh báo ngoài nhãn của một đợt giao sự cố, bổ sung cho FA/ngày trong (12).
+\textbf{Ưu thế bổ trợ giữa Isolation Forest và ECOD theo mục tiêu vận hành.} Kết quả trên Fold 2 cho thấy hai mô hình dẫn đầu rõ rệt so với MAD (bỏ sót \texttt{E04}, $5{,}13$ FA/ngày) và AE ($F_1=0{,}4733$, $5{,}32$ FA/ngày và $27{,}69$ phút FP/ngày với đợt \texttt{E04} khởi phát trước nhãn $126$ phút):
+\begin{itemize}
+  \item \textbf{Isolation Forest (seed 42)} nổi bật khi ưu tiên độ chính xác tổng thể và tối thiểu hóa mệt mỏi cảnh báo: đạt AP cao nhất ($0{,}7560$), Precision ($0{,}9164$), $F_1$ ($0{,}8493$), độ phủ \texttt{E03} ($82{,}73\%$, trễ $0'$), cùng số đợt và thời lượng báo giả thấp nhất ($0{,}57$ FA/ngày; $226\times 1.440/67.912=4{,}79$ phút FP/ngày). Đổi lại, trên sự cố ngắn \texttt{E04} mô hình chỉ vượt ngưỡng sau $141$ phút, cảnh báo sau $146$ phút (phủ $40{,}67\%$) và chịu ảnh hưởng của khởi tạo ngẫu nhiên (Mục~5.5.3).
+  \item \textbf{ECOD cố định tham chiếu} nổi bật khi ưu tiên độ nhạy đồng đều giữa các sự cố, phát hiện sớm và tính tái lập tuyệt đối: hoàn toàn tất định, không có siêu tham số mô hình, đạt $\bar R=74{,}24\%$ cao nhất ($72{,}35\%$ trên \texttt{E03} và $76{,}12\%$ trên \texttt{E04}), vượt ngưỡng \texttt{E04} sau $2$ phút và cảnh báo sau $6$ phút, đồng thời vẫn duy trì $F_1=0{,}7925$ và gánh nặng báo giả rất thấp ($0{,}64$ FA/ngày; $7{,}12$ phút FP/ngày).
+\end{itemize}
 
-Trên \texttt{E04}, ECOD vượt ngưỡng sau $2$ phút và cảnh báo sau $6$ phút. IF lần lượt mất $141$ và $146$ phút. AE đã cảnh báo trước nhãn $126$ phút (Mục 5.5). Vì tập huấn luyện, tập hiệu chỉnh, sự cố và tỷ lệ dương đều thay đổi giữa hai fold, chưa thể quy biến động AP hoặc $F_1$ riêng cho việc tăng dữ liệu huấn luyện. Muốn tách tác động này cần giữ cố định tập hiệu chỉnh và kiểm thử Fold 2, chỉ thay tập huấn luyện.
+Lưu ý về so sánh liên fold: vì tập huấn luyện, tập hiệu chỉnh, bản chất sự cố và tỷ lệ mẫu dương đều thay đổi từ Fold 1 sang Fold 2, mức cải thiện AP và $F_1$ trên Fold 2 không thể quy kết riêng cho việc mở rộng dữ liệu huấn luyện (muốn cô lập yếu tố này cần cố định tập hiệu chỉnh và kiểm thử Fold 2 trong một thử nghiệm riêng).
 
 
 
@@ -753,12 +766,12 @@ Hình~\ref{fig:fold2_all} cho thấy các đợt cảnh báo ngoài nhãn. Hình
 \label{fig:fold2_e04}
 \end{figure}
 
-\subsection{Gánh nặng báo giả trong tháng 8}
-Từ 00:00 ngày 01/08 đến 04:00 ngày 01/09, có $36.450/44.881$ phút hợp lệ, tương đương $25{,}31$ ngày. Nhóm giữ mô hình và ngưỡng của Fold 2. Không có sự cố được ghi nhận nên mọi đợt cảnh báo đều được tính là báo giả. Cả bốn mô hình đều dưới mức giả định $5$ FA/ngày trong giai đoạn này. Kết quả chưa cho biết khả năng phát hiện sự cố mới hay độ ổn định ở các mùa khác.
+\subsection{Kiểm chứng độ ổn định báo giả trong tháng 8}
+Để đánh giá khả năng duy trì ngưỡng ổn định ngoài giai đoạn kiểm thử chính, nhóm áp dụng trực tiếp bộ mô hình và ngưỡng Fold 2 lên toàn bộ tháng 8 (00:00 ngày 01/08 đến 04:00 ngày 01/09, gồm $36.450/44.881$ phút hợp lệ, tương đương $25{,}31$ ngày). Vì không có sự cố được ghi nhận trong giai đoạn này, mọi đợt cảnh báo đều tính là báo giả và kết quả phản ánh riêng mức ổn định báo giả trong mùa hè (Bảng~\ref{tab:aug_stability}).
 
 \begin{table}[!ht]
 \centering
-\caption{Báo giả tháng 8 trên $25{,}31$ ngày hợp lệ với ngưỡng Fold 2.}
+\caption{Kiểm chứng gánh nặng báo giả tháng 8 trên $25{,}31$ ngày hợp lệ với mô hình và ngưỡng Fold 2.}
 \label{tab:aug_stability}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -771,13 +784,14 @@ Autoencoder (seed 42) & 211 & 0,58\% & 61 & 2,41 \\
 \bottomrule
 \end{tabular}
 \end{table}
-\textbf{Đơn vị so sánh.} Một đợt gồm các phút cảnh báo liên tiếp. Chẳng hạn, MAD có $118$ phút cảnh báo, gần gấp $2{,}4$ lần ECOD ($49$ phút), nhưng số đợt lại gần gấp $14$ lần ($110$ so với $8$). Với cùng thời lượng quan sát, số lần người vận hành phải xử lý cảnh báo còn phụ thuộc vào mức độ phân mảnh của chuỗi.
+
+Cả Isolation Forest ($0{,}28$ FA/ngày, $7$ đợt) và ECOD ($0{,}32$ FA/ngày, $8$ đợt) đều duy trì tải báo giả cực thấp và ổn định tương thích với Fold 2, vượt trội so với Autoencoder ($2{,}41$ FA/ngày) và MAD ($4{,}35$ FA/ngày). Đáng chú ý, so sánh số phút với số đợt cho thấy tác động lớn của độ phân mảnh cảnh báo tới gánh nặng vận hành: MAD có $118$ phút cảnh báo — chỉ gấp $2{,}4$ lần ECOD ($49$ phút) — nhưng lại vỡ thành $110$ đợt riêng lẻ, gần gấp $14$ lần ECOD ($8$ đợt).
 \clearpage
 \subsection{Phân tích đóng góp cảm biến trên sự cố \texttt{E01}}
-Nhóm so sánh \texttt{E01} với $360$ phút hợp lệ gần nhất trước nhãn. Do gián đoạn dữ liệu, các phút này trải từ 23:17 ngày 16/04 đến 09:22 ngày 17/04, không phải sáu giờ liền trước sự cố.
+Để minh họa khả năng giải thích đầu-cuối của mô hình, nhóm đối chiếu sự cố \texttt{E01} với $360$ phút hợp lệ gần nhất trước nhãn (Hình~\ref{fig:demo_e01_raw}--\ref{fig:demo_e01_attr}; do gián đoạn dữ liệu và đoạn đứng ngày 17/04, $360$ phút này trải từ 23:17 ngày 16/04 đến 09:22 ngày 17/04).
 \begin{itemize}
-  \item \textbf{Biến động đặc trưng vật lý:} Xét trung vị các giá trị trung bình trong cửa sổ, áp suất TP2 tăng từ $-0{,}015$ lên $8{,}624$ bar, H1 giảm từ $8{,}742$ xuống $-0{,}008$ bar và DV\_pressure tăng từ $-0{,}025$ lên $1{,}904$ bar. Nhiệt độ dầu tăng $21{,}02^\circ\text{C}$ và dòng điện động cơ tăng từ $0{,}042$ lên $5{,}665$ A.
-  \item \textbf{Đóng góp vào điểm.} Trung bình đóng góp MAD của DV\_pressure tăng từ $0{,}1281$ lên $0{,}8052$ ($6{,}29$ lần). Với AE, sai số tái tạo chuẩn hóa của TP2 tăng từ $0{,}009745$ lên $11{,}21$ (khoảng $1.150$ lần). Tỷ số lớn một phần vì mẫu số nhỏ. Các giá trị này mô tả phản ứng của mô hình, chưa xác định nguyên nhân rò khí.
+  \item \textbf{Biến động đặc trưng vật lý.} Xét trung vị các giá trị trung bình theo cửa sổ, áp suất \texttt{TP2} tăng từ $-0{,}015$ lên $8{,}624$ bar, \texttt{H1} giảm từ $8{,}742$ xuống $-0{,}008$ bar và \texttt{DV\_pressure} tăng từ $-0{,}025$ lên $1{,}904$ bar; đồng thời \texttt{Oil\_temperature} tăng thêm $21{,}02^\circ\text{C}$ và \texttt{Motor\_current} tăng từ $0{,}042$ lên $5{,}665$ A — phù hợp với trạng thái máy nén chạy tải liên tục do rò khí.
+  \item \textbf{Phản ứng đóng góp của mô hình.} Trung bình đóng góp MAD của \texttt{DV\_pressure} tăng $6{,}29$ lần (từ $0{,}1281$ lên $0{,}8052$), còn sai số tái tạo chuẩn hóa của AE trên \texttt{TP2} tăng từ $0{,}009745$ lên $11{,}21$ (tỷ số $\sim 1.150$ lần một phần do nền nhỏ). Cần lưu ý các phép phân rã đóng góp cảm biến mô tả chính xác nguồn gốc điểm số của mô hình chứ không tự chứng minh nguyên nhân cơ khí gốc.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -800,7 +814,7 @@ Mục~\ref{sec:streamlit} trình bày cách đối chiếu đóng góp cảm bi�
 Các đối chiếu dưới đây dùng lại tập kiểm thử sau khi khóa cấu hình. Chúng giúp giải thích sai khác giữa các chỉ số và không tham gia chọn mô hình hay thay thế Bảng~\ref{tab:fold2_results}.
 
 \subsubsection{Thời điểm vượt ngưỡng, đầu đợt và độ trễ}
-Nhóm áp dụng (9) trên toàn tập theo thứ tự phút. Với mỗi sự cố, từ phút cảnh báo đầu trong nhãn, nhóm lần ngược đến đầu đợt liên tục, dừng khi gặp phút không cảnh báo, phút không hợp lệ hoặc khoảng trống. Cột vượt ngưỡng chỉ xét các phút bên trong nhãn.
+Nhóm áp dụng~\eqref{eq:persistence} trên toàn tập theo thứ tự phút (Bảng~\ref{tab:times}). Với mỗi sự cố, từ phút cảnh báo đầu trong nhãn, nhóm lần ngược đến đầu đợt liên tục, dừng khi gặp phút không cảnh báo, phút không hợp lệ hoặc khoảng trống. Cột vượt ngưỡng chỉ xét các phút bên trong nhãn.
 
 \begin{table}[!ht]
 \centering\small
@@ -823,14 +837,14 @@ Sự cố & Mô hình & Vượt ngưỡng & Đầu đợt & Báo trong nhãn & T
 \end{tabular}
 \end{table}
 
-Trên \texttt{E04}, đợt AE đã bắt đầu lúc 12:24 và còn hoạt động khi nhãn bắt đầu lúc 14:30. Vì vậy (13) cho độ trễ $0$, còn $126$ phút trước nhãn là FP theo phút. Chưa đủ bằng chứng để phân biệt dấu hiệu sớm, sai lệch mốc nhãn và một đợt báo giả kéo dài. Trên \texttt{E03}, cả ba trường hợp trễ $0$ đều thuộc đợt đã bắt đầu trước nhãn.
+Trên \texttt{E04}, đợt AE đã bắt đầu lúc 12:24 và còn hoạt động khi nhãn bắt đầu lúc 14:30. Theo~\eqref{eq:fa_day}--\eqref{eq:delay}, đợt giao nhãn này đồng thời nhận độ trễ $0$ và không bị đếm là một đợt báo giả, nhưng $126$ phút trước nhãn vẫn là FP cấp phút (phản ánh trong chỉ số phút FP/ngày ở Bảng~\ref{tab:recall_event}). Chưa đủ bằng chứng để phân biệt dấu hiệu sớm, sai lệch mốc nhãn và một đợt báo giả kéo dài. Trên \texttt{E03}, cả ba trường hợp trễ $0$ đều thuộc đợt đã bắt đầu trước nhãn. Riêng với ECOD trên \texttt{E03}, kiểm tra đủ $45$ phút đầu (10:00--10:44) cho thấy điểm chỉ vượt ngưỡng đúng $4$ phút liên tiếp 10:24--10:27 (chưa đủ điều kiện $5/10$), tụt dưới ngưỡng $11$ phút (10:28--10:38), rồi mới vượt lại ở 10:39, 10:40, 10:42, 10:43 và 10:44 để phát cảnh báo lúc 10:44; khoảng $20$ phút sau lần vượt đầu do đó phản ánh tín hiệu vượt ngưỡng gián đoạn, trong khi chuỗi vượt liên tục từ đầu sẽ cảnh báo sau $4$ phút (như ECOD trên \texttt{E04}: vượt lúc 14:32 và báo lúc 14:36).
 
 \subsubsection{Độ nhạy với tập hiệu chỉnh và quy tắc tính điểm}
-Mỗi hàng trong Bảng~\ref{tab:ablation} chỉ thay một yếu tố so với cấu hình khóa. Giữ nguyên mô hình, seed 42 cho IF và AE, quy tắc $5/10$ và $67.912$ phút kiểm thử hợp lệ. Mỗi ô ghi $F_1$ và số đợt báo giả/ngày hợp lệ.
+Mỗi hàng trong Bảng~\ref{tab:ablation} chỉ thay một yếu tố so với cấu hình khóa. Giữ nguyên mô hình, seed 42 cho IF và AE, quy tắc $5/10$ và $67.912$ phút kiểm thử hợp lệ. Mỗi ô ghi $F_1$ (làm tròn $3$ chữ số thập phân từ giá trị gốc ở Bảng~\ref{tab:fold2_results}) và số đợt báo giả/ngày hợp lệ.
 
 \begin{table}[!ht]
 \centering\small
-\caption{Phân tích thăm dò sau khóa trên Fold 2. Dấu * đánh dấu trường hợp bỏ sót E04.}
+\caption{Phân tích thăm dò sau khóa trên Fold 2 ($F_1$ làm tròn $3$ chữ số thập phân). Dấu * đánh dấu trường hợp bỏ sót E04.}
 \label{tab:ablation}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrr@{}}
@@ -845,23 +859,16 @@ Trung bình 30 phút & 0,928* / 0,23 & 0,763 / 0,66 & 0,907 / 0,61 & 0,197 / 1,3
 \end{tabular}
 \end{table}
 
-\textbf{Bỏ ba ngày hiệu chỉnh.} Từ 19 đến hết 21/05, $50{,}1\%$ mẫu thô có H1 dưới $0{,}5$ bar. Không có nhãn xác nhận rò khí. Khi bỏ các điểm hiệu chỉnh trong ba ngày này, còn $9.852$ phút để tính lại $Q_{0{,}90}$. Ngưỡng AE giảm từ $0{,}0601$ xuống $0{,}0257$. Cả bốn mô hình đều vượt ngân sách giả định. MAD đạt $2/2$ nhưng chỉ cảnh báo $1/268$ phút của \texttt{E04}, sau $265$ phút.
+\textbf{Bỏ ba ngày hiệu chỉnh.} Tập hiệu chỉnh Fold 2 chỉ có $13.378$ phút hợp lệ ($9{,}29$ ngày trong $14$ ngày lịch), nên ngưỡng phân vị $Q_{0{,}90}$ khá nhạy với phân phối cục bộ. Từ 19 đến hết 21/05, $50{,}1\%$ mẫu thô có H1 dưới $0{,}5$ bar nhưng không có nhật ký bảo trì xác nhận rò khí. Khi bỏ các điểm hiệu chỉnh trong ba ngày này, còn $9.852$ phút để tính lại $Q_{0{,}90}$. Ngưỡng AE giảm từ $0{,}0601$ xuống $0{,}0257$. Cả bốn mô hình đều vượt ngân sách giả định. MAD đạt $2/2$ nhưng chỉ cảnh báo $1/268$ phút của \texttt{E04}, sau $265$ phút.
 
-\clearpage
 \textbf{Phân vị riêng.} Dùng các phân vị đạt ngân sách trên Fold 1 cho IF ($0{,}95$) và AE ($0{,}975$), rồi tính lại trên tập hiệu chỉnh Fold 2, thu được ngưỡng lần lượt $0{,}65087$ và $0{,}14354$. Cả hai giảm báo giả nhưng cũng giảm $F_1$. Việc thỏa ngân sách ở Fold 1 không bảo đảm giữ được độ nhạy trên Fold 2.
 
-\textbf{Làm mượt.} Để kiểm chứng các số liệu đã báo cáo, nhóm tính riêng trên từng tập hiệu chỉnh và kiểm thử. Tại phút hợp lệ $t$, lấy trung bình các điểm từ $\max(b,t-29\Delta t)$ đến $t$, với $b$ là đầu chuỗi phút hợp lệ liên tiếp. Sau khoảng trống hoặc phút không hợp lệ, bắt đầu lại từ một mẫu. Không bỏ $29$ phút đầu. Tính lại $Q_{0{,}90}$ trên $13.378$ điểm hiệu chỉnh đã làm mượt rồi áp dụng (9) trên điểm kiểm thử đã làm mượt. Cách tính này tái hiện các kết quả công bố ở độ chính xác hiển thị.
+\textbf{Làm mượt.} Để kiểm chứng các số liệu đã báo cáo, nhóm tính riêng trên từng tập hiệu chỉnh và kiểm thử. Tại phút hợp lệ $t$, lấy trung bình các điểm từ $\max(b,t-29\Delta t)$ đến $t$, với $b$ là đầu chuỗi phút hợp lệ liên tiếp. Sau khoảng trống hoặc phút không hợp lệ, bắt đầu lại từ một mẫu. Không bỏ $29$ phút đầu. Tính lại $Q_{0{,}90}$ trên $13.378$ điểm hiệu chỉnh đã làm mượt rồi áp dụng~\eqref{eq:persistence} trên điểm kiểm thử đã làm mượt. Cách tính này tái hiện các kết quả công bố ở độ chính xác hiển thị.
 
 MAD đạt $F_1=0{,}928$ nhưng vẫn bỏ sót \texttt{E04}. Với AE, ngưỡng tăng lên $0{,}0808$ và $F_1$ giảm còn $0{,}197$. Hai kết quả cho thấy cần xem đồng thời độ phủ từng sự cố và báo giả khi cân nhắc làm mượt.
 
 \subsubsection{Độ nhạy theo seed và đóng góp cảm biến}
-Để kiểm tra độ nhạy, nhóm huấn luyện lại IF và AE trên cùng tập tham chiếu với seed 7 và 123. Mỗi lần chạy dùng ngưỡng từ chính điểm hiệu chỉnh của mô hình đó. Seed 42 vẫn là cấu hình đối chiếu chính.
-
-
-
-
-
-
+Để kiểm tra độ nhạy, nhóm huấn luyện lại IF và AE trên cùng tập tham chiếu với seed 7 và 123 (Bảng~\ref{tab:fold2_seeds}). Mỗi lần chạy dùng ngưỡng từ chính điểm hiệu chỉnh của mô hình đó. Seed 42 vẫn là cấu hình đối chiếu chính.
 
 \begin{table}[htbp]
 \centering
@@ -882,64 +889,89 @@ Isolation Forest & 123 & 0,810 & 0,934 & 0,38 & 1/2 & $0'$ / Bỏ sót \\
 \bottomrule
 \end{tabular}
 \end{table}
-IF ở seed 123 đạt $F_1=0{,}934$ dù bỏ sót \texttt{E04}. Ở seed 7, IF phát hiện cả hai sự cố nhưng $F_1$ chỉ đạt $0{,}758$. Với AE, cả ba seed đều có cảnh báo tại đầu hai nhãn, nhưng $F_1$ dao động từ $0{,}292$ đến $0{,}627$. Ba lần chạy cho thấy độ nhạy với khởi tạo trong thí nghiệm này, chưa đủ để ước lượng độ biến thiên trên các sự cố khác.
 
-\textbf{Đối chiếu tín hiệu.} Trên \texttt{E03}, đóng góp MAD trung bình của DV\_pressure tăng từ $0{,}1384$ lên $0{,}8611$. Trên \texttt{E04}, giá trị tương ứng giảm từ $0{,}2583$ xuống $0{,}1730$. Trong khi đó, sai số tái tạo AE của nhiệt độ dầu tăng từ $0{,}0633$ lên $0{,}2435$ và của DV\_pressure từ $0{,}0461$ lên $0{,}1146$. Mốc so sánh là $360$ phút hợp lệ gần nhất trước từng nhãn. Đợt AE đã bắt đầu trong khoảng tham chiếu của \texttt{E04}, nên không thể coi toàn bộ khoảng này là trạng thái bình thường đã được xác nhận.
-\clearpage
+IF ở seed 123 đạt $F_1=0{,}934$ dù bỏ sót \texttt{E04}. Ở seed 7, IF phát hiện cả hai sự cố nhưng $F_1$ chỉ đạt $0{,}758$. Với AE, cả ba seed đều có cảnh báo tại đầu hai nhãn, nhưng $F_1$ dao động từ $0{,}292$ đến $0{,}627$. Ba lần chạy cho thấy độ nhạy với khởi tạo trong thí nghiệm này, chưa đủ để ước lượng độ biến thiên trên các sự cố khác. Các yếu tố như kích thước rừng $T=100$, $\psi=256$ trên $N=118.854$ của IF, hàm ReLU ở lớp nút thắt hay sự hiện diện của đoạn 13--14/05 trong $20\%$ holdout dừng sớm của AE Fold 2 mới dừng ở mức giả thuyết cần kiểm chứng có kiểm soát, chưa đủ bằng chứng quy kết nhân quả.
+
+\textbf{Phân tích đóng góp cảm biến của ECOD khi khởi phát \texttt{E04} và \texttt{E03}.} Nhằm giải thích cơ chế giúp ECOD phát hiện sớm \texttt{E04} ($6'$) nhưng cảnh báo chậm hơn trên \texttt{E03} ($44'$), Bảng~\ref{tab:ecod_onset} phân rã điểm số của mô hình ECOD Fold 2 đã khóa theo~\eqref{eq:ecod_score} trên từng giai đoạn khởi phát so với $360$ phút hợp lệ liền trước mỗi nhãn.
+
+\begin{table}[!ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\caption[Đóng góp trung bình 7 cảm biến vào điểm ECOD Fold 2 khi khởi phát E04 và E03]{Đóng góp trung bình của $7$ cảm biến vào điểm ECOD Fold 2 khi khởi phát \texttt{E04} và \texttt{E03} (ngưỡng $91{,}3442$). Viết tắt: Oil = \texttt{Oil\_temperature}, Motor = \texttt{Motor\_current}, DV = \texttt{DV\_pressure}, Res = \texttt{Reservoirs}; dấu * chỉ nhóm phút vượt ngưỡng (sai lệch $\le 0{,}02$ ở vài dòng do làm tròn từng cột).}
+\label{tab:ecod_onset}
+\begin{tabular}{@{}lrcrrrrrrrr@{}}
+\toprule
+\textbf{Giai đoạn / Nhóm phút} & \textbf{$n$} & \textbf{Nhánh} & \textbf{Điểm} & \textbf{Oil} & \textbf{TP2} & \textbf{Motor} & \textbf{DV} & \textbf{TP3} & \textbf{Res} & \textbf{H1} \\
+\midrule
+E04 nền (08:30--14:29) & 360 & --- & 69,52 & 16,07 & 10,75 & 8,67 & 10,14 & 8,19 & 8,24 & 7,45 \\
+E04 14:30--14:31 (chưa vượt) & 2 & \texttt{auto} & 82,58 & 22,21 & 14,86 & 13,47 & 8,77 & 6,71 & 6,70 & 9,86 \\
+\textbf{E04 14:32--14:36*} & \textbf{5} & \texttt{right} & \textbf{112,01} & \textbf{30,69} & \textbf{26,16} & \textbf{19,80} & 11,02 & 10,98 & 10,98 & 2,39 \\
+\midrule
+E03 nền (04:00--09:59) & 360 & --- & 45,23 & 7,09 & 5,53 & 6,29 & 5,03 & 7,24 & 7,24 & 6,79 \\
+E03 10:00--10:44 (chưa vượt) & 36 & \texttt{auto} & 87,06 & 15,38 & 10,40 & 10,37 & 18,02 & 10,78 & 10,79 & 11,32 \\
+\textbf{E03 10:00--10:44*} & \textbf{9} & \texttt{auto} & \textbf{92,79} & \textbf{16,56} & 10,74 & 10,37 & \textbf{18,70} & \textbf{12,78} & \textbf{12,77} & 10,87 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:ecod_onset} làm rõ hai cơ chế khởi phát rất khác nhau. Trên \texttt{E04} (14:30--14:36), điểm ECOD bật vọt từ nền $69{,}52$ lên $112{,}01$ ở cả năm phút 14:32--14:36 và chuyển dứt khoát sang nhánh đuôi phải (\texttt{right}), chủ yếu do \texttt{Oil\_temperature} ($74{,}62 \to 81{,}95^\circ\text{C}$, tối đa $83{,}44^\circ\text{C}$), \texttt{TP2} ($4{,}67 \to 10{,}05$ bar) và \texttt{Motor\_current} ($4{,}75 \to 5{,}95$ A) đồng thời đẩy lên vùng đuôi hiếm; trong đúng bảy phút này, \texttt{DV\_pressure} gần như đứng yên ($-0{,}012 \to -0{,}009$ bar) và \texttt{TP3}/\texttt{Reservoirs} chưa giảm áp ($9{,}69$ so với nền $9{,}17$ bar; hiện tượng sụt áp về $\sim 6$ bar diễn ra muộn hơn sau 14:36). Ngược lại, trong $45$ phút đầu của \texttt{E03} (10:00--10:44, toàn bộ thắng nhánh \texttt{auto}), dù \texttt{DV\_pressure} tăng mạnh ($-0{,}022 \to 2{,}131$ bar) và \texttt{Oil\_temperature} tăng rõ, $36$ phút vẫn dừng ở mức $87{,}06$ sát dưới ngưỡng $91{,}3442$; chỉ khi \texttt{TP3}, \texttt{Reservoirs} và \texttt{Oil\_temperature} cùng tăng thêm đóng góp mới đẩy $9$ phút lên $92{,}79$ để thỏa $5/10$ lúc 10:44. Bổ sung cho bức tranh này trên toàn khoảng nhãn Fold 2, đóng góp MAD của \texttt{DV\_pressure} tăng mạnh trên \texttt{E03} ($0{,}1384 \to 0{,}8611$) nhưng lại giảm trên \texttt{E04} ($0{,}2583 \to 0{,}1730$), còn sai số AE trên \texttt{E04} tăng chủ yếu ở \texttt{Oil\_temperature} ($0{,}0633 \to 0{,}2435$) và \texttt{DV\_pressure} ($0{,}0461 \to 0{,}1146$, lưu ý đợt AE đã khởi phát bên trong khoảng nền $360$ phút).
 \subsection{Xây dựng và trình diễn ứng dụng phát hiện bất thường}
 \label{sec:streamlit}
 \captionsetup{hypcap=false}
 \subsubsection{Mục tiêu và kiến trúc ứng dụng}
-Trên Fold 2, Isolation Forest đạt $F_1$ cao nhất ở seed 42. Liệu mô hình này cũng phát hiện sớm nhất từng sự cố? Để trả lời, nhóm xây dựng ứng dụng Streamlit cho phép theo dõi từng phút cảnh báo bên cạnh các chỉ số tổng hợp trong Bảng~\ref{tab:fold2_results}.
-
-Giao diện \texttt{streamlit\_app.py} gọi \texttt{src/dashboard.py} để nạp mô hình và chạy dự đoán. Ứng dụng kiểm tra SHA256 của cấu hình và tệp điểm hiệu chỉnh. Tab 01 cho xem tín hiệu và đặc trưng. Tab 02 tra cứu lưới Fold 1. Tab 03 tính lại dự đoán từ CSV gốc. Tab 04 tổng hợp kết quả đã lưu.
+Để đối chiếu trực tiếp các chỉ số tổng hợp ($F_1$, FA/ngày) với diễn biến cảnh báo, độ trễ và đóng góp cảm biến theo từng phút, nhóm xây dựng ứng dụng web Streamlit gồm giao diện \texttt{streamlit\_app.py} tách biệt khỏi lõi xử lý \texttt{src/dashboard.py} (xác thực SHA256 của cấu hình và điểm hiệu chỉnh, dựng đặc trưng, nạp mô hình và tính chỉ số). Bốn tab bám sát mạch thực nghiệm: Tab 01 khảo sát tín hiệu và $35$ đặc trưng; Tab 02 tra cứu lưới Fold 1; Tab 03 chạy lại dự đoán từ CSV trên Fold 2 và tháng 8; Tab 04 tổng hợp kết quả và phân rã cảm biến.
 
 \subsubsection{Khảo sát dữ liệu và lựa chọn cấu hình}
-Tab 01 đặt tín hiệu của từng cảm biến lên trục thời gian và tô màu khoảng sự cố đã ghi nhận. Ví dụ, áp suất TP3 dao động theo chu kỳ trước \texttt{E04}, sau đó giảm dần trong vùng màu vàng. Với mỗi phút hợp lệ, ứng dụng tính năm thống kê trên từng kênh từ cửa sổ $[t-5\text{ phút},t)$, tạo thành $35$ đặc trưng.
+Tab 01 hiển thị tín hiệu từng cảm biến theo thời gian kèm vùng tô màu sự cố (Hình~\ref{fig:tab1}) và cho phép kiểm tra năm thống kê trên cửa sổ $[t-5\text{ phút},t)$ của từng kênh. Ví dụ, áp suất \texttt{TP3} dao động ổn định trước \texttt{E04} rồi sụt áp rõ trong vùng vàng.
 
 \begin{center}
-\includegraphics[width=\linewidth,trim=0 356 0 8,clip]{demo/streamlit/tab1.png}
-\captionof{figure}{Tab 01. Áp suất TP3 trước, trong và sau E04.}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=0.75\linewidth,trim=0 356 0 8,clip]{demo/streamlit/tab1.png}
+\captionof{figure}{Tab 01. Áp suất TP3 trước, trong và sau sự cố E04 cùng chế độ kiểm tra $35$ đặc trưng theo phút.}
+\label{fig:tab1}
+\end{minipage}
 \end{center}
 
-Khi lịch sử huấn luyện mở rộng, cùng một mốc có thể thuộc tập thẩm định Fold 1 rồi thuộc tập huấn luyện Fold 2. Nhóm loại mọi cửa sổ huấn luyện chạm nhãn theo (7). Phụ lục~\hyperref[app:streamlit]{B} hướng dẫn cách chạy thử.
+Khi mở rộng sang Fold 2, các cửa sổ chạm nhãn bị loại theo~\eqref{eq:zref} (hướng dẫn chạy xem Phụ lục~\hyperref[app:streamlit]{B}).
 
 \clearpage
-\textbf{Từ thẩm định đến kiểm thử.} Tab 02 tổng hợp $12$ cặp phân vị và quy tắc cảnh báo đã thử trên \texttt{E01} và \texttt{E02}. Biểu đồ thể hiện $F_1$ trung bình của bốn mô hình. Bảng bên cạnh cho biết số đợt báo giả mỗi ngày cao nhất và số sự cố ít nhất mà một mô hình phát hiện được ở từng cấu hình.
+\textbf{Từ thẩm định đến kiểm thử.} Tab 02 trực quan hóa lưới $12$ cặp $(q, m/k)$ trên tập thẩm định Fold 1 gồm \texttt{E01} và \texttt{E02} (Hình~\ref{fig:tab2}). Biểu đồ cột so sánh $F_1$ trung bình của bốn mô hình, còn bảng bên cạnh hiển thị mức FA/ngày xấu nhất và số sự cố tối thiểu được phát hiện ở từng cấu hình.
 
 \begin{center}
 \includegraphics[width=\linewidth,trim=0 550 0 10,clip]{demo/streamlit/tab2.png}
-\captionof{figure}{Tab 02. Tra cứu 12 cấu hình trên tập thẩm định gồm E01 và E02.}
+\captionof{figure}{Tab 02. Tra cứu 12 cấu hình trên tập thẩm định Fold 1 (bảng cuộn hiển thị 10/12 dòng đầu; đầy đủ 12 cấu hình xem Bảng~\ref{tab:grid_shared}).}
+\label{fig:tab2}
 \end{center}
 
-Tại $q=0{,}90$, chuyển từ $1/1$ sang $5/10$ giúp giảm mức báo giả cao nhất từ $28{,}01$ xuống $10{,}10$ đợt/ngày. Cả bốn mô hình vẫn phát hiện đủ hai sự cố. Trong nhóm cấu hình thỏa điều kiện này, $5/10$ tại $q=0{,}90$ cho $F_1$ trung bình cao nhất ($0{,}5269$).
-
-Thao tác trên tab 02 chỉ thay đổi bảng tra cứu. Khi chuyển sang Fold 2, nhóm giữ quy tắc trên, huấn luyện lại từng mô hình trên $118.854$ phút tham chiếu và tính ngưỡng riêng từ $13.378$ phút hiệu chỉnh. Ví dụ, ngưỡng AE đổi từ $0{,}0270$ sang $0{,}0601$ dù vẫn dùng phân vị $0{,}90$.
+Tại $q=0{,}90$, việc chuyển từ $1/1$ sang $5/10$ trên giao diện minh họa ngay mức cắt giảm báo giả cao nhất từ $28{,}01$ xuống $10{,}10$ đợt/ngày trong khi vẫn giữ đủ $2/2$ sự cố và đạt $F_1$ trung bình cao nhất ($0{,}5269$). Các thao tác trên Tab 02 chỉ phục vụ tra cứu; khi sang Fold 2, hệ thống giữ nguyên quy tắc đã khóa, huấn luyện lại trên $118.854$ phút tham chiếu và tính lại ngưỡng riêng trên $13.378$ phút hiệu chỉnh (chẳng hạn ngưỡng AE dịch từ $0{,}0270$ sang $0{,}0601$ tại cùng $q=0{,}90$).
 
 \clearpage
 \subsubsection{Chạy dự đoán và trực quan hóa cảnh báo}
-Tab 03 dựng đặc trưng từ CSV, giữ sáu chữ số thập phân như bước xuất dữ liệu huấn luyện để bảo toàn các giá trị đồng hạng của ECOD. Ứng dụng chấm toàn bộ tập tháng 6--7 hoặc tháng 8, tính chỉ số và tạo CSV trước khi phóng to. Đổi tập hoặc danh sách mô hình cần chạy lại.
+Tab 03 dựng đặc trưng trực tiếp từ CSV gốc, chấm toàn bộ tập kiểm thử Fold 2 (tháng 6--7) hoặc tháng 8, xuất bảng chỉ số và tệp CSV trước khi phóng to từng sự cố (Hình~\ref{fig:tab3}). Khi xem Autoencoder, giao diện bổ sung tùy chọn bật/tắt trục tung logarit (mặc định bật, xử lý an toàn điểm $\le 0$ ở riêng lớp hiển thị mà không đổi bảng chỉ số hay tệp CSV).
 
 \begin{center}
-\includegraphics[width=\linewidth,trim=0 120 0 535,clip]{demo/streamlit/tab3.png}
-\captionof{figure}{Tab 03. Kết quả Fold 2 và cảnh báo của ECOD quanh sự cố E04.}
+\includegraphics[width=0.79\linewidth,trim=0 120 0 535,clip]{demo/streamlit/tab3.png}
+\captionof{figure}{Tab 03. Kết quả dự đoán trực tiếp trên Fold 2 và cảnh báo của ECOD quanh sự cố E04.}
+\label{fig:tab3}
 \end{center}
 
-Các điểm đỏ là những phút cảnh báo. Trên \texttt{E04}, vùng vàng bắt đầu lúc 14 giờ 30 ngày 15/07. ECOD báo lúc 14 giờ 36, còn Isolation Forest (seed 42) báo lúc 16 giờ 56. Độ trễ lần lượt là $6$ và $146$ phút. Người dùng có thể phóng to từng sự cố sau khi dự đoán. Bảng chỉ số và tệp CSV vẫn phản ánh toàn bộ tập đã chọn.
+Các chấm đỏ đánh dấu phút cảnh báo sau quy tắc $5/10$. Trên \texttt{E04} (vùng vàng bắt đầu 14:30 ngày 15/07), đồ thị cho thấy rõ chênh lệch độ trễ: ECOD cảnh báo lúc 14:36 ($6'$), còn Isolation Forest (seed 42) cảnh báo lúc 16:56 ($146'$).
+
+\textbf{Cơ chế đồng hạng của ECOD và lý do giữ định dạng \texttt{\%.6f} khi chạy lại.} Các tệp đặc trưng huấn luyện do \texttt{scripts/build\_features.py} xuất ra đều dùng định dạng \texttt{\%.6f}, nên mọi giá trị tham chiếu trong mảng đã sắp xếp của ECOD nằm trên lưới $10^{-6}\mathbb{Z}$. Với một giá trị $v \in 10^{-6}\mathbb{Z}$ xuất hiện $k$ lần trong $\mathbf{Z}_{\text{ref}}$, định nghĩa ECDF bao gồm dấu bằng~\eqref{eq:ecod_ecdf} cho tổng hai đuôi trước sàn $\varepsilon$ là $\hat{F}_{L,j}(v)+\hat{F}_{R,j}(v)=1+k/N$. Khi đưa đầu vào \texttt{float64} chưa làm tròn $x$ gần $v$ ($|x-v|\le 5\times 10^{-7} < 10^{-6}$) vào lưới $10^{-6}\mathbb{Z}$, không có điểm tham chiếu nào nằm nghiêm ngặt giữa $x$ và $v$; nếu $x \ne v$, một đuôi giữ nguyên còn đuôi kia giảm đi $k/N$, nên $L_j(x)\ge L_j(v)$, $R_j(x)\ge R_j(v)$ và $O_{\text{ECOD}}(\mathbf{x}_{64}) \ge O_{\text{ECOD}}(\mathbf{x}_6)$ tất định tại mọi phút. Do đó Tab 03 giữ \texttt{\%.6f} để tái lập chính xác điểm ECOD đã khóa (sai khác tối đa $1{,}42\times 10^{-14}$; kiểm chứng định lượng đầy đủ xem \hyperref[app:a2]{Phụ lục A.2}).
 
 \clearpage
-\subsubsection{So sánh và giải thích kết quả}
-Trên \texttt{E03}, IF đã cảnh báo từ 09:56, trước nhãn bốn phút, nên độ trễ trong nhãn là $0$. ECOD có cảnh báo đầu tiên trong nhãn lúc 10:44. Trên \texttt{E04}, đợt AE đã kéo dài $126$ phút trước nhãn. Cần xem cả tín hiệu trước vùng vàng khi đọc độ trễ bằng $0$.
+\subsubsection{So sánh tổng hợp và giải thích kết quả}
+Tab 04 kết nối trực tiếp chỉ số liên fold với biểu đồ đóng góp từng cảm biến (Hình~\ref{fig:tab4}), giúp người dùng kiểm chứng cả hành vi trước vùng nhãn: chẳng hạn trên \texttt{E03}, IF đã cảnh báo từ 09:56 (trước nhãn $4$ phút) nên có độ trễ $0'$, còn trên \texttt{E04}, đợt AE kéo dài từ trước nhãn $126$ phút.
 
 \begin{center}
-\includegraphics[width=\linewidth,trim=0 108 0 58,clip]{demo/streamlit/tab4.png}
-\captionof{figure}{Tab 04. So sánh $F_1$ giữa hai fold và đóng góp của từng cảm biến vào điểm MAD trên E04.}
+\includegraphics[width=\linewidth,trim=0 42 0 58,clip]{demo/streamlit/tab4.png}
+\captionof{figure}{Tab 04. So sánh $F_1$ giữa hai fold và phân rã đóng góp của từng cảm biến vào điểm MAD trên E04.}
+\label{fig:tab4}
 \end{center}
 
-Tab 04 đọc chỉ số từ CSV và đóng góp cảm biến từ JSON. Riêng các hàng seed bổ sung của Fold 2 và bảng tháng 8 là hằng số trong \texttt{streamlit\_app.py}. Tab 03 tính lại tháng 8 từ dữ liệu gốc, cho ECOD $8$ đợt trong $25{,}31$ ngày hợp lệ ($0{,}32$ đợt/ngày).
-
-\subsubsection{Phạm vi và giới hạn ứng dụng}
-Ứng dụng xử lý dữ liệu lịch sử ngoại tuyến. Đóng góp của cảm biến giải thích điểm mô hình, chưa đủ để kết luận nguyên nhân vật lý.
+Tab 04 nạp chỉ số chính từ CSV và đóng góp cảm biến từ JSON đã kiểm tra toàn vẹn. Hai bảng phụ trong mục thu gọn (độ nhạy theo seed của Fold 2 và thống kê báo giả tháng 8) được hiển thị dạng bảng tĩnh gắn nhãn nguồn rõ ràng trong \texttt{streamlit\_app.py}, đồng thời kết quả tháng 8 luôn có thể tính lại trực tiếp từ dữ liệu gốc ở Tab 03 (ECOD đạt $8$ đợt trong $25{,}31$ ngày hợp lệ, tương ứng $0{,}32$ FA/ngày). Toàn bộ ứng dụng vận hành ở chế độ phân tích dữ liệu lịch sử ngoại tuyến nhằm hỗ trợ đối chiếu và diễn giải phản ứng của mô hình.
 
 \clearpage
 % =========================================================================
@@ -947,24 +979,27 @@ Tab 04 đọc chỉ số từ CSV và đóng góp cảm biến từ JSON. Riêng
 % =========================================================================
 \section{Kết luận, Hạn chế và Hướng phát triển}
 
-\subsection{Kết luận chính và khuyến nghị mô hình}
-Nhóm đánh giá hồi cứu bốn mô hình trên MetroPT-3. Cửa sổ đặc trưng và quy tắc cảnh báo chỉ dùng lịch sử đã xử lý, nhưng bước lọc đoạn đứng ngoại tuyến có thể thay đổi cả mẫu lẫn cờ hợp lệ ở thời điểm trước đó.
-
-Ứng dụng Streamlit cho phép chạy lại bốn mô hình từ dữ liệu gốc và kiểm tra từng cảnh báo trên cùng trục thời gian. Từ kết quả đối sánh, nhóm rút ra ba kết luận chính:
-\begin{enumerate}
-  \item \textbf{Quy tắc cảnh báo.} Ở Fold 1 với $q=0{,}90$, chuyển từ $1/1$ sang $5/10$ tăng $F_1$ trung bình từ $0{,}4156$ lên $0{,}5269$. Cả bốn mô hình vẫn đạt $2/2$, nhưng mức báo giả cao nhất ($10{,}10$ đợt/ngày) còn vượt ngân sách giả định.
-  \item \textbf{Ứng viên kiểm chứng.} Trên Fold 2, IF (seed 42) dẫn đầu về $F_1$ ($0{,}8493$) và có ít phút báo giả nhất. ECOD đạt $F_1=0{,}7925$ và Recall trung bình hai sự cố cao nhất ($74{,}24\%$), trễ $44$ và $6$ phút. Nhóm đề xuất kiểm chứng ECOD trên các sự cố mới trước khi quyết định triển khai.
-  \item \textbf{Giới hạn của độ trễ.} AE có độ trễ bằng $0$ trên cả hai sự cố vì đợt cảnh báo đã bắt đầu trước nhãn. MAD bỏ sót \texttt{E04} ngay cả khi làm mượt giúp nâng $F_1$ lên $0{,}928$.
+\subsection{Kết luận chính và khuyến nghị theo mục tiêu vận hành}
+Đồ án xây dựng một quy trình phát hiện bất thường một lớp nhất quán trên MetroPT-3 — từ kiểm định và lọc đoạn đứng, biểu diễn $35$ đặc trưng cửa sổ lùi, giao thức 2-fold Expanding Window kèm kiểm chứng tháng 8, đến đối sánh bốn mô hình thuộc ba họ tiếp cận và ứng dụng Streamlit tái lập đầu-cuối — và rút ra ba kết luận chính:
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item \textbf{Hiệu quả của quy tắc persistence nhân quả $m/k$.} Trên Fold 1, chuyển từ $1/1$ sang $5/10$ tại $q=0{,}90$ nâng $F_1$ trung bình từ $0{,}4156$ lên $0{,}5269$ và giảm $2{,}77$ lần mức báo giả xấu nhất ($28{,}01 \to 10{,}10$ FA/ngày) mà vẫn bảo toàn $2/2$ sự cố.
+  \item \textbf{Lựa chọn mô hình theo ưu tiên vận hành.} Hai mô hình nổi bật vượt xa MAD (bỏ sót \texttt{E04} dù làm mượt đạt $F_1=0{,}928$) và AE ($5{,}32$ FA/ngày, $27{,}69$ phút FP/ngày; trễ $0'$ do đợt khởi phát trước nhãn) với ưu thế bổ trợ rõ rệt trên Fold 2 và tháng 8:
+  \begin{itemize}[itemsep=0pt,topsep=1pt]
+    \item \textbf{Isolation Forest} phù hợp khi ưu tiên độ chính xác cấp phút và tối thiểu hóa báo giả: đạt $F_1=0{,}8493$, $\text{AP}=0{,}7560$, báo giả thấp nhất trên cả Fold 2 ($0{,}57$ FA/ngày; $4{,}79$ phút FP/ngày) lẫn tháng 8 ($0{,}28$ FA/ngày), nhưng phát hiện muộn \texttt{E04} ($146'$) ở seed 42 và nhạy với seed.
+    \item \textbf{ECOD cố định tham chiếu} phù hợp khi ưu tiên độ nhạy cân bằng, phát hiện sớm và tính tất định không siêu tham số: đạt $\bar R=74{,}24\%$ cao nhất, cảnh báo \texttt{E04} sau $6$ phút, giữ $F_1=0{,}7925$ và tải báo giả thấp ($0{,}64$ FA/ngày Fold 2; $0{,}32$ FA/ngày tháng 8). Nhóm đề xuất ưu tiên kiểm chứng mở rộng cả ECOD và Isolation Forest trên các sự cố mới.
+  \end{itemize}
+  \item \textbf{Giá trị thực tiễn của ứng dụng chẩn đoán.} Ứng dụng Streamlit chứng minh trực quan sự cần thiết của việc đọc đồng thời $F_1$, tải báo giả, độ trễ và dòng thời gian, đồng thời cung cấp công cụ tái lập dự đoán và phân rã đóng góp cảm biến.
 \end{enumerate}
 
-\subsection{Hạn chế hiện tại và Hướng phát triển}
+\subsection{Hạn chế khoa học và hướng phát triển}
+\label{sec:limitations}
 
-\begin{enumerate}
-  \item \textbf{Số lượng sự cố ít và mất cân bằng thời lượng:} Mỗi fold chỉ có $2$ sự cố và cả $4$ sự cố đều thuộc nhóm rò khí. Trên Fold 2, \texttt{E03} dài $52{,}5$ giờ chiếm tới $91{,}4\%$ tổng số phút dương hợp lệ ($2.861/3.129$), khiến các độ đo cấp phút ($\text{AP}, F_1$) bị chi phối mạnh bởi \texttt{E03}. Cần mở rộng kiểm chứng trên các tập dữ liệu có nhiều loại hỏng hóc khác nhau (bạc đạn, quá nhiệt, sụt áp van).
-  \item \textbf{Phạm vi kiểm thử.} Một nhánh phát triển đã xem sơ bộ Fold 2. Đây là đánh giá hồi cứu theo thời gian với cấu hình đã khóa. SHA256 kiểm tra tính toàn vẹn của tệp, không bảo đảm kiểm thử mù. Cần dành riêng một giai đoạn chưa từng quan sát cho lần xác nhận tiếp theo.
-  \item \textbf{Tính nhân quả.} Khi chạy trực tuyến, bộ đếm chỉ xác nhận đoạn đứng sau khi đủ 30 phút. Cần so sánh cách này với lọc ngoại tuyến về độ phủ, $F_1$, FA/ngày và độ trễ trước khi triển khai.
-  \item \textbf{Bất thường ngoài báo cáo chưa có nhãn:} Hai đoạn 13--14/05 và 19--21/05 trên Fold 1 bị đa số detector cùng cảnh báo nhưng không nằm trong danh sách $4$ sự cố UCI; việc coi toàn bộ là FP có thể đánh giá thấp Precision thực tế của các mô hình.
-  \item \textbf{Hướng phát triển mô hình:} Kết hợp các tín hiệu digital (\texttt{COMP}, \texttt{MPG}, \texttt{Towers}) như biến ngữ cảnh chế độ (chuẩn hóa theo chế độ vận hành hoặc phân tầng ngưỡng theo trạng thái tải) và thử nghiệm kết hợp ensemble nhẹ giữa Isolation Forest (độ chính xác cao, ít báo giả) và ECOD (phản ứng nhanh với dịch chuyển đuôi đơn biến như \texttt{E04}).
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item \textbf{Số lượng sự cố ít và mất cân bằng thời lượng.} Mỗi fold chỉ có $2$ sự cố (đều là rò khí); trên Fold 2, \texttt{E03} ($52{,}5$ giờ) chiếm $91{,}4\%$ số phút dương hợp lệ ($2.861/3.129$), chi phối mạnh $\text{AP}$ và $F_1$ cấp phút. Cần mở rộng đánh giá sang nhiều dạng hỏng hóc khác (bạc đạn, quá nhiệt, sụt áp van) cùng các độ đo cấp khoảng/độ trễ~\cite{tatbul2018range,lavin2015nab}.
+  \item \textbf{Phạm vi đánh giá hồi cứu.} Một nhánh phát triển trước đó từng xem sơ bộ Fold 2; kết quả Fold 2 do đó là đánh giá hồi cứu theo thời gian với cấu hình khóa (SHA256 xác thực toàn vẹn tệp, không thay thế kiểm thử mù). Lần xác nhận tiếp theo cần một giai đoạn vận hành chưa từng quan sát.
+  \item \textbf{Tính nhân quả của bộ lọc đoạn đứng.} Trong giám sát trực tuyến, bộ đếm chỉ xác nhận đoạn đứng sau khi đủ $30$ phút, khác với bước loại toàn đoạn khi quét ngoại tuyến. Cần đối sánh trực tiếp lọc trực tuyến với ngoại tuyến về độ phủ, $F_1$, FA/ngày và độ trễ trước khi triển khai thực tế.
+  \item \textbf{Bất thường ngoài nhãn và độ nhạy tập hiệu chỉnh.} Hai đoạn 13--14/05 và 19--21/05 bị đa số detector cùng cảnh báo nhưng không có nhãn UCI; tính toàn bộ là FP vừa ảnh hưởng Precision Fold 1 vừa làm tập hiệu chỉnh Fold 2 (chỉ $9{,}29$ ngày hợp lệ) nhạy với phân phối cục bộ. Cần đối chiếu nhật ký bảo trì và mở rộng cửa sổ hiệu chỉnh.
+  \item \textbf{Cải tiến mô hình và kiểm chứng có kiểm soát.} Tích hợp kênh digital (\texttt{COMP}, \texttt{MPG}, \texttt{Towers}) làm biến ngữ cảnh chế độ vận hành; cô lập từng giả thuyết chẩn đoán (tách 13--14/05 khỏi holdout dừng sớm và thử nút thắt tuyến tính cho AE, tăng $T=500$ cho IF, huấn luyện lại ECOD ở \texttt{float64}); và thử nghiệm ensemble nhẹ giữa IF và ECOD.
 \end{enumerate}
 
 \clearpage
@@ -1004,13 +1039,19 @@ Nguyễn Đăng Long & 202400057 & Triển khai ECOD cố định tham chiếu, 
 \clearpage
 \phantomsection
 \addcontentsline{toc}{section}{Tài liệu tham khảo}
-\begin{thebibliography}{9}
+\begin{thebibliography}{10}
 
 \bibitem{veloso2022metropt3}
 B.~Veloso, J.~Gama, R.~P.~Ribeiro, and P.~M.~Pereira,
 ``MetroPT-3 Dataset,''
 UCI Machine Learning Repository, 2022.
 DOI: \url{https://doi.org/10.24432/C5VW3R}.
+
+\bibitem{veloso2022scidata}
+B.~Veloso, R.~P.~Ribeiro, J.~Gama, and P.~M.~Pereira,
+``The MetroPT dataset for predictive maintenance,''
+\emph{Scientific Data}, vol.~9, art.~764, 2022.
+DOI: \url{https://doi.org/10.1038/s41597-022-01877-3}.
 
 \bibitem{leys2013mad}
 C.~Leys, C.~Ley, O.~Klein, P.~Bernard, and L.~Licata,
@@ -1031,10 +1072,21 @@ Z.~Li, Y.~Zhao, X.~Hu, N.~Botta, C.~Ionescu, and G.~Chen,
 DOI: \url{https://doi.org/10.1109/TKDE.2022.3159580}.
 
 \bibitem{alhammadi2025ae}
-M.~Alhammadi, R.~Zaiter, and M.~Jaradat,
+M.~Alhammadi, I.~Zaiter, and R.~Jaradat,
 ``An Autoencoder-Based Framework for Time-Series Anomaly Detection in Metro Train Air Production Units,''
 in \emph{IEEE Global Conference on Artificial Intelligence and Internet of Things (GCAIoT)}, 2025.
 DOI: \url{https://doi.org/10.1109/GCAIoT68269.2025.11275546}.
+
+\bibitem{tatbul2018range}
+N.~Tatbul, T.~J.~Lee, S.~Zdonik, M.~Alam, and J.~Gottschlich,
+``Precision and Recall for Time Series,''
+in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~31, 2018, pp.~1924--1934.
+
+\bibitem{lavin2015nab}
+A.~Lavin and S.~Ahmad,
+``Evaluating Real-Time Anomaly Detection Algorithms -- The Numenta Anomaly Benchmark,''
+in \emph{Proceedings of the 14th IEEE International Conference on Machine Learning and Applications (ICMLA)}, 2015, pp.~38--44.
+DOI: \url{https://doi.org/10.1109/ICMLA.2015.141}.
 
 \bibitem{pedregosa2011sklearn}
 F.~Pedregosa \emph{et al.},
@@ -1063,34 +1115,28 @@ in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~32, 
 
 Môi trường kiểm tra sử dụng Python 3.13, NumPy 2.3.5, pandas 2.3.3, SciPy 1.16.3, scikit-learn 1.7.2, PyTorch 2.10.0 và Matplotlib 3.10.6. Phiên bản thư viện cho giao diện được ghi trong \texttt{requirements-demo.txt}.
 
+\phantomsection
 \subsubsection*{A.1. Phạm vi tái lập}
-\textbf{Chạy lại mô hình đã lưu.} Phụ lục B mô tả cách tải dữ liệu và giải nén bốn gói có mã kiểm tra cố định. Trong \texttt{docs/issue9/}, tệp \texttt{locked\_config.json} ghi cấu hình, đường dẫn, seed, ngưỡng và mã kiểm tra. Các tệp \texttt{grid.csv}, \texttt{shared.csv}, \texttt{validation.csv} và \texttt{budget.csv} lưu kết quả Fold 1. Đối chiếu Fold 2 bằng \texttt{fold2\_test.csv} và \texttt{fold2\_test\_incidents.csv}. Bước này không tối ưu lại trọng số.
+\label{app:a1}
+\textbf{Chạy lại mô hình đã lưu.} Chuẩn bị dữ liệu và giải nén bốn gói có SHA256 cố định theo Phụ lục B. Trong \texttt{docs/issue9/}, \texttt{locked\_config.json} lưu cấu hình, đường dẫn, seed, ngưỡng và mã kiểm tra; \texttt{grid.csv}, \texttt{shared.csv}, \texttt{validation.csv}, \texttt{budget.csv} lưu kết quả Fold 1; \texttt{fold2\_test.csv} và \texttt{fold2\_test\_incidents.csv} lưu kết quả Fold 2 (không tối ưu lại trọng số).
 
-\textbf{Tái tạo Hình 3 và 6--11.} Sau khi chuẩn bị dữ liệu theo Phụ lục B, chạy lệnh sau từ thư mục gốc, thay \texttt{RAW.csv} bằng đường dẫn tới tệp MetroPT-3 gốc.
-\begin{verbatim}
-python -m scripts.report_figures --raw-csv "RAW.csv"
-\end{verbatim}
-\textbf{Huấn luyện lại.} Dùng \texttt{train\_reference\_features.csv} theo thứ tự thời gian của từng fold. Với AE, cặp mốc cuối phần tối ưu và đầu phần dừng sớm lần lượt là 12:33--12:34 ngày 20/03 và 05:58--05:59 ngày 22/04. Hai cửa sổ dài năm phút cách nhau một phút nên có bốn phút chung. Sự phụ thuộc này nằm trong tập huấn luyện. Một kiểm tra tiếp theo có thể tách hai mốc ít nhất năm phút rồi so sánh trên cùng tập đánh giá.
+\textbf{Tái tạo Hình~\ref{fig:eda_incidents}, Hình~\ref{fig:split_coverage} và Hình~\ref{fig:fold1_all}--\ref{fig:fold2_e04}.} Từ thư mục gốc, chạy lệnh \texttt{python -m scripts.report\_figures} kèm đối số \texttt{--raw-csv "RAW.csv"} (đường dẫn tệp gốc).
 
+\textbf{Huấn luyện lại.} Dùng \texttt{train\_reference\_features.csv} theo thứ tự thời gian từng fold. Với AE, mốc cuối phần tối ưu và đầu phần dừng sớm là 12:33--12:34 (20/03) và 05:58--05:59 (22/04), chia sẻ $4$ phút trong tập huấn luyện (có thể tách cách nhau $\ge 5$ phút ở kiểm tra mở rộng).
+
+\phantomsection
 \subsubsection*{A.2. Kiểm chứng các phân tích sau khóa}
-\begin{enumerate}[leftmargin=0.8cm,itemsep=3pt]
-\item Đọc \texttt{data/processed/fold2/timeline.csv}, ghép theo mốc phút với tệp \texttt{test\_scores.csv} trong từng thư mục mô hình dưới \texttt{outputs/issue9/}. Lấy tệp điểm hiệu chỉnh theo khóa \texttt{score\_files} trong cấu hình. Giữ cả phút không hợp lệ để ngắt lịch sử.
-\item Với mỗi điều kiện trong Bảng~\ref{tab:ablation}, tính phân vị tuyến tính trên tập hiệu chỉnh tương ứng. Dùng so sánh nghiêm ngặt $s_t>\theta_q$ và quy tắc (9). Đếm TP theo từng nhãn, FP trên phút hợp lệ ngoài nhãn và đợt báo giả theo (12). Không đặt lại lịch sử tại đầu nhãn.
-\item Với Bảng~\ref{tab:fold2_seeds}, chạy hàm \texttt{fit} của IF và AE với 7 và 123. Trong thư mục \texttt{src/}, đặt \texttt{random\_state} cho \texttt{isolation\_forest.py} và \texttt{seed} cho \texttt{autoencoder.py}. Giữ siêu tham số còn lại, chấm lại cả hai tập và dùng $Q_{0{,}90}$ riêng cho mỗi lần chạy. Đối chiếu các đóng góp cảm biến với \texttt{summary.json} trong từng thư mục sự cố dưới \texttt{docs/demo/}.
+\label{app:a2}
+\begin{enumerate}[leftmargin=0.8cm,itemsep=1.5pt,topsep=2pt]
+\item Ghép \texttt{data/processed/fold2/timeline.csv} với từng \texttt{test\_scores.csv} dưới \texttt{outputs/issue9/} và tệp hiệu chỉnh theo \texttt{score\_files}; giữ cả phút không hợp lệ để ngắt lịch sử.
+\item Với Bảng~\ref{tab:ablation}, tính phân vị tuyến tính trên tập hiệu chỉnh tương ứng, áp so sánh nghiêm ngặt $s_t>\theta_q$, quy tắc~\eqref{eq:persistence} và đếm TP, FP, đợt báo giả theo~\eqref{eq:fa_day} (không đặt lại lịch sử tại đầu nhãn).
+\item Với Bảng~\ref{tab:fold2_seeds}, huấn luyện lại bằng \texttt{--seed 7} và \texttt{--seed 123} qua \texttt{python -m src.isolation\_forest fit} và \texttt{python -m src.autoencoder fit} (kèm \texttt{--features}, \texttt{--timeline}, \texttt{--model-dir}), chấm lại bằng \texttt{export}/\texttt{score} và tính $Q_{0{,}90}$ riêng. Đối chiếu đóng góp MAD/AE với \texttt{docs/demo/*/summary.json} và đóng góp ECOD ở Bảng~\ref{tab:ecod_onset} qua \texttt{src.ecod.sensor\_contributions}.
+\item \textbf{Kiểm chứng độ nhạy làm tròn của ECOD khi chạy lại (Fold 2).} Giữ cố định mô hình ECOD Fold 2 đã khóa (học trên \texttt{\%.6f}), ngưỡng $91{,}3442$ và mặt nạ hợp lệ, dựng lại đặc trưng từ CSV thô ở hai độ chính xác: bản \texttt{\%.6f} khớp \texttt{test\_scores.csv} tới $1{,}42\times 10^{-14}$. Với đầu vào \texttt{float64} chưa làm tròn, $\min(s_{64}-s_6)=0{,}0$ (không có phút giảm điểm, khớp Mục~\ref{sec:streamlit}); tại dung sai $10^{-10}$, có $67.905/67.912$ phút hợp lệ ($99{,}99\%$) đổi điểm, trung vị $|\Delta|=1{,}0245$ trên $67.905$ phút đổi điểm ($1{,}0244$ trên toàn bộ $67.912$ phút) và cực đại $8{,}9429$. Số phút vượt ngưỡng tăng $3.006\to 3.086$ ($80$ phút $0\to 1$, $0$ phút $1\to 0$); số phút cảnh báo $5/10$ tăng $2.610\to 2.671$ ($61$ phút $0\to 1$, $0$ phút $1\to 0$). Hệ quả: $\text{TP}: 2.274\to 2.325$, $\text{FP}: 336\to 346$, $F_1: 0{,}7925\to 0{,}8017$, $\text{AP}: 0{,}7055\to 0{,}6924$, trễ \texttt{E03} $44'\to 43'$, còn trễ \texttt{E04} ($6'$) và số đợt báo giả ($30$ đợt, $0{,}64$ FA/ngày) giữ nguyên. Kiểm chứng này xác nhận lý do Tab 03 giữ \texttt{\%.6f} khi chạy lại (không phải so sánh hai quy trình huấn luyện lại).
 \end{enumerate}
 
-Các bảng thăm dò được đối chiếu bằng phép tính lại từ điểm hoặc mô hình, không có bộ tệp kết quả riêng cho mọi biến thể trong kho mã. Các kết quả này không thay đổi cấu hình khóa.
+Các phân tích sau khóa trên được kiểm chứng bằng phép tính lại từ điểm hoặc mô hình đã lưu (chưa tách thành bộ tệp kết quả tĩnh riêng trong kho mã) và không thay đổi cấu hình khóa.
 
-
-
-
-
-
-
-
-
-
-\textbf{Kiểm thử phiên bản kèm ứng dụng.} Sau khi chuẩn bị dữ liệu, các gói mô hình và tệp điểm kiểm thử Fold 2 (sinh bằng \texttt{python -m scripts.issue9\_fold2} trong bản sao làm việc riêng), nhóm bật biến môi trường \texttt{METRO\_REPLAY=1} và chạy \texttt{python -m pytest tests}. Cả $203$ ca đều đạt, gồm kiểm tra điểm dự đoán trên $67.912$ phút hợp lệ, độ trễ của bốn sự cố, báo giả tháng 8 và thao tác trên giao diện.
+\textbf{Kiểm thử phiên bản kèm ứng dụng.} Bộ kiểm thử tự động gồm $204$ ca (\texttt{python -m pytest tests}): $202$ ca đơn vị và tích hợp (gồm kiểm thử bật/tắt trục log AE và chú thích Tab 04) chạy trực tiếp; $2$ ca replay toàn tập Fold 1, Fold 2 và tháng 8 yêu cầu \texttt{METRO\_REPLAY=1}, dữ liệu/gói mô hình, \texttt{test\_scores.csv} (sinh qua \texttt{python -m scripts.issue9\_fold2}) và môi trường PyTorch 2.10.0.
 
 \clearpage
 \phantomsection

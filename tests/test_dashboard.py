@@ -37,6 +37,62 @@ def test_no_crossing_splits():
         demo.extract(pd.DataFrame(), "fold2", pd.Timestamp("2020-07-31"), pd.Timestamp("2020-08-01"))
 
 
+def test_streamlit_log_toggle_and_tab04_captions(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    ts = pd.date_range("2020-07-15 14:25", periods=15, freq="1min")
+    rows = []
+    for name, thr, vals in [
+        ("ECOD", 91.3442, np.linspace(80.0, 110.0, len(ts))),
+        ("Autoencoder", 0.0601, np.array([0.0] + list(np.geomspace(1e-3, 1.0, len(ts) - 1)))),
+    ]:
+        rows.append(pd.DataFrame({
+            "timestamp": ts,
+            "split": "test",
+            "is_valid": 1,
+            "label": (ts >= pd.Timestamp("2020-07-15 14:30")).astype(int),
+            "event_id": np.where(ts >= pd.Timestamp("2020-07-15 14:30"), "E04", ""),
+            "score": vals,
+            "alert": vals > thr,
+            "threshold": thr,
+            "model": name,
+        }))
+    mock_result = pd.concat(rows, ignore_index=True)
+    calls = {"predict": 0}
+
+    def fake_predict(raw, protocol, start, end, names):
+        calls["predict"] += 1
+        return mock_result.copy()
+
+    monkeypatch.setattr(demo, "predict", fake_predict)
+    monkeypatch.setattr(demo, "read_raw", lambda p: pd.DataFrame({
+        "timestamp": ts, **{s: np.ones(len(ts)) for s in demo.ANALOG_SENSORS}
+    }))
+
+    app = AppTest.from_file(str(demo.ROOT / "streamlit_app.py"), default_timeout=60).run()
+    assert len(app.tabs) == 4 and not app.exception
+    captions = "\n".join(c.value for c in app.caption)
+    assert "Bảng 10 của báo cáo" not in captions
+    assert "Bảng 9 ·" not in captions
+
+    app.button[0].click().run()
+    assert not app.exception and not app.error
+    assert calls["predict"] == 1
+    sig, res, summary, csv = app.session_state.run
+
+    app.radio(key="chart_model").set_value("Autoencoder").run()
+    assert not app.exception and not app.error
+    assert app.checkbox(key="ae_log_y").value is True
+    assert calls["predict"] == 1
+
+    app.checkbox(key="ae_log_y").set_value(False).run()
+    assert not app.exception and not app.error
+    assert calls["predict"] == 1
+    assert app.session_state.run[1] is res
+    assert app.session_state.run[3] == csv
+    pd.testing.assert_frame_equal(app.session_state.run[2], summary)
+
+
 @pytest.mark.skipif(os.getenv("METRO_REPLAY") != "1", reason="Needs raw CSV and model releases")
 def test_full_replay():
     raw = demo.read_raw(demo.raw_path())
@@ -84,6 +140,13 @@ def test_dashboard_interactions():
         assert not app.exception and not app.error
         assert app.session_state.run[1] is result
         assert app.session_state.run[3] == csv
+    app.radio(key="chart_model").set_value("Autoencoder").run()
+    assert not app.exception and not app.error
+    assert app.checkbox(key="ae_log_y").value is True
+    app.checkbox(key="ae_log_y").set_value(False).run()
+    assert not app.exception and not app.error
+    assert app.session_state.run[1] is result
+    assert app.session_state.run[3] == csv
     app.multiselect[0].set_value(["ecod"]).run()
     assert not app.get("download_button")
     app.selectbox(key="dataset").set_value(demo.AUG).run()

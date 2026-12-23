@@ -185,7 +185,11 @@ def replay(path):
 """)
     st.markdown("#### Xem chi tiết trên biểu đồ")
     st.caption("Đổi mô hình hoặc phóng to để xem lại kết quả vừa chạy. Bảng và CSV luôn bao gồm toàn tập.")
-    label = st.radio("Mô hình hiển thị", result.model.unique().tolist(), horizontal=True)
+    label = st.radio("Mô hình hiển thị", result.model.unique().tolist(), horizontal=True, key="chart_model")
+    use_log = (
+        st.checkbox("Hiển thị trục Y theo thang logarit (Autoencoder)", value=True, key="ae_log_y")
+        if label == "Autoencoder" else False
+    )
     options = ["Toàn tập", "Chọn khoảng ngày"]
     if protocol == "fold2":
         options[1:1] = ["E03", "E04"]
@@ -206,19 +210,34 @@ def replay(path):
             st.info("Chọn thêm ngày kết thúc để thu hẹp biểu đồ.")
     frame = result[(result.model == label) & result.timestamp.between(lo, hi)]
     hits = frame[frame.alert]
+    threshold_val = float(frame.threshold.iloc[0])
+    plot_scores = frame["score"]
+    plot_hits = hits
+    dropped_non_pos = 0
+    apply_log = False
+    if use_log and threshold_val > 0:
+        non_pos = plot_scores.notna() & (plot_scores <= 0)
+        dropped_non_pos = int(non_pos.sum())
+        plot_scores = plot_scores.where(~non_pos)
+        plot_hits = hits[hits["score"] > 0]
+        apply_log = bool(plot_scores.notna().any())
     fig = go.Figure()
-    fig.add_scattergl(x=frame.timestamp, y=frame.score, name="Điểm bất thường",
+    fig.add_scattergl(x=frame.timestamp, y=plot_scores, name="Điểm bất thường",
                       line=dict(color=BLUE, width=1.5), connectgaps=False)
-    fig.add_scattergl(x=hits.timestamp, y=hits.score, name="Cảnh báo", mode="markers",
+    fig.add_scattergl(x=plot_hits.timestamp, y=plot_hits.score, name="Cảnh báo", mode="markers",
                       marker=dict(color=RED, size=5))
-    fig.add_hline(y=frame.threshold.iloc[0], line_dash="dash", line_color=TEAL,
+    fig.add_hline(y=threshold_val, line_dash="dash", line_color=TEAL,
                   annotation_text="Ngưỡng")
     for key in frame.event_id.dropna().unique():
         if key in EVENTS:
             a, b = demo.event_bounds(key)
             fig.add_vrect(x0=max(lo, a), x1=min(hi, b), fillcolor="#f4af48", opacity=.16, line_width=0)
     fig.update_xaxes(range=[lo, hi])
+    if apply_log:
+        fig.update_yaxes(type="log")
     chart(fig)
+    if dropped_non_pos:
+        st.caption(f"Đã ẩn {dropped_non_pos} phút có điểm ≤ 0 trên trục log (không ảnh hưởng bảng chỉ số và CSV).")
     st.caption("Vàng · sự cố đã ghi nhận. Đỏ · cảnh báo. Khoảng đứt · thiếu dữ liệu hợp lệ. Kéo chuột để phóng to, nhấp đúp để đặt lại.")
     st.download_button("Tải CSV dự đoán toàn tập", csv,
                        f"metropt-{start:%Y%m%d}-{end:%Y%m%d}.csv", "text/csv")
@@ -241,9 +260,9 @@ def compare():
     with st.expander("Độ ổn định theo seed và báo giả tháng 8"):
         table(runs.loc[runs.seed != "fixed", ["Fold", "Mô hình", "seed", "f1", "ap",
               "false_alarm_episodes_per_day"]].round(4).rename(columns={"false_alarm_episodes_per_day":"FA/ngày"}))
-        st.caption("Fold 2 ở seed 7 và 123 · Bảng 10 của báo cáo. Isolation Forest bỏ sót E04 ở seed 123.")
+        st.caption("Bảng tĩnh từ báo cáo · Độ ổn định theo seed trên Fold 2 (seed 7 và 123; seed 42 nằm ở bảng trên). Isolation Forest bỏ sót E04 ở seed 123.")
         table(pd.DataFrame(SEEDS, columns=["Mô hình", "Seed", "F1", "FA/ngày", "Sự cố"]))
-        st.caption("Tháng 8 · Bảng 9 · 36.450 phút hợp lệ, không có sự cố được ghi nhận.")
+        st.caption("Bảng tĩnh từ báo cáo · Báo giả tháng 8 trên 36.450 phút hợp lệ, không có sự cố được ghi nhận (có thể tính lại từ CSV gốc ở Tab 03).")
         table(pd.DataFrame({"Mô hình": list(demo.NAMES.values()), "Số đợt báo giả":[110,8,7,61],
                             "FA/ngày":[4.35,0.32,0.28,2.41]}))
     st.markdown("#### Cảm biến nào thay đổi trong sự cố?")
